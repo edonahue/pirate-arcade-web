@@ -11,6 +11,8 @@ import {
   getLeadState,
 } from "../helpers";
 
+let bestScoreMemory = 0;
+
 interface Obstacle extends Phaser.Physics.Arcade.Sprite {
   obsType: ObstacleType;
 }
@@ -693,23 +695,25 @@ export class RaceScene extends Phaser.Scene {
   }
 
   private loadBestScore(): number {
+    let stored = 0;
     try {
       const raw = localStorage.getItem("pa-race-best");
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.score === "number" && parsed.score >= 0) {
-          return parsed.score;
+          stored = parsed.score;
         }
       }
     } catch {}
-    return 0;
+    return Math.max(stored, bestScoreMemory);
   }
 
   private saveBestScore(score: number): boolean {
     if (typeof score !== "number" || score <= this.bestScore) return false;
+    this.bestScore = score;
+    bestScoreMemory = score;
     try {
       localStorage.setItem("pa-race-best", JSON.stringify({ score }));
-      this.bestScore = score;
     } catch {}
     return true;
   }
