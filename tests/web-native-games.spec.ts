@@ -3054,6 +3054,104 @@ for (const game of GAMES) {
       expect(worseLossState?.isNewBest).toBe(false);
     });
 
+    test("best score stays coherent when the storage write fails", async ({
+      page,
+    }, testInfo) => {
+      test.skip(
+        !DESKTOP_PROJECTS.includes(testInfo.project.name),
+        "Storage-failure best score test skipped on non-desktop",
+      );
+
+      await page.goto(`${game.path}?seed=quota-test`, {
+        waitUntil: "domcontentloaded",
+      });
+      await page.evaluate(() => localStorage.removeItem("pa-race-best"));
+      await waitForPhaserReady(page);
+
+      await page.evaluate(() => {
+        const original = Storage.prototype.setItem;
+        (Storage.prototype as any).setItem = function (
+          this: Storage,
+          key: string,
+          value: string,
+        ) {
+          if (key === "pa-race-best") {
+            throw new DOMException("quota exceeded", "QuotaExceededError");
+          }
+          return original.call(this, key, value);
+        };
+      });
+
+      await page.evaluate(() => {
+        if (typeof (window as any).__paRaceDebugSetScore === "function") {
+          (window as any).__paRaceDebugSetScore(500);
+        }
+        if (typeof (window as any).__paRaceDebugFinish === "function") {
+          (window as any).__paRaceDebugFinish();
+        }
+      });
+      await page.waitForTimeout(300);
+
+      const winState = await page.evaluate(
+        () => (window as any).__paRaceToTreasureIslandState,
+      );
+      expect(winState?.finished).toBe(true);
+      expect(winState?.playerWon).toBe(true);
+      expect(winState?.score).toBe(800);
+      expect(winState?.bestScore).toBe(800);
+      expect(winState?.isNewBest).toBe(true);
+
+      const saved = await page.evaluate(() =>
+        localStorage.getItem("pa-race-best"),
+      );
+      expect(saved).toBeNull();
+
+      await page.evaluate(() => {
+        if (typeof (window as any).__paRaceDebugRestart === "function") {
+          (window as any).__paRaceDebugRestart();
+        }
+      });
+      await page.waitForFunction(
+        () => (window as any).__paRaceToTreasureIslandState?.finished === false,
+        { timeout: 10000, polling: 50 },
+      );
+      await page.waitForFunction(
+        () => {
+          const state = (window as any).__paRaceToTreasureIslandState;
+          return state?.countdownPhase === "done";
+        },
+        { timeout: 10000, polling: 200 },
+      );
+
+      const restartedState = await readRaceState(page);
+      expect(restartedState?.finished).toBe(false);
+      expect(restartedState?.bestScore).toBe(800);
+      expect(restartedState?.isNewBest).toBe(false);
+
+      await page.evaluate(() => {
+        if (typeof (window as any).__paRaceDebugSetScore === "function") {
+          (window as any).__paRaceDebugSetScore(500);
+        }
+        if (typeof (window as any).__paRaceDebugFinish === "function") {
+          (window as any).__paRaceDebugFinish();
+        }
+      });
+      await page.waitForFunction(
+        () => (window as any).__paRaceToTreasureIslandState?.finished === true,
+        { timeout: 10000, polling: 50 },
+      );
+
+      const secondRunState = await readRaceState(page);
+      expect(secondRunState?.score).toBe(800);
+      expect(secondRunState?.bestScore).toBe(800);
+      expect(secondRunState?.isNewBest).toBe(false);
+
+      const savedAfterSecondRun = await page.evaluate(() =>
+        localStorage.getItem("pa-race-best"),
+      );
+      expect(savedAfterSecondRun).toBeNull();
+    });
+
     test("countdown phase completes after waitForPhaserReady", async ({
       page,
     }, testInfo) => {

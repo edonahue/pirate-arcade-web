@@ -11,6 +11,8 @@ import {
   getLeadState,
 } from "../helpers";
 
+let bestScoreMemory = 0;
+
 interface Obstacle extends Phaser.Physics.Arcade.Sprite {
   obsType: ObstacleType;
 }
@@ -693,23 +695,25 @@ export class RaceScene extends Phaser.Scene {
   }
 
   private loadBestScore(): number {
+    let stored = 0;
     try {
       const raw = localStorage.getItem("pa-race-best");
       if (raw) {
         const parsed = JSON.parse(raw);
         if (typeof parsed?.score === "number" && parsed.score >= 0) {
-          return parsed.score;
+          stored = parsed.score;
         }
       }
     } catch {}
-    return 0;
+    return Math.max(stored, bestScoreMemory);
   }
 
   private saveBestScore(score: number): boolean {
     if (typeof score !== "number" || score <= this.bestScore) return false;
+    this.bestScore = score;
+    bestScoreMemory = score;
     try {
       localStorage.setItem("pa-race-best", JSON.stringify({ score }));
-      this.bestScore = score;
     } catch {}
     return true;
   }
@@ -1553,6 +1557,19 @@ export class RaceScene extends Phaser.Scene {
     this.resultText.setLineSpacing(4);
     this.resultText.setText(resultLines);
     this.resultText.setVisible(true);
+
+    // Reposition body below heading using rendered size and heading bounds
+    const headingBounds = this.gameOverText.getBounds();
+    const bodyHeight = this.resultText.height;
+    const bodyTop = headingBounds.bottom + 8; // 8px gap below heading
+    const bodyCenterY = bodyTop + bodyHeight / 2;
+
+    // Keep within game viewport
+    const maxY = GAME_HEIGHT - bodyHeight / 2 - 20; // 20px margin from bottom
+    const finalCenterY = Math.min(bodyCenterY, maxY);
+
+    this.resultText.setOrigin(0.5);
+    this.resultText.setY(finalCenterY);
 
     // Celebration effects on win
     if (win) {
