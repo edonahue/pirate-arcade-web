@@ -474,6 +474,31 @@ test.describe("Theme Toggle Accessible Name", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(toggle).toHaveAttribute("aria-label", "Switch to light theme");
   });
+
+  test("Theme remains usable when localStorage is denied", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw new DOMException("Access denied", "SecurityError");
+        },
+      });
+    });
+
+    await page.goto("/");
+
+    const toggle = page.locator("[data-theme-toggle]");
+    const themeColor = page.locator('meta[name="theme-color"]');
+
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(toggle).toHaveAttribute("aria-label", "Switch to light theme");
+    await expect(themeColor).toHaveAttribute("content", "#071016");
+
+    await toggle.press("Enter");
+
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(toggle).toHaveAttribute("aria-label", "Switch to dark theme");
+    await expect(themeColor).toHaveAttribute("content", "#f8f6f3");
+  });
 });
 
 test.describe("Theme Color", () => {
