@@ -26,7 +26,9 @@ const ASSETS_TO_CACHE = [
   "/play/shared/pygame-input-bridge.js",
   "/play/shared/mobile-controls.js",
   "/play/shared/mobile-controls.css",
-  "/play/shared/audio-bridge.js",
+  "/play/cannonball-clash/audio-bridge.js",
+  "/play/treasure-cove/audio-bridge.js",
+  "/play/krakens-wake/audio-bridge.js",
   "/favicon.svg",
 ];
 
