@@ -16,7 +16,7 @@
  *   node scripts/check-service-worker-compat.mjs
  */
 
-import { readFileSync } from "fs";
+import { readFileSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 
@@ -164,7 +164,12 @@ if (assetsSectionStart !== -1 && assetsSectionEnd !== -1) {
   for (const game of PYGAMES) {
     const route = `/play/${game.id}/`;
     const archivePath = `/play/${game.id}/${game.id}.tar.gz`;
-    const hasRoute = assetsSection.includes(route);
+    const cleanedSection = assetsSection
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+    const hasRoute = new RegExp(
+      `["']${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`,
+    ).test(cleanedSection);
     const hasArchive = assetsSection.includes(archivePath);
     if (hasRoute && !hasArchive) {
       console.log(
@@ -187,13 +192,32 @@ if (assetsSectionStart !== -1 && assetsSectionEnd !== -1) {
     "/play/shared/pygame-input-bridge.js",
     "/play/shared/mobile-controls.js",
     "/play/shared/mobile-controls.css",
-    "/play/shared/audio-bridge.js",
   ];
   for (const asset of SHARED_ASSETS) {
     if (assetsSection.includes(asset)) {
       console.log(`  [PASS] ASSETS_TO_CACHE includes shared: ${asset}`);
     } else {
       fail(`ASSETS_TO_CACHE missing shared asset: ${asset}`);
+    }
+  }
+
+  for (const game of PYGAMES) {
+    const audioBridge = `/play/${game.id}/audio-bridge.js`;
+    if (assetsSection.includes(audioBridge)) {
+      console.log(
+        `  [PASS] ASSETS_TO_CACHE includes audio bridge: ${audioBridge}`,
+      );
+    } else {
+      fail(`ASSETS_TO_CACHE missing game audio bridge: ${audioBridge}`);
+    }
+  }
+
+  const PRECACHE_URLS = assetsSection.match(/["'](\/[^"']+)["']/g) || [];
+  for (const raw of PRECACHE_URLS) {
+    const url = raw.slice(1, -1);
+    const rel = url.endsWith("/") ? `${url}index.html` : url;
+    if (!existsSync(resolve(ROOT, "public", `.${rel}`))) {
+      fail(`ASSETS_TO_CACHE precache file does not exist: ${url}`);
     }
   }
 }
