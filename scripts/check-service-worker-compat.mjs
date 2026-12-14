@@ -164,7 +164,12 @@ if (assetsSectionStart !== -1 && assetsSectionEnd !== -1) {
   for (const game of PYGAMES) {
     const route = `/play/${game.id}/`;
     const archivePath = `/play/${game.id}/${game.id}.tar.gz`;
-    const hasRoute = assetsSection.includes(route);
+    const cleanedSection = assetsSection
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/[^\n]*/g, "");
+    const hasRoute = new RegExp(
+      `["']${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`,
+    ).test(cleanedSection);
     const hasArchive = assetsSection.includes(archivePath);
     if (hasRoute && !hasArchive) {
       console.log(
