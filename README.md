@@ -20,7 +20,7 @@ A pirate-themed arcade collection and a public build experiment exploring zero-c
 | Cannonball Clash            | Pygbag / WebAssembly        | Browser + Desktop | Touch input bridge, procedural audio   |
 | Treasure Cove               | Pygbag / WebAssembly        | Browser + Desktop | Breakout physics, visual feedback      |
 | Kraken's Wake               | Pygbag / WebAssembly        | Browser + Desktop | Momentum-based controls, survival loop |
-| **Race to Treasure Island** | **Phaser 4.2 (web-native)** | **Browser only**  | **Seeded RNG, wind boost, AI rival**   |
+| **Race to Treasure Island** | **Phaser 4.3 (web-native)** | **Browser only**  | **Seeded RNG, wind boost, AI rival**   |
 
 ## Stack
 
