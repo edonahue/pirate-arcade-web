@@ -54,8 +54,7 @@ These files are written by scripts, not hand-edited:
 
 - Pygbag game source lives under `scripts/pygbag-port/<id>/`. The `.tar.gz`
   archive at `public/play/<id>/<id>.tar.gz` is a build artifact.
-- Phaser games live entirely in `public/play/<id>/` as static JS files.
-  No archive build step needed.
+- Race to Treasure Island is a Phaser game written in TypeScript; its Astro page imports `src/games/race-to-treasure-island/main.ts` directly, so no Pygbag archive build step is needed.
 
 ## Screenshots
 
@@ -71,9 +70,7 @@ Desktop-only games produce screenshots via their own capture scripts.
 - All other packages go in `devDependencies`.
 - Adding a dev-dep requires updating both `package.json` and the
   `ALLOWED_DEV_DEPS` list in `scripts/check-dependency-hygiene.mjs`.
-- Dependabot handles weekly update PRs. Major-version bumps are deferred
-  (requires dedicated CI compatibility pass). Phaser 4 is explicitly ignored
-  pending a migration spike.
+- Dependabot handles weekly update PRs. Major-version bumps are deferred and require a dedicated CI compatibility pass before merging.
 
 ## PR Expectations
 
