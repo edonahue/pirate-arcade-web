@@ -11,9 +11,9 @@
 | Cannonball Clash        | Pygbag / WebAssembly    | Browser + Desktop |
 | Treasure Cove           | Pygbag / WebAssembly    | Browser + Desktop |
 | Kraken's Wake           | Pygbag / WebAssembly    | Browser + Desktop |
-| Race to Treasure Island | Phaser 4.2 (web-native) | Browser only      |
+| Race to Treasure Island | Phaser 4.3 (web-native) | Browser only      |
 
-Race to Treasure Island is the first web-native Phaser 4.2 game — loads instantly,
+Race to Treasure Island is the first web-native Phaser 4.3 game — loads instantly,
 no WASM download. Fortress Siege (3-stage Breakout with 4 brick types and
 falling pickups) and Rally Fever (rally-tier system with Cursed Powder pickup)
 are the latest Pygbag game features on the existing three ports.
@@ -158,7 +158,7 @@ are the latest Pygbag game features on the existing three ports.
 - [x] **budget.json removed** — dead LHCI budget config, never connected in `lighthouserc.cjs`; asset-size budgets remain via `check-performance-budgets.mjs`
 - [x] **Pygbag playable-readiness measurement** — truthful milestones (game-ready, loader-hidden, active-play, first-user-input) via PirateArcadeMetrics.markOnce(); game-state observer in pygame-input-bridge.js
 - [ ] **CRT scanline user-facing toggle** in site settings
-- [x] **Migrated to Phaser 4.2** — currently using Phaser 4.2 in production; migration complete
+- [x] **Migrated to Phaser 4.2** — currently using Phaser 4.3 in production; migration complete
 
 ## Non-Goals (Intentionally Not Building)
 
