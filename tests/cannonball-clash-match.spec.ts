@@ -145,11 +145,18 @@ test.describe("Cannonball Clash match gameplay", () => {
         timeout: 15000,
       })
       .toBeGreaterThan(0);
-    const posBefore = (await readGameState(page))?.playerPosition ?? 0;
-    await pressKeyDownUp(page, "ArrowDown", 400);
-    await page.waitForTimeout(50);
-    const posAfter = (await readGameState(page))?.playerPosition ?? posBefore;
-    expect(posAfter).not.toBe(posBefore);
+    const baseline = (await readGameState(page))?.playerPosition;
+    expect(typeof baseline).toBe("number");
+    await page.keyboard.down("ArrowDown");
+    try {
+      await expect
+        .poll(async () => (await readGameState(page))?.playerPosition, {
+          timeout: 5000,
+        })
+        .toBeGreaterThan(baseline!);
+    } finally {
+      await page.keyboard.up("ArrowDown");
+    }
   });
 
   // Pause via Escape is covered by Python unit tests
