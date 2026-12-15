@@ -113,6 +113,24 @@
     _retryBtn = null;
   }
 
+  // Focus lives in the covered gameplay region when it is the canvas itself
+  // or any element inside the canvas container. Deliberate focus elsewhere
+  // (nav, sidebar, footer) is left untouched.
+  function _focusIsInCoveredGameRegion() {
+    var active = document.activeElement;
+    if (!active || active === document.body) return false;
+    if (_retryBtn && active === _retryBtn) return false;
+    // Navigation anchors marked data-no-touch-control are deliberate focus
+    // targets even when they share a wrapper with the canvas; never steal them.
+    if (active.hasAttribute && active.hasAttribute("data-no-touch-control")) return false;
+    if (active.tagName === "CANVAS") return true;
+    var canvas = document.getElementById("canvas");
+    if (canvas && canvas.parentNode && canvas.parentNode !== document.body && canvas.parentNode.contains(active)) {
+      return true;
+    }
+    return false;
+  }
+
   function _showRetryBtn() {
     _removeRetryBtn();
     _retryBtn = document.createElement("button");
@@ -123,6 +141,9 @@
     });
     var el = _getEl();
     if (el) el.appendChild(_retryBtn);
+    if (_focusIsInCoveredGameRegion() && typeof _retryBtn.focus === "function") {
+      _retryBtn.focus();
+    }
   }
 
   window.PirateArcadeLoading = {
@@ -165,7 +186,7 @@
         // If in ready, error, or disposed, do nothing
       }
     },
-error: function(msg) {
+    error: function (msg) {
       if (this.__pirateArcadeOwned && window.PirateArcadeLoading === this) {
         if (_phase === "loading" || _phase === "ready") {
           _phase = "error";
