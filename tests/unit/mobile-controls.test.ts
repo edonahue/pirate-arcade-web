@@ -180,6 +180,167 @@ describe("mobile-controls", () => {
       );
       expect(upCalls.length).toBe(2);
     });
+
+    describe("pressed visual state cleared per-originator", () => {
+      it("clears pressed class on originating button when pointerup happens over a different button", () => {
+        const overlay = document.getElementById("touch-overlay")!;
+        const leftBtn = dispatchOnBtn("left", 100);
+        const rightBtn = document.querySelector('.btn[data-dir="right"]')!;
+        // pointerup lands over the right button (release over another button)
+        (document.elementFromPoint as any).set(0, 0, rightBtn);
+
+        overlay.dispatchEvent(
+          new PointerEvent("pointerup", {
+            clientX: 0,
+            clientY: 0,
+            pointerId: 100,
+            pointerType: "touch",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+
+        expect(leftBtn.classList.contains("pressed")).toBe(false);
+        expect(rightBtn.classList.contains("pressed")).toBe(false);
+      });
+
+      it("clears pressed class when lostpointercapture fires (cancel path)", () => {
+        const overlay = document.getElementById("touch-overlay")!;
+        const leftBtn = dispatchOnBtn("left", 101);
+
+        overlay.dispatchEvent(
+          new PointerEvent("lostpointercapture", {
+            clientX: 0,
+            clientY: 0,
+            pointerId: 101,
+            pointerType: "touch",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+
+        expect(leftBtn.classList.contains("pressed")).toBe(false);
+      });
+
+      it("clears pressed class when pointercancel fires", () => {
+        const overlay = document.getElementById("touch-overlay")!;
+        const leftBtn = dispatchOnBtn("left", 102);
+
+        overlay.dispatchEvent(
+          new PointerEvent("pointercancel", {
+            clientX: 0,
+            clientY: 0,
+            pointerId: 102,
+            pointerType: "touch",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+
+        expect(leftBtn.classList.contains("pressed")).toBe(false);
+      });
+
+      it("clears pressed class on action button when its touch ends", () => {
+        const overlay = document.getElementById("touch-overlay")!;
+        const actionBtn = dispatchOnBtn("action", 103);
+
+        overlay.dispatchEvent(
+          new PointerEvent("pointerup", {
+            clientX: 0,
+            clientY: 0,
+            pointerId: 103,
+            pointerType: "touch",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+
+        expect(actionBtn.classList.contains("pressed")).toBe(false);
+      });
+
+      it("clears pressed class on pause button when its touch is cancelled", () => {
+        const overlay = document.getElementById("touch-overlay")!;
+        const pauseBtn = dispatchOnBtn("pause", 104);
+
+        overlay.dispatchEvent(
+          new PointerEvent("lostpointercapture", {
+            clientX: 0,
+            clientY: 0,
+            pointerId: 104,
+            pointerType: "touch",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+
+        expect(pauseBtn.classList.contains("pressed")).toBe(false);
+      });
+
+      it("keeps other held button visual and key state intact when one touch releases", () => {
+        const overlay = document.getElementById("touch-overlay")!;
+        const leftBtn = dispatchOnBtn("left", 105);
+        const rightBtn = dispatchOnBtn("right", 106);
+
+        // Release only the left pointer, over a third element.
+        (document.elementFromPoint as any).set(0, 0, document.body);
+
+        overlay.dispatchEvent(
+          new PointerEvent("pointerup", {
+            clientX: 0,
+            clientY: 0,
+            pointerId: 105,
+            pointerType: "touch",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+
+        expect(leftBtn.classList.contains("pressed")).toBe(false);
+        expect(rightBtn.classList.contains("pressed")).toBe(true);
+
+        const calls = (window as any).__paInputDebug.bridgeCalls;
+        const upCalls = calls.filter(
+          (c: any) => !c.down && (c.key === "ArrowUp" || c.key === "w"),
+        );
+        const downCalls = calls.filter(
+          (c: any) => c.down && (c.key === "ArrowUp" || c.key === "w"),
+        );
+        expect(upCalls.length).toBe(2);
+        expect(downCalls.length).toBe(2);
+
+        // The right button's keys are still held: releasing its pointer
+        // afterwards produces a second set of key-up calls.
+        overlay.dispatchEvent(
+          new PointerEvent("pointerup", {
+            clientX: 0,
+            clientY: 0,
+            pointerId: 106,
+            pointerType: "touch",
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        const rightUpCalls = calls.filter(
+          (c: any) => !c.down && (c.key === "ArrowDown" || c.key === "s"),
+        );
+        expect(rightUpCalls.length).toBe(2);
+        expect(rightBtn.classList.contains("pressed")).toBe(false);
+      });
+
+      it("release-all clears pressed state on every button", () => {
+        const overlay = document.getElementById("touch-overlay")!;
+        dispatchOnBtn("left", 107);
+        dispatchOnBtn("right", 108);
+        dispatchOnBtn("action", 109);
+
+        (window as unknown as { __paReleaseAll?: (r?: string) => void })
+          .__paReleaseAll!("test");
+
+        overlay.querySelectorAll(".btn").forEach((btn) => {
+          expect(btn.classList.contains("pressed")).toBe(false);
+        });
+      });
+    });
   });
 
   describe("control mode detection (breakout)", () => {
