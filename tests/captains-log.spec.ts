@@ -240,4 +240,23 @@ test.describe("Captain's Log", () => {
     expect(entry.title).toBe("Cannonball Clash");
     expect(entry.title).not.toBe("Play in Browser →");
   });
+  test("incrementLaunchCount coerces bad type and preserves valid count", async ({
+    page,
+  }) => {
+    await page.goto("/play/");
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "pirate-arcade-captains-log-counts",
+        JSON.stringify({ "treasure-cove": "4", "cannonball-clash": 7 }),
+      );
+    });
+    await page.evaluate(() =>
+      (window as any).__paCaptainsLog.incrementLaunchCount("treasure-cove"),
+    );
+    const counts = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("pirate-arcade-captains-log-counts")!),
+    );
+    expect(counts["treasure-cove"]).toBe(1);
+    expect(counts["cannonball-clash"]).toBe(7);
+  });
 });

@@ -114,28 +114,47 @@
     return game?.classic || "";
   }
 
-  function getLaunchCount(gameId) {
-    if (!STORAGE_WORKS) return 1;
+  function _readCounts() {
+    if (!STORAGE_WORKS) return null;
+    let raw;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY + "-counts");
-      if (!raw) return 1;
-      const counts = JSON.parse(raw);
-      return counts[gameId] || 1;
+      raw = localStorage.getItem(STORAGE_KEY + "-counts");
     } catch {
-      return 1;
+      return null;
+    }
+    if (!raw) return {};
+    try {
+      const p = JSON.parse(raw);
+      return p !== null && typeof p === "object" && !Array.isArray(p) ? p : {};
+    } catch {
+      return {};
     }
   }
 
-  function incrementLaunchCount(gameId) {
+  function _writeCounts(counts) {
     if (!STORAGE_WORKS) return;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY + "-counts");
-      const counts = raw ? JSON.parse(raw) : {};
-      counts[gameId] = (counts[gameId] || 0) + 1;
       localStorage.setItem(STORAGE_KEY + "-counts", JSON.stringify(counts));
     } catch {
-      // Ignore
+      /* ignore */
     }
+  }
+
+  function getLaunchCount(gameId) {
+    const counts = _readCounts();
+    if (!counts) return 1;
+    const v = counts[gameId];
+    return Number.isSafeInteger(v) && v > 0 ? v : 1;
+  }
+
+  function incrementLaunchCount(gameId) {
+    const counts = _readCounts();
+    if (!counts) return;
+    const cur = counts[gameId];
+    const base = Number.isSafeInteger(cur) && cur > 0 ? cur : 0;
+    counts[gameId] =
+      base >= Number.MAX_SAFE_INTEGER ? Number.MAX_SAFE_INTEGER : base + 1;
+    _writeCounts(counts);
   }
 
   function escapeHtml(str) {
