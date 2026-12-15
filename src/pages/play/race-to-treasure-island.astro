@@ -357,10 +357,19 @@ const title = `${game.title} — Pirate Arcade`;
         window.matchMedia("(pointer: coarse)").matches ||
         window.matchMedia("(any-pointer: coarse)").matches)
     ) {
-      const shown = sessionStorage.getItem("pa-race-hint-shown");
+      let shown: string | null;
+      try {
+        shown = sessionStorage.getItem("pa-race-hint-shown");
+      } catch {
+        shown = null;
+      }
       if (!shown) {
         showTouchHint();
-        sessionStorage.setItem("pa-race-hint-shown", "1");
+        try {
+          sessionStorage.setItem("pa-race-hint-shown", "1");
+        } catch {
+          // tolerate write failure
+        }
         // Auto-dismiss after 6 seconds
         setTimeout(() => {
           hideTouchHint();
