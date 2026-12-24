@@ -8,7 +8,7 @@
 // constant is populated by scripts/apply-game-asset-versions.mjs when
 // versions change. Do NOT add top-level import statements.
 
-const CACHE_VERSION = "pirate-arcade-games-v14";
+const CACHE_VERSION = "pirate-arcade-games-v15";
 const CACHE_NAME = CACHE_VERSION;
 
 // Lightweight shell/shared assets to cache on install.
@@ -197,13 +197,28 @@ self.addEventListener("message", (event) => {
 
 // Helper: network-first with cache fallback
 function networkFirst(event) {
-  return fetch(event.request).then((res) => {
-    if (res && res.status === 200) {
-      const clone = res.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-    }
-    return res;
-  });
+  return fetch(event.request)
+    .then((res) => {
+      if (res && res.status === 200) {
+        const clone = res.clone();
+        caches
+          .open(CACHE_NAME)
+          .then((cache) => cache.put(event.request, clone))
+          .catch(() => {});
+      }
+      return res;
+    })
+    .catch((err) =>
+      caches.match(event.request).then(
+        (cached) => {
+          if (cached) return cached;
+          throw err;
+        },
+        () => {
+          throw err;
+        },
+      ),
+    );
 }
 
 // Helper: cache-first with fetch fallback (for versioned assets)
