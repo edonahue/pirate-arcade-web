@@ -1,8 +1,8 @@
 // Kraken's Wake: the match shell.
 //
-// This step supports "ship" and "barrels". Barrels, treasures, score and
-// the real flash timer live here; waves, the Kraken and ship damage come
-// later. `chance` is reused from Cannonball Clash.
+// Supports "ship", "barrels" and "kraken". Barrels, treasures, score, the
+// real flash timer and the Kraken boss live here; full-wave transitions
+// and ship damage come later. `chance` is reused from Cannonball Clash.
 //
 // The random stream is part of the rules: construction consumes the first
 // barrel spawn before begin() consumes the second, just like the old
@@ -27,10 +27,23 @@ import {
   type ShipInput,
 } from "./ship";
 import {
+  beginEntry,
+  bossRect,
+  createKrakenBoss,
+  hitByCannonball,
+  hpForWave,
+  krakenVulnerable,
+  updateKrakenBoss,
+  type KrakenBoss,
+} from "./kraken";
+import {
   ASTEROID_INITIAL_COUNT,
   BARREL_SAFE_RADIUS,
   BARREL_SPAWN_TRIES,
   CANNONBALL_RADIUS,
+  KRAKEN_HIT_SCORE,
+  KRAKEN_KILL_SCORE,
+  KRAKEN_SPAWN_Y,
   SHIP_LIVES,
   SHIP_RADIUS,
   TREASURE_CHANCE,
@@ -99,7 +112,7 @@ export interface MatchState {
   readonly cannonballs: readonly CannonballRecord[];
   readonly barrels: readonly BarrelRecord[];
   readonly treasures: readonly TreasureRecord[];
-  readonly boss: null;
+  readonly boss: KrakenBoss | null;
 }
 
 export type MatchEvent =
@@ -110,6 +123,22 @@ export type MatchEvent =
 
 // One frame of the old game's recording, in the same order as
 // scripts/port-referee/krakens-wake.py (seen()).
+export type BossSnapshot = [
+  number,
+  number,
+  number,
+  number,
+  string,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+
 export type Snapshot = [
   number,
   number,
@@ -128,7 +157,7 @@ export type Snapshot = [
   number[][],
   number[][],
   number[][],
-  null,
+  BossSnapshot | null,
 ];
 
 export interface Match {
@@ -207,6 +236,7 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
   let wave = 0;
   let barrels: Barrel[] = [];
   let treasures: Treasure[] = [];
+  let boss: KrakenBoss | null = null;
 
   function safeBarrelPos(): [number, number] {
     const sx = world.ship.x;
@@ -271,6 +301,21 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
     }
   }
 
+  function spawnBossWave(): void {
+    const hp = hpForWave(wave);
+    boss = createKrakenBoss(800, KRAKEN_SPAWN_Y, hp);
+    beginEntry(boss, world.ship.x);
+  }
+
+  function defeatBoss(deadBoss: KrakenBoss): void {
+    const bx = deadBoss.x;
+    const by = deadBoss.y;
+    score += KRAKEN_KILL_SCORE;
+    treasures.push(createTreasure(rng, bx, by));
+    flash = 0.3;
+    boss = null;
+  }
+
   // The old constructor spawns the first wave before reset() spawns the
   // second; keeping both draws here aligns the chance stream.
   spawnBarrels();
@@ -283,9 +328,14 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
     lives = SHIP_LIVES;
     wave = 0;
     treasures = [];
+    boss = null;
     spawnBarrels();
     if (mode === "ship") {
       barrels = [];
+    } else if (mode === "kraken") {
+      barrels = [];
+      wave = 1;
+      spawnBossWave();
     }
   }
 
@@ -306,13 +356,29 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
       updateBarrel(barrel, dt);
     }
 
+    if (boss !== null && world.ship.alive) {
+      updateKrakenBoss(boss, dt, world.ship.x, world.ship.y);
+    }
+
     for (const treasure of treasures) {
       updateTreasure(treasure, dt);
     }
     treasures = treasures.filter((treasure) => treasure.life > 0);
 
-    for (const ball of world.cannonballs) {
+    cannonballLoop: for (const ball of world.cannonballs) {
       const ballRect = cannonballRect(ball);
+      if (boss !== null && krakenVulnerable(boss)) {
+        if (rectsOverlap(ballRect, bossRect(boss))) {
+          const dealt = hitByCannonball(boss, ball);
+          if (dealt) {
+            score += KRAKEN_HIT_SCORE;
+            if (!boss.alive) {
+              defeatBoss(boss);
+            }
+          }
+          break cannonballLoop;
+        }
+      }
       for (const barrel of barrels.slice()) {
         if (!barrel.alive) {
           continue;
@@ -407,7 +473,23 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
         treasure.bobOffset,
         treasure.collected ? 1 : 0,
       ]),
-      null,
+      boss === null
+        ? null
+        : [
+            boss.x,
+            boss.y,
+            boss.hp,
+            boss.maxHp,
+            boss.phase,
+            boss.phaseT,
+            boss.animT,
+            boss.hitFlash,
+            boss.lungeDx,
+            boss.lungeDy,
+            boss.vx,
+            boss.vy,
+            boss.alive ? 1 : 0,
+          ],
     ];
   }
 
@@ -439,7 +521,7 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
           alive: barrel.alive,
         })),
         treasures: treasures.map((treasure) => ({ ...treasure })),
-        boss: null,
+        boss: boss === null ? null : { ...boss },
       };
     },
     snapshot,
