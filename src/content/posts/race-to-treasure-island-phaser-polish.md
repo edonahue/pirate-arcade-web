@@ -121,5 +121,5 @@ prompt asked for and how clearly the problem was scoped — not a general rankin
 of model capability.
 
 The full experiment methodology is documented in
-[EXPERIMENT.md](https://github.com/edonahue/pirate-arcade/blob/main/EXPERIMENT.md)
-in the desktop repo.
+[EXPERIMENT.md](https://github.com/edonahue/pirate-arcade-web/blob/main/EXPERIMENT.md)
+in the website repo.
