@@ -1,17 +1,45 @@
 // Kraken's Wake: the match shell.
 //
-// Only "ship" works in this step: no barrels ever, no transitions.
-// Later steps add barrels, waves, treasures, and the Kraken.
-// `chance` is reused from Cannonball Clash; this step does not draw from it.
+// This step supports "ship" and "barrels". Barrels, treasures, score and
+// the real flash timer live here; waves, the Kraken and ship damage come
+// later. `chance` is reused from Cannonball Clash.
+//
+// The random stream is part of the rules: construction consumes the first
+// barrel spawn before begin() consumes the second, just like the old
+// Gameplay constructor followed by reset().
 
 import type { Chance } from "../../cannonball-clash/core/chance";
 import {
+  createBarrel,
+  splitBarrel,
+  updateBarrel,
+  barrelPoints,
+  barrelRect,
+  centeredRect,
+  rectsOverlap,
+  type Barrel,
+  type Rect,
+} from "./barrel";
+import {
   createShipWorld,
   stepShipWorld,
-  type ShipEvent,
+  type Ship,
   type ShipInput,
 } from "./ship";
-import { SHIP_LIVES } from "./constants";
+import {
+  ASTEROID_INITIAL_COUNT,
+  BARREL_SAFE_RADIUS,
+  BARREL_SPAWN_TRIES,
+  CANNONBALL_RADIUS,
+  SHIP_LIVES,
+  SHIP_RADIUS,
+  TREASURE_CHANCE,
+  TREASURE_LIFETIME,
+  TREASURE_POINTS,
+  TREASURE_RADIUS,
+  WINDOW_HEIGHT,
+  WINDOW_WIDTH,
+} from "./constants";
 
 export type Mode = "ship" | "barrels" | "kraken" | "full";
 
@@ -38,6 +66,27 @@ export interface TransitionRecord {
   time: number;
 }
 
+export interface BarrelRecord {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  spin: number;
+  rotation: number;
+  alive: boolean;
+}
+
+export interface TreasureRecord {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  bobOffset: number;
+  collected: boolean;
+}
+
 export interface MatchState {
   readonly mode: Mode;
   readonly ship: ShipRecord;
@@ -48,12 +97,16 @@ export interface MatchState {
   readonly transition: TransitionRecord | null;
   readonly flash: number;
   readonly cannonballs: readonly CannonballRecord[];
-  readonly barrels: readonly never[];
-  readonly treasures: readonly never[];
+  readonly barrels: readonly BarrelRecord[];
+  readonly treasures: readonly TreasureRecord[];
   readonly boss: null;
 }
 
-export type MatchEvent = ShipEvent;
+export type MatchEvent =
+  | { type: "fire"; x: number; y: number; angle: number }
+  | { type: "barrel"; x: number; y: number; radius: number; points: number }
+  | { type: "split"; x: number; y: number; radius: number }
+  | { type: "treasure"; x: number; y: number; points: number };
 
 // One frame of the old game's recording, in the same order as
 // scripts/port-referee/krakens-wake.py (seen()).
@@ -85,6 +138,23 @@ export interface Match {
   snapshot(): Snapshot;
 }
 
+interface Treasure {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  bobOffset: number;
+  collected: boolean;
+}
+
+const SPAWN_FALLBACK_SLOTS: readonly (readonly [number, number])[] = [
+  [200, 200],
+  [1400, 200],
+  [200, 700],
+  [1400, 700],
+];
+
 function transitionKindCode(transition: TransitionRecord | null): number {
   if (transition === null) {
     return -1;
@@ -92,14 +162,118 @@ function transitionKindCode(transition: TransitionRecord | null): number {
   return transition.kind === "cleared" ? 0 : 1;
 }
 
+function createTreasure(chance: Chance, x: number, y: number): Treasure {
+  const bobOffset = chance.uniform(0, Math.PI * 2);
+  const vx = chance.uniform(-30, 30);
+  const vy = chance.uniform(-30, 30);
+  return {
+    x,
+    y,
+    vx,
+    vy,
+    life: TREASURE_LIFETIME,
+    bobOffset,
+    collected: false,
+  };
+}
+
+function updateTreasure(treasure: Treasure, dt: number): void {
+  treasure.bobOffset += dt * 2;
+  treasure.x += treasure.vx * dt;
+  treasure.y += treasure.vy * dt;
+  treasure.life -= dt;
+}
+
+function treasureRect(treasure: Treasure): Rect {
+  return centeredRect(treasure.x, treasure.y, TREASURE_RADIUS);
+}
+
+function shipRect(ship: Ship): Rect {
+  return centeredRect(ship.x, ship.y, SHIP_RADIUS);
+}
+
+function cannonballRect(ball: CannonballRecord): Rect {
+  return centeredRect(ball.x, ball.y, CANNONBALL_RADIUS);
+}
+
 export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
   const mode = options.mode ?? "full";
+  const rng = options.chance;
   let world = createShipWorld();
   let transition: TransitionRecord | null = null;
   let flash = 0;
   let score = 0;
   let lives = SHIP_LIVES;
   let wave = 0;
+  let barrels: Barrel[] = [];
+  let treasures: Treasure[] = [];
+
+  function safeBarrelPos(): [number, number] {
+    const sx = world.ship.x;
+    const sy = world.ship.y;
+    for (let i = 0; i < BARREL_SPAWN_TRIES; i += 1) {
+      const x = rng.uniform(100, WINDOW_WIDTH - 100);
+      const y = rng.uniform(100, WINDOW_HEIGHT - 100);
+      if (Math.hypot(x - sx, y - sy) >= BARREL_SAFE_RADIUS) {
+        return [x, y];
+      }
+    }
+    let best = SPAWN_FALLBACK_SLOTS[0];
+    let bestD = -1;
+    for (const slot of SPAWN_FALLBACK_SLOTS) {
+      const d = Math.hypot(slot[0] - sx, slot[1] - sy);
+      if (d > bestD) {
+        bestD = d;
+        best = slot;
+      }
+    }
+    return [best[0], best[1]];
+  }
+
+  function spawnBarrels(): void {
+    barrels = [];
+    const count = ASTEROID_INITIAL_COUNT + wave;
+    for (let i = 0; i < count; i += 1) {
+      const [x, y] = safeBarrelPos();
+      barrels.push(createBarrel(rng, x, y));
+    }
+  }
+
+  function hitBarrel(barrel: Barrel, events: MatchEvent[]): void {
+    barrel.alive = false;
+    const points = barrelPoints(barrel.radius);
+    score += points;
+
+    // The old particle count is drawn before splitting and loot.
+    rng.randint(8, 14);
+    flash = 0.1;
+
+    const children = splitBarrel(barrel, rng);
+    barrels.push(...children);
+    events.push({
+      type: "barrel",
+      x: barrel.x,
+      y: barrel.y,
+      radius: barrel.radius,
+      points,
+    });
+    if (children.length > 0) {
+      events.push({
+        type: "split",
+        x: barrel.x,
+        y: barrel.y,
+        radius: barrel.radius,
+      });
+    }
+
+    if (rng.random() < TREASURE_CHANCE) {
+      treasures.push(createTreasure(rng, barrel.x, barrel.y));
+    }
+  }
+
+  // The old constructor spawns the first wave before reset() spawns the
+  // second; keeping both draws here aligns the chance stream.
+  spawnBarrels();
 
   function begin(): void {
     world = createShipWorld();
@@ -108,10 +282,88 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
     score = 0;
     lives = SHIP_LIVES;
     wave = 0;
+    treasures = [];
+    spawnBarrels();
+    if (mode === "ship") {
+      barrels = [];
+    }
   }
 
   function step(dt: number, input: ShipInput): MatchEvent[] {
-    return stepShipWorld(world, dt, input);
+    const events: MatchEvent[] = [];
+    for (const event of stepShipWorld(world, dt, input)) {
+      if (event.type === "cannon_fire") {
+        events.push({
+          type: "fire",
+          x: event.x,
+          y: event.y,
+          angle: event.angle,
+        });
+      }
+    }
+
+    for (const barrel of barrels) {
+      updateBarrel(barrel, dt);
+    }
+
+    for (const treasure of treasures) {
+      updateTreasure(treasure, dt);
+    }
+    treasures = treasures.filter((treasure) => treasure.life > 0);
+
+    for (const ball of world.cannonballs) {
+      const ballRect = cannonballRect(ball);
+      for (const barrel of barrels.slice()) {
+        if (!barrel.alive) {
+          continue;
+        }
+        if (rectsOverlap(ballRect, barrelRect(barrel))) {
+          ball.life = -1;
+          hitBarrel(barrel, events);
+          break;
+        }
+      }
+    }
+
+    if (world.ship.alive && world.ship.invulnerable <= 0) {
+      const shipBox = shipRect(world.ship);
+      for (const barrel of barrels) {
+        if (!barrel.alive) {
+          continue;
+        }
+        if (rectsOverlap(shipBox, barrelRect(barrel))) {
+          // Nothing hurts the ship in this mode.
+          break;
+        }
+      }
+    }
+
+    if (world.ship.alive && world.ship.invulnerable <= 0) {
+      const shipBox = shipRect(world.ship);
+      for (const treasure of treasures) {
+        if (treasure.collected) {
+          continue;
+        }
+        if (rectsOverlap(shipBox, treasureRect(treasure))) {
+          treasure.collected = true;
+          score += TREASURE_POINTS;
+          events.push({
+            type: "treasure",
+            x: treasure.x,
+            y: treasure.y,
+            points: TREASURE_POINTS,
+          });
+        }
+      }
+    }
+
+    barrels = barrels.filter((barrel) => barrel.alive);
+
+    if (flash > 0) {
+      flash -= dt;
+    }
+
+    return events;
   }
 
   function snapshot(): Snapshot {
@@ -138,8 +390,23 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
         ball.vy,
         ball.life,
       ]),
-      [],
-      [],
+      barrels.map((barrel) => [
+        barrel.x,
+        barrel.y,
+        barrel.vx,
+        barrel.vy,
+        barrel.radius,
+        barrel.rotation,
+      ]),
+      treasures.map((treasure) => [
+        treasure.x,
+        treasure.y,
+        treasure.vx,
+        treasure.vy,
+        treasure.life,
+        treasure.bobOffset,
+        treasure.collected ? 1 : 0,
+      ]),
       null,
     ];
   }
@@ -161,8 +428,17 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
             : { kind: transition.kind, time: transition.time },
         flash,
         cannonballs: world.cannonballs.map((ball) => ({ ...ball })),
-        barrels: [],
-        treasures: [],
+        barrels: barrels.map((barrel) => ({
+          x: barrel.x,
+          y: barrel.y,
+          vx: barrel.vx,
+          vy: barrel.vy,
+          radius: barrel.radius,
+          spin: barrel.spin,
+          rotation: barrel.rotation,
+          alive: barrel.alive,
+        })),
+        treasures: treasures.map((treasure) => ({ ...treasure })),
         boss: null,
       };
     },
