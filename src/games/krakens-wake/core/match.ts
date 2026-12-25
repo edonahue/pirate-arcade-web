@@ -30,8 +30,11 @@ import {
   beginEntry,
   bossRect,
   createKrakenBoss,
+  farthestAnchor,
   hitByCannonball,
   hpForWave,
+  isBossWave,
+  krakenDangerous,
   krakenVulnerable,
   updateKrakenBoss,
   type KrakenBoss,
@@ -50,6 +53,7 @@ import {
   TREASURE_LIFETIME,
   TREASURE_POINTS,
   TREASURE_RADIUS,
+  WAVE_TRANSITION_DURATION,
   WINDOW_HEIGHT,
   WINDOW_WIDTH,
 } from "./constants";
@@ -184,13 +188,6 @@ const SPAWN_FALLBACK_SLOTS: readonly (readonly [number, number])[] = [
   [1400, 700],
 ];
 
-function transitionKindCode(transition: TransitionRecord | null): number {
-  if (transition === null) {
-    return -1;
-  }
-  return transition.kind === "cleared" ? 0 : 1;
-}
-
 function createTreasure(chance: Chance, x: number, y: number): Treasure {
   const bobOffset = chance.uniform(0, Math.PI * 2);
   const vx = chance.uniform(-30, 30);
@@ -227,9 +224,12 @@ function cannonballRect(ball: CannonballRecord): Rect {
 
 export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
   const mode = options.mode ?? "full";
+  const transitionsEnabled = mode === "full";
+  const shipDamageEnabled = mode === "full" || mode === "ship";
   const rng = options.chance;
   let world = createShipWorld();
-  let transition: TransitionRecord | null = null;
+  let transitionKind: "cleared" | "sunk" | null = null;
+  let transitionTime = 0;
   let flash = 0;
   let score = 0;
   let lives = SHIP_LIVES;
@@ -307,6 +307,30 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
     beginEntry(boss, world.ship.x);
   }
 
+  function beginTransition(kind: "cleared" | "sunk"): void {
+    if (!transitionsEnabled) {
+      return;
+    }
+    transitionKind = kind;
+    transitionTime = WAVE_TRANSITION_DURATION;
+  }
+
+  function finishTransition(): void {
+    const kind = transitionKind;
+    transitionKind = null;
+    if (kind === "cleared") {
+      wave += 1;
+      if (isBossWave(wave)) {
+        spawnBossWave();
+      } else {
+        spawnBarrels();
+      }
+    } else if (kind === "sunk") {
+      wave += 1;
+      spawnBarrels();
+    }
+  }
+
   function defeatBoss(deadBoss: KrakenBoss): void {
     const bx = deadBoss.x;
     const by = deadBoss.y;
@@ -314,6 +338,27 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
     treasures.push(createTreasure(rng, bx, by));
     flash = 0.3;
     boss = null;
+    beginTransition("sunk");
+  }
+
+  function resetRound(): void {
+    world = createShipWorld();
+    if (boss !== null && boss.alive) {
+      boss.entryAnchor = farthestAnchor(800, 450);
+      boss.phase = "positioning";
+      boss.phaseT = 0;
+    }
+  }
+
+  function hitShip(): boolean {
+    lives -= 1;
+    flash = 0.3;
+    if (lives <= 0) {
+      world.ship.alive = false;
+      return true;
+    }
+    resetRound();
+    return false;
   }
 
   // The old constructor spawns the first wave before reset() spawns the
@@ -322,7 +367,8 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
 
   function begin(): void {
     world = createShipWorld();
-    transition = null;
+    transitionKind = null;
+    transitionTime = 0;
     flash = 0;
     score = 0;
     lives = SHIP_LIVES;
@@ -341,6 +387,10 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
 
   function step(dt: number, input: ShipInput): MatchEvent[] {
     const events: MatchEvent[] = [];
+    if (!world.ship.alive) {
+      return events;
+    }
+
     for (const event of stepShipWorld(world, dt, input)) {
       if (event.type === "cannon_fire") {
         events.push({
@@ -393,12 +443,24 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
 
     if (world.ship.alive && world.ship.invulnerable <= 0) {
       const shipBox = shipRect(world.ship);
+      if (
+        shipDamageEnabled &&
+        boss !== null &&
+        krakenDangerous(boss) &&
+        rectsOverlap(shipBox, bossRect(boss))
+      ) {
+        if (hitShip()) {
+          return events;
+        }
+      }
       for (const barrel of barrels) {
         if (!barrel.alive) {
           continue;
         }
         if (rectsOverlap(shipBox, barrelRect(barrel))) {
-          // Nothing hurts the ship in this mode.
+          if (shipDamageEnabled && hitShip()) {
+            return events;
+          }
           break;
         }
       }
@@ -425,6 +487,15 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
 
     barrels = barrels.filter((barrel) => barrel.alive);
 
+    if (transitionKind !== null) {
+      transitionTime -= dt;
+      if (transitionTime <= 0) {
+        finishTransition();
+      }
+    } else if (transitionsEnabled && boss === null && barrels.length === 0) {
+      beginTransition("cleared");
+    }
+
     if (flash > 0) {
       flash -= dt;
     }
@@ -446,8 +517,8 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
       score,
       lives,
       wave,
-      transitionKindCode(transition),
-      transition === null ? 0 : transition.time,
+      transitionKind === null ? -1 : transitionKind === "cleared" ? 0 : 1,
+      transitionTime,
       flash,
       world.cannonballs.map((ball) => [
         ball.x,
@@ -505,9 +576,9 @@ export function createMatch(options: { chance: Chance; mode?: Mode }): Match {
         lives,
         wave,
         transition:
-          transition === null
+          transitionKind === null
             ? null
-            : { kind: transition.kind, time: transition.time },
+            : { kind: transitionKind, time: transitionTime },
         flash,
         cannonballs: world.cannonballs.map((ball) => ({ ...ball })),
         barrels: barrels.map((barrel) => ({
