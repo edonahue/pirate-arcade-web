@@ -13,7 +13,7 @@ import { moveFor, targetFor } from "./view/touch";
 import { leftToWin } from "./view/score";
 import { setupMenu } from "../shared/menu";
 import { publishState } from "../shared/state";
-import { createSound, type Tone } from "../shared/sound";
+import { createSound } from "../shared/sound";
 import {
   keepBest,
   keepChoice,
@@ -26,16 +26,14 @@ const MAX_STEPS_PER_FRAME = 5;
 const LEVEL_KEY = "pa-cannonball-level";
 const RALLY_KEY = "pa-cannonball-rally";
 const SOUND_KEY = "pa-cannonball-sound";
-const SOUNDS: Readonly<Record<string, readonly Tone[]>> = {
-  paddle: [[440, 0.1, 0.4]],
-  wall: [[220, 0.08, 0.3]],
-  point: [[180, 0.3, 0.35]],
-  powerup: [[660, 0.15, 0.4]],
-  won: [
-    [523, 0.5, 0.35],
-    [659, 0.5, 0.25],
-    [784, 0.5, 0.25],
-  ],
+const SOUNDS: Readonly<Record<string, string>> = {
+  cannon: "/sounds/cannonball-clash/cannon.mp3",
+  hull: "/sounds/cannonball-clash/hull.mp3",
+  rail: "/sounds/cannonball-clash/rail.mp3",
+  point: "/sounds/cannonball-clash/point.mp3",
+  bonus: "/sounds/cannonball-clash/bonus.mp3",
+  won: "/sounds/cannonball-clash/won.mp3",
+  lost: "/sounds/cannonball-clash/lost.mp3",
 };
 let difficulty: Difficulty = savedChoice(
   LEVEL_KEY,
@@ -396,6 +394,7 @@ export function setupCannonballClash(): void {
       return;
     }
     paused = true;
+    sound.setSea(false);
     releaseAllInputs();
     accumulator = 0;
     lastTime = null;
@@ -409,6 +408,7 @@ export function setupCannonballClash(): void {
       return;
     }
     paused = false;
+    sound.setSea(true);
     releaseAllInputs();
     accumulator = 0;
     lastTime = null;
@@ -417,6 +417,8 @@ export function setupCannonballClash(): void {
   };
 
   const restartMatch = (): void => {
+    sound.setSea(false);
+    sound.hush();
     paused = false;
     running = false;
     won = false;
@@ -464,6 +466,9 @@ export function setupCannonballClash(): void {
 
   const startMatch = (): void => {
     sound.unlock();
+    sound.hush();
+    sound.setSea(true);
+    sound.play("cannon");
     match = newMatch();
     running = true;
     won = false;
@@ -514,23 +519,30 @@ export function setupCannonballClash(): void {
       accumulator += deltaSeconds;
       let steps = 0;
       while (accumulator >= FIXED_STEP && steps < MAX_STEPS_PER_FRAME) {
+        const pointPause = match.state.pointPause;
         const events = match.step(FIXED_STEP, inputForStep());
         accumulator -= FIXED_STEP;
         steps += 1;
+        if (pointPause > 0 && match.state.pointPause <= 0) {
+          sound.play("cannon");
+        }
         if (events.includes("paddle")) {
-          sound.play("paddle");
+          sound.play("hull");
         }
         if (events.includes("wall")) {
-          sound.play("wall");
+          sound.play("rail");
         }
         if (events.includes("point")) {
           sound.play("point");
         }
         if (events.includes("powerup")) {
-          sound.play("powerup");
+          sound.play("bonus");
         }
         if (events.includes("won")) {
-          sound.play("won");
+          const result =
+            match.state.scores.player > match.state.scores.ai ? "won" : "lost";
+          sound.play(result, { after: 1.1, vary: false });
+          sound.setSea(false);
         }
         const longest = match.state.rally.longest;
         if (longest > lastLongest) {

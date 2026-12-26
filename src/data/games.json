@@ -28,13 +28,13 @@
       "Three levels",
       "Floating bonuses",
       "Rally names",
-      "Sound made in code"
+      "Sounds of the sea"
     ],
     "demonstrates": [
       "three.js 3D scene and camera",
       "Rules moved over from the original and compared with it",
       "Touch and pointer input",
-      "Procedural audio synthesis",
+      "Sound with the Web Audio API",
       "AI opponent with three difficulty levels",
       "Rally milestone names and bonus timers"
     ]
