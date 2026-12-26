@@ -13,8 +13,7 @@ const pkg = JSON.parse(
 const projectLicense = pkg.license || "MIT";
 
 const browserGames = games.filter((g: any) => g.status === "browser-playable");
-const phaserGames = browserGames.filter((g: any) => g.engine === "phaser");
-const instantGame = phaserGames[0];
+const instantGame = browserGames.find((g: any) => g.engine !== "pygbag");
 
 type Rect = { x: number; y: number; width: number; height: number };
 function rectanglesDoNotOverlap(a: Rect, b: Rect): boolean {
@@ -84,10 +83,10 @@ test.describe("Site Game Content", () => {
         const archive = await playLink
           .first()
           .getAttribute("data-game-archive");
-        if (game.engine === "phaser") {
-          expect(archive).toBe("");
-        } else {
+        if (game.engine === "pygbag") {
           expect(archive).toMatch(/\.tar\.gz\?h=[a-f0-9]{64}$/);
+        } else {
+          expect(archive).toBe("");
         }
       }
     }
@@ -112,7 +111,9 @@ test.describe("Site Game Content", () => {
     const section = page.locator("#browser-games");
     await expect(section).toBeVisible();
     await expect(section).toContainText("How browser games run");
-    await expect(section).toContainText("loads instantly");
+    await expect(section).toContainText(
+      "start at once with no runtime download",
+    );
     await expect(section).toContainText("cached");
     await expect(section).not.toContainText("12 MB");
 
@@ -545,7 +546,7 @@ test.describe("Site Game Content", () => {
     await expect(page.locator("text=Engineering Discipline")).toBeVisible();
     await expect(page.locator("text=Two Repositories")).toBeVisible();
     await expect(page.locator("text=Static Site").first()).toBeVisible();
-    await expect(page.locator("text=Two Browser Engines")).toBeVisible();
+    await expect(page.locator("text=Three Browser Engines")).toBeVisible();
     await expect(page.locator("text=Deterministic Test Hooks")).toBeVisible();
     await expect(page.locator("text=Screenshot Capture")).toBeVisible();
     await expect(page.locator("text=Game Registry Validation")).toBeVisible();
@@ -578,7 +579,7 @@ test.describe("Site Game Content", () => {
     // Hidden meta description — assert via attribute, not visibility
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      `Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, Pygbag + Phaser ${phaserMajor} engines, screenshot validation, and deterministic test hooks.`,
+      `Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, Pygbag, three.js, and Phaser ${phaserMajor} engines, screenshot validation, and deterministic test hooks.`,
     );
 
     // JSON-LD — assert content without requiring script element to be visible
@@ -597,17 +598,19 @@ test.describe("Site Game Content", () => {
       .locator(".engineering-proof__desc");
     await expect(staticSiteCard).toContainText(`Astro ${astroMajor}`);
 
-    // 2. Two Browser Engines card
-    const twoEnginesCard = page
-      .locator(".engineering-proof__card:has-text('Two Browser Engines')")
+    // 2. Three Browser Engines card
+    const threeEnginesCard = page
+      .locator(".engineering-proof__card:has-text('Three Browser Engines')")
       .locator(".engineering-proof__desc");
-    await expect(twoEnginesCard).toContainText(`Phaser ${phaserMajor}`);
+    await expect(threeEnginesCard).toContainText(`Phaser ${phaserMajor}`);
 
     // 3. AI Development Stack current-summary sentence
     const aiStackSection = page.locator(
       "section:has-text('AI Development Stack')",
     );
-    await expect(aiStackSection).toContainText(`Phaser ${phaserMajor} game`);
+    await expect(aiStackSection).toContainText(
+      `three.js, Phaser ${phaserMajor}, or Pygbag/WebAssembly`,
+    );
   });
 
   test("game detail pages show Behind the build", async ({ page }) => {

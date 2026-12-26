@@ -36,7 +36,6 @@ Always use `ASSET_VERSION` from `scripts/game-asset-versions.mjs` for archive UR
 ## Game Data
 
 - Browser-playable: cannonball-clash, treasure-cove, krakens-wake, race-to-treasure-island (from `games.json`)
-- Desktop-only: port-royale-tycoon (linked to GH releases)
 - Race to Treasure Island is web-native Phaser 4.3 (not Pygbag) — loads instantly, no WASM download
 - Prewarm uses `passive: true` touchstart with no `preventDefault()`
 - Runtime globals in `public/play/shared/`: `__paCanvasLayout`, `__paBootMetrics`, `PirateArcadeInput`
@@ -70,8 +69,7 @@ Production screenshots in `public/images/screenshot-<id>.png` are
 `npm run capture:screenshots` (Playwright + headless Chromium +
 Sharp resize). `npm run test:screenshot-assets` is a no-dep IHDR
 validator (size 5KB–2MB, ≥1280×720, 16:9 ±2%, 8-bit RGB/RGBA,
-all 3 distinct). Port Royale Tycoon is desktop-only — do not
-capture from `/play/`.
+all 3 distinct).
 
 ## Constraints
 

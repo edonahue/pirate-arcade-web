@@ -15,12 +15,13 @@ import { fileURLToPath } from "url";
 import { dirname, resolve } from "path";
 import { readFileSync, writeFileSync } from "fs";
 import { ASSET_VERSION, CACHE_VERSION } from "./game-asset-versions.mjs";
+import PYBAG_GAMES from "./pygbag-game-config.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const root = resolve(__dirname, "..");
 
-const GAMES = ["cannonball-clash", "treasure-cove", "krakens-wake"];
+const GAMES = PYBAG_GAMES.map((game) => game.id);
 
 let exitCode = 0;
 

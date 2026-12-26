@@ -59,6 +59,7 @@
 
 import { test, expect, type Page } from "@playwright/test";
 import { pointerHoldButton } from "./helpers/browserGame";
+import { pygbagOnly } from "./helpers/gameRegistry";
 
 interface RegressionAcc {
   consoleErrors: string[];
@@ -74,7 +75,7 @@ interface GameRoute {
   buttons: Array<{ dataDir: string; selector: string }>;
 }
 
-const ROUTES: GameRoute[] = [
+const ROUTES: GameRoute[] = pygbagOnly([
   {
     id: "cannonball-clash",
     name: "Cannonball Clash",
@@ -109,7 +110,7 @@ const ROUTES: GameRoute[] = [
       { dataDir: "pause", selector: "#touch-overlay .btn-pause" },
     ],
   },
-];
+]);
 
 /** Projects that should run this regression suite. */
 const TOUCH_PROJECTS = ["mobile-safari", "mobile-chrome", "webkit-desktop"];

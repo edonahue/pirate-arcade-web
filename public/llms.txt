@@ -1,6 +1,6 @@
 # Pirate Arcade
 
-Pirate Arcade is a pirate-themed arcade game collection by Erich Donahue. It includes desktop Python/Pygame games, browser ports built with Pygbag/WebAssembly, a web-native Phaser game, and a public build log documenting a zero-cost AI-assisted development experiment.
+Pirate Arcade is a pirate-themed arcade game collection by Erich Donahue. It includes desktop Python/Pygame games, browser ports built with Pygbag/WebAssembly, a web-native three.js game, a web-native Phaser game, and a public build log documenting a zero-cost AI-assisted development experiment.
 
 ## Main pages
 
@@ -12,9 +12,9 @@ Pirate Arcade is a pirate-themed arcade game collection by Erich Donahue. It inc
 
 ## Games
 
-Total: 4 games, all browser-playable (3 Pygbag/WebAssembly ports, 1 web-native Phaser racer).
+Total: 4 games, all browser-playable (2 Pygbag/WebAssembly ports, 1 web-native three.js game, 1 web-native Phaser racer).
 
-- Cannonball Clash: naval Pong-style duel, Pygbag/WebAssembly browser port at https://pirate-arcade.com/play/cannonball-clash/
+- Cannonball Clash: 3D Pong against the computer. Steer your ship to hit the ball and score points. Web-native three.js game at https://pirate-arcade.com/play/cannonball-clash/
 - Treasure Cove: pirate Breakout-style brick breaker, Pygbag/WebAssembly browser port at https://pirate-arcade.com/play/treasure-cove/
 - Kraken's Wake: pirate Asteroids-style game, Pygbag/WebAssembly browser port at https://pirate-arcade.com/play/krakens-wake/
 - Race to Treasure Island: top-down pirate ship racer, web-native Phaser at https://pirate-arcade.com/play/race-to-treasure-island/

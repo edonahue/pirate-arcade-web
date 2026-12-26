@@ -76,13 +76,6 @@ const OUT_H = 720;
  * - postStateDelayMs: short composition settle after the state lands.
  */
 const CAPTURE_STATE = {
-  "cannonball-clash": {
-    preSeed: { key: "pa-pong-test-rally", value: "10" },
-    waitForState:
-      "state && state.rallyTier === 10 && state.playerPaddleHeight === 150",
-    stateTimeoutMs: 90_000,
-    postStateDelayMs: 800,
-  },
   "treasure-cove": {
     preSeed: { key: "pa-treasure-test-breach", value: "1" },
     waitForState: "state && state.lastBreachSize === 8",
@@ -155,6 +148,7 @@ function startPreview() {
         cwd: REPO_ROOT,
         stdio: ["ignore", "pipe", "pipe"],
         env: { ...process.env, HOST: PREVIEW_HOST },
+        detached: true,
       },
     );
     let settled = false;
@@ -190,9 +184,9 @@ function startPreview() {
 }
 
 function stopPreview(proc) {
-  if (!proc || proc.killed) return;
+  if (!proc || !proc.pid) return;
   try {
-    proc.kill("SIGTERM");
+    process.kill(-proc.pid, "SIGTERM");
   } catch {
     // best-effort
   }
@@ -268,6 +262,90 @@ async function captureDiagnostics(page) {
   return { bootMetrics, loadingDetail, canvasState };
 }
 
+async function captureThreeGame(page, game) {
+  const url = `${PREVIEW_URL}/play/${game.id}/?seed=1`;
+  await page.goto(url, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+
+  await page.waitForFunction(
+    () => typeof window.__pa_game_state_json === "string",
+    null,
+    { timeout: READY_TIMEOUT_MS, polling: 100 },
+  );
+
+  await page.keyboard.press(game.startKey);
+
+  let held = null;
+  const releaseHeld = async () => {
+    if (held) {
+      await page.keyboard.up(held);
+      held = null;
+    }
+  };
+
+  const deadline = Date.now() + 90_000;
+  try {
+    while (Date.now() < deadline) {
+      const state = await page.evaluate(() => {
+        try {
+          return JSON.parse(window.__pa_game_state_json);
+        } catch {
+          return null;
+        }
+      });
+
+      if (state && typeof state === "object") {
+        const { phase, rallyCount, ballX, ballY, playerPosition } = state;
+        if (
+          phase === "playing" &&
+          typeof rallyCount === "number" &&
+          rallyCount >= 4 &&
+          typeof ballX === "number" &&
+          ballX >= 600 &&
+          ballX <= 1000
+        ) {
+          await releaseHeld();
+          return await page.screenshot({ type: "png" });
+        }
+
+        if (
+          phase === "playing" &&
+          typeof ballY === "number" &&
+          typeof playerPosition === "number"
+        ) {
+          const want =
+            ballY > playerPosition + 25
+              ? "ArrowDown"
+              : ballY < playerPosition - 25
+                ? "ArrowUp"
+                : null;
+          if (want !== held) {
+            await releaseHeld();
+            if (want) {
+              await page.keyboard.down(want);
+              held = want;
+            }
+          }
+        } else {
+          await releaseHeld();
+        }
+      } else {
+        await releaseHeld();
+      }
+
+      await wait(30);
+    }
+  } finally {
+    await releaseHeld();
+  }
+
+  throw new Error(
+    `Timed out after 90s waiting for a capturable three.js state (phase=playing, rallyCount>=4, 600<=ballX<=1000)`,
+  );
+}
+
 async function captureGame(browser, game) {
   const isPhaser = game.engine === "phaser";
   const screenshotParam = isPhaser ? "?seed=screenshot&screenshot=1" : "";
@@ -305,6 +383,27 @@ async function captureGame(browser, game) {
   }
 
   try {
+    if (game.engine === "three") {
+      const buf = await captureThreeGame(page, game);
+      const outPath = resolve(OUT_DIR, `screenshot-${game.id}.png`);
+      await sharp(buf)
+        .resize(OUT_W, OUT_H, { fit: "fill" })
+        .png({ compressionLevel: 9 })
+        .toFile(outPath);
+      const s = await stat(outPath);
+      console.log(
+        `  \u2713 ${game.id}: ${OUT_W}x${OUT_H} ${(s.size / 1024).toFixed(1)} KB`,
+      );
+
+      if (allowlistedErrors.length) {
+        console.warn(
+          `  [allowlisted] ${allowlistedErrors.length} known harmless error(s):`,
+        );
+        for (const e of allowlistedErrors.slice(0, 3)) console.warn(`    ${e}`);
+      }
+      return;
+    }
+
     await page.goto(url, {
       waitUntil: "domcontentloaded",
       timeout: 30_000,

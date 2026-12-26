@@ -4,16 +4,17 @@ import {
   readGameState,
   expectGamePhase,
 } from "./helpers/browserGame";
+import { pygbagOnly } from "./helpers/gameRegistry";
 
 async function pressEnter(page: any) {
   await page.keyboard.press("Enter");
   await page.waitForTimeout(500);
 }
 
-for (const game of [
+for (const game of pygbagOnly([
   { id: "treasure-cove", name: "Treasure Cove" },
   { id: "cannonball-clash", name: "Cannonball Clash" },
-]) {
+])) {
   test.describe(`${game.name} — game-state bridge`, () => {
     test("boots and exposes all required state fields", async ({ page }) => {
       await page.goto(`/play/${game.id}/`);

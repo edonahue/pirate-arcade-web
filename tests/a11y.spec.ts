@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { pygbagGameIds } from "./helpers/gameRegistry";
 
 interface GameSpec {
   id: string;
@@ -9,20 +10,22 @@ interface GameSpec {
   pygbag: boolean;
 }
 
+const pygbagIds = new Set(pygbagGameIds());
+
 const GAMES: GameSpec[] = [
   {
     id: "cannonball-clash",
     name: "Cannonball Clash",
     path: "/play/cannonball-clash/",
     desktopKeys: ["ArrowUp", "ArrowDown", "Space", "Enter", "Escape"],
-    pygbag: true,
+    pygbag: pygbagIds.has("cannonball-clash"),
   },
   {
     id: "treasure-cove",
     name: "Treasure Cove",
     path: "/play/treasure-cove/",
     desktopKeys: ["ArrowLeft", "ArrowRight", "Space", "Enter", "Escape"],
-    pygbag: true,
+    pygbag: pygbagIds.has("treasure-cove"),
   },
   {
     id: "krakens-wake",
@@ -36,14 +39,14 @@ const GAMES: GameSpec[] = [
       "Enter",
       "Escape",
     ],
-    pygbag: true,
+    pygbag: pygbagIds.has("krakens-wake"),
   },
   {
     id: "race-to-treasure-island",
     name: "Race to Treasure Island",
     path: "/play/race-to-treasure-island/",
     desktopKeys: ["ArrowLeft", "ArrowRight", "Shift", "Space", "Escape"],
-    pygbag: false,
+    pygbag: pygbagIds.has("race-to-treasure-island"),
   },
 ];
 

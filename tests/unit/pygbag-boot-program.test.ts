@@ -520,7 +520,7 @@ describe("mutation tests — defects caught", () => {
 
   it("wrong class name fails at import resolution", () => {
     const mutated = mutatedSource(ALL_GAMES[0], (s) =>
-      s.replace("PongGame", "WrongGame"),
+      s.replace(ALL_GAMES[0].gameClass, "WrongGame"),
     );
     const tmpFile = writeTempSource(mutated);
     const result = runHarness(tmpFile);

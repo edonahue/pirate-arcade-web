@@ -28,7 +28,7 @@ const loadLabel = getBrowserLoadLabel(game);
 const challengeLabel = getChallengeLabel(game);
 const screenshotCaption =
   loadLabel === "Instant"
-    ? "Instant-load racer"
+    ? "Starts at once"
     : loadLabel === "Runtime load" && game.touchDifficulty === "easy"
       ? "Touch-friendly port"
       : loadLabel === "Runtime load" && game.touchDifficulty === "harder"

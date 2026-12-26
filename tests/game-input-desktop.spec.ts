@@ -33,6 +33,7 @@ import {
   createDiagnosticCollector,
   blockingErrors,
 } from "./helpers/diagnostics";
+import { pygbagOnly } from "./helpers/gameRegistry";
 
 interface GameSpec {
   id: string;
@@ -44,7 +45,7 @@ interface GameSpec {
   testSequence: string[];
 }
 
-const GAMES: GameSpec[] = [
+const GAMES: GameSpec[] = pygbagOnly([
   {
     id: "cannonball-clash",
     name: "Cannonball Clash",
@@ -66,7 +67,7 @@ const GAMES: GameSpec[] = [
     actionKey: "Space",
     testSequence: ["ArrowUp", "Space"],
   },
-];
+]);
 
 const DESKTOP_PROJECTS = [
   "chromium-desktop",

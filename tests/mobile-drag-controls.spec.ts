@@ -5,6 +5,7 @@ import {
   pointerTouchTap,
   readPirateInputDebug,
 } from "./helpers/browserGame";
+import { pygbagOnly } from "./helpers/gameRegistry";
 
 const MOBILE_PROJECTS = ["mobile-safari", "mobile-chrome"];
 
@@ -15,7 +16,7 @@ interface GameSpec {
   dragAxis: "y" | "x";
 }
 
-const GAMES: GameSpec[] = [
+const GAMES: GameSpec[] = pygbagOnly([
   {
     id: "cannonball-clash",
     name: "Cannonball Clash",
@@ -28,7 +29,7 @@ const GAMES: GameSpec[] = [
     path: "/play/treasure-cove/",
     dragAxis: "x",
   },
-];
+]);
 
 test.describe("Mobile Drag Controls", () => {
   test.beforeEach(async ({ page }) => {

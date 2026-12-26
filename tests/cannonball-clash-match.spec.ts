@@ -1,169 +1,254 @@
-import { test, expect } from "./helpers/browserGame";
-import {
-  waitForPygbagRuntime,
-  readGameState,
-  startGameFromMenu,
-  pressKeyDownUp,
-  expectNoRuntimeErrors,
-} from "./helpers/browserGame";
+import { test, expect, type Page } from "@playwright/test";
 
 const GAME_PATH = "/play/cannonball-clash/";
 
-test.describe("Cannonball Clash match gameplay", () => {
-  test("start from menu produces ball speed and playing phase", async ({
-    page,
-  }, testInfo) => {
-    test.setTimeout(120000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
+type GameState = {
+  phase?: string;
+  playerPosition?: number;
+  ballSpeed?: number;
+  ballX?: number;
+  ballY?: number;
+};
 
-    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startGameFromMenu(page, "Enter");
-
-    const state = await readGameState(page);
-    expect(state?.phase).toBe("playing");
-    expect(state?.ballSpeed).toBeGreaterThan(0);
-    await expectNoRuntimeErrors(page);
-  });
-
-  test("ArrowDown moves player paddle down", async ({ page }, testInfo) => {
-    test.setTimeout(120000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
-
-    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startGameFromMenu(page, "Enter");
-
-    const posBefore = (await readGameState(page))?.playerPosition ?? 0;
-    await pressKeyDownUp(page, "ArrowDown", 400);
-    await page.waitForTimeout(50);
-    const posAfter = (await readGameState(page))?.playerPosition ?? posBefore;
-    // CC y-axis: down = higher y value (inverted screen coords)
-    expect(posAfter).toBeGreaterThan(posBefore);
-  });
-
-  test("ArrowUp moves player paddle up", async ({ page }, testInfo) => {
-    test.setTimeout(120000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
-
-    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startGameFromMenu(page, "Enter");
-
-    // First move down so we can detect upward movement
-    await pressKeyDownUp(page, "ArrowDown", 200);
-    await page.waitForTimeout(50);
-    const posAfterDown = (await readGameState(page))?.playerPosition ?? 0;
-
-    await pressKeyDownUp(page, "ArrowUp", 400);
-    await page.waitForTimeout(50);
-    const posAfterUp =
-      (await readGameState(page))?.playerPosition ?? posAfterDown;
-    expect(posAfterUp).toBeLessThan(posAfterDown);
-  });
-
-  // The Fever grant itself (paddle 150px at tier 10) is proven
-  // deterministically by Python unit tests (TestFeverReinforcement):
-  // organic 10-hit rallies are not reliably reachable through a
-  // 120ms-poll browser control loop (measured: prediction tracking
-  // peaks below tier 10; parked play never leaves tier 0). This test
-  // proves the tier machinery, publication, reset, and input end to end.
-  // The debug rally seed (pa-pong-test-rally) parks one hit below the
-  // target so the next real return crosses it through the production
-  // tier-up path. One-shot consumed at boot; ordinary players never
-  // carry it. (Organic 10-hit rallies proved unreachable through a
-  // 120ms-poll control loop in measurement, so the grant mechanics
-  // ride the seam while tier publication is proven on live rallies.)
-  test("seeded Fever rally grants reinforcement mid-point", async ({
-    page,
-  }, testInfo) => {
-    test.setTimeout(180000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
-
-    await page.addInitScript(() => {
-      localStorage.setItem("pa-pong-test-rally", "10");
-    });
-    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startGameFromMenu(page, "Enter");
-
-    // One-shot: the seed is consumed at boot, never lingering in storage.
-    const seedLeft = await page.evaluate(() =>
-      localStorage.getItem("pa-pong-test-rally"),
-    );
-    expect(seedLeft).toBeNull();
-
-    // Every point starts parked at a 9-rally: the first real player
-    // return crosses 10 through the production tier-up branch.
-    await expect
-      .poll(async () => (await readGameState(page))?.rallyTier, {
-        timeout: 60000,
-      })
-      .toBe(10);
-    const fever = await readGameState(page);
-    expect(fever?.playerPaddleHeight).toBe(150);
-
-    // Abandon position (hold to the top rail): the point ends, the grant
-    // resets with it. Parking in place can self-sustain the rally.
-    await page.keyboard.down("ArrowUp");
+async function readState(page: Page): Promise<GameState | null> {
+  return page.evaluate(() => {
+    const raw = (window as unknown as { __pa_game_state_json?: string })
+      .__pa_game_state_json;
+    if (typeof raw !== "string") return null;
     try {
-      await expect
-        .poll(async () => (await readGameState(page))?.playerPaddleHeight, {
-          timeout: 120000,
-        })
-        .toBe(100);
-    } finally {
-      await page.keyboard.up("ArrowUp");
+      return JSON.parse(raw) as GameState;
+    } catch {
+      return null;
     }
+  });
+}
 
-    // Input still works after the Fever point: ensure a live rally
-    // (ball moving, not a point-transition freeze), then verify the
-    // paddle answers the keys.
-    const live = await readGameState(page);
-    if (live?.phase !== "playing") {
-      await pressKeyDownUp(page, "Enter", 200);
-      await expect
-        .poll(async () => (await readGameState(page))?.phase, {
-          timeout: 15000,
-        })
-        .toBe("playing");
-    }
+async function waitForMenu(page: Page): Promise<void> {
+  await expect.poll(async () => (await readState(page))?.phase).toBe("menu");
+}
+
+async function startGame(page: Page): Promise<void> {
+  await page.locator("#start").click();
+  await expect.poll(async () => (await readState(page))?.phase).toBe("playing");
+}
+
+test.describe("Cannonball Clash (three.js)", () => {
+  test("page loads without python requests, no page errors, and ball has speed after start", async ({
+    page,
+  }) => {
+    const badRequests: string[] = [];
+    const pageErrors: string[] = [];
+
+    page.on("request", (request) => {
+      const url = request.url().toLowerCase();
+      if (
+        url.includes("pygame") ||
+        url.includes("pygbag") ||
+        url.includes(".tar.gz") ||
+        url.includes(".apk")
+      ) {
+        badRequests.push(request.url());
+      }
+    });
+    page.on("pageerror", (error) => {
+      pageErrors.push(String(error));
+    });
+
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    await page.locator("#start").click();
     await expect
-      .poll(async () => (await readGameState(page))?.ballSpeed, {
-        timeout: 15000,
-      })
+      .poll(async () => (await readState(page))?.ballSpeed ?? 0)
       .toBeGreaterThan(0);
-    const baseline = (await readGameState(page))?.playerPosition;
-    expect(typeof baseline).toBe("number");
+
+    expect(badRequests).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Enter starts a match", async ({ page }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    await page.keyboard.press("Enter");
+
+    await expect
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("playing");
+  });
+
+  test("ArrowDown moves the ship one way and ArrowUp moves it back", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    const before = (await readState(page))?.playerPosition ?? 0;
+
     await page.keyboard.down("ArrowDown");
     try {
       await expect
-        .poll(async () => (await readGameState(page))?.playerPosition, {
-          timeout: 5000,
-        })
-        .toBeGreaterThan(baseline!);
+        .poll(async () => (await readState(page))?.playerPosition ?? 0)
+        .toBeGreaterThan(before);
     } finally {
       await page.keyboard.up("ArrowDown");
     }
+
+    const afterDown = (await readState(page))?.playerPosition ?? 0;
+
+    await page.keyboard.up("ArrowDown");
+    await page.keyboard.down("ArrowUp");
+    try {
+      await expect
+        .poll(async () => (await readState(page))?.playerPosition ?? 0)
+        .toBeLessThan(afterDown);
+    } finally {
+      await page.keyboard.up("ArrowUp");
+    }
   });
 
-  // Pause via Escape is covered by Python unit tests
-  // (test_cannonball_clash.py::TestCannonballClashExitSemantics).
-  // The PirateArcadeInput bridge (keyDown → PyRun_SimpleString
-  // → __pa_post_key → _handle_key) delivers Escape to the game
-  // state machine in WASM, but the published game-state phase
-  // transition is not reliably observable in headless Playwright.
-  // Python unit tests provide deterministic state-machine proof.
+  test("touch slide on the canvas moves the ship along the correct axis", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    const box = await page.locator("#game-canvas").boundingBox();
+    if (!box) throw new Error("canvas has no bounding box");
+
+    const tall = box.height > box.width;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    const step = 40;
+    const before = (await readState(page))?.playerPosition ?? 0;
+
+    await page.locator("#game-canvas").dispatchEvent("pointerdown", {
+      pointerId: 1,
+      pointerType: "touch",
+      isPrimary: true,
+      clientX: cx,
+      clientY: cy,
+      button: 0,
+      buttons: 1,
+      bubbles: true,
+    });
+
+    for (let i = 1; i <= 6; i++) {
+      await page.locator("#game-canvas").dispatchEvent("pointermove", {
+        pointerId: 1,
+        pointerType: "touch",
+        isPrimary: true,
+        clientX: tall ? cx + step * i : cx,
+        clientY: tall ? cy : cy + step * i,
+        button: 0,
+        buttons: 1,
+        bubbles: true,
+      });
+    }
+
+    await expect
+      .poll(async () => (await readState(page))?.playerPosition ?? 0)
+      .toBeGreaterThan(before);
+
+    await page.locator("#game-canvas").dispatchEvent("pointerup", {
+      pointerId: 1,
+      pointerType: "touch",
+      isPrimary: true,
+      clientX: tall ? cx + step * 6 : cx,
+      clientY: tall ? cy : cy + step * 6,
+      button: 0,
+      buttons: 0,
+      bubbles: true,
+    });
+  });
+
+  test("Escape pauses, ball stays put for half a second, Continue resumes", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    await expect
+      .poll(async () => (await readState(page))?.ballSpeed ?? 0)
+      .toBeGreaterThan(0);
+
+    await page.keyboard.press("Escape");
+
+    await expect(page.locator("#menu")).toBeVisible();
+    await expect
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("paused");
+
+    const paused = await readState(page);
+    const pausedX = paused?.ballX;
+    const pausedY = paused?.ballY;
+
+    await page.waitForTimeout(500);
+
+    const still = await readState(page);
+    expect(still?.ballX).toBe(pausedX);
+    expect(still?.ballY).toBe(pausedY);
+
+    await page.locator("#continue").click();
+
+    await expect(page.locator("#menu")).toBeHidden();
+    await expect
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("playing");
+
+    await expect
+      .poll(async () => {
+        const s = await readState(page);
+        return s?.ballX !== pausedX || s?.ballY !== pausedY;
+      })
+      .toBe(true);
+  });
+
+  test("chosen level is still chosen after reload", async ({ page }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    await page.locator('#levels button[data-level="hard"]').click();
+    await expect(
+      page.locator('#levels button[data-level="hard"]'),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    await expect(
+      page.locator('#levels button[data-level="hard"]'),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.locator('#levels button[data-level="medium"]'),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("best rally saved under pa-cannonball-rally is shown in #best", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("pa-cannonball-rally", "7");
+    });
+
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    const best = page.locator("#best");
+    await expect(best).toBeVisible();
+    await expect(best).toContainText("7");
+  });
+
+  test("pause button and then the way back lead to /play/", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    await page.locator("#pause").click();
+    await expect(page.locator("#menu")).toBeVisible();
+
+    await page.locator("#leave").click();
+    await expect(page).toHaveURL(/\/play\/?$/);
+  });
 });

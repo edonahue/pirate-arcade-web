@@ -6,22 +6,23 @@ import ModelObservations from "../components/ModelObservations.astro";
 import { site } from "../data/profile";
 import { games } from "../data/games";
 import { webPageNode } from "../lib/schema";
+import { isWebNative } from "../lib/gameLaunch";
 import { publicDomainArt } from "../data/publicDomainArt";
 
 const browserGames = games.filter((g) => g.status === "browser-playable");
 const pygbagGames = browserGames.filter((g) => g.engine === "pygbag");
-const webNativeGames = browserGames.filter((g) => g.engine === "phaser");
+const webNativeGames = browserGames.filter((g) => isWebNative(g));
 ---
 
 <BaseLayout
   title="Source"
-  description="Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, Pygbag + Phaser 4 engines, screenshot validation, and deterministic test hooks."
+  description="Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, Pygbag, three.js, and Phaser 4 engines, screenshot validation, and deterministic test hooks."
   current="source"
   jsonLd={[
     webPageNode(
       "/source/",
       "Source Code and Releases — Pirate Arcade",
-      "Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, Pygbag + Phaser 4 engines, screenshot validation, and deterministic test hooks.",
+      "Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, Pygbag, three.js, and Phaser 4 engines, screenshot validation, and deterministic test hooks.",
       "WebPage",
     ),
   ]}
@@ -172,12 +173,13 @@ const webNativeGames = browserGames.filter((g) => g.engine === "phaser");
         </p>
       </div>
       <div class="engineering-proof__card">
-        <h3 class="engineering-proof__title">Two Browser Engines</h3>
+        <h3 class="engineering-proof__title">Three Browser Engines</h3>
         <p class="engineering-proof__desc">
-          {pygbagGames.length} Pygbag/WebAssembly ports (cached Python runtime)
-          plus
-          {webNativeGames.length} web-native Phaser 4 game
-          {webNativeGames.length === 1 ? "" : "s"} (instant load, no download).
+          {webNativeGames.length} web-native{" "}
+          {webNativeGames.length === 1 ? "game" : "games"} (three.js or Phaser
+          4, no runtime download) and {pygbagGames.length} Pygbag/WebAssembly{" "}
+          {pygbagGames.length === 1 ? "port" : "ports"} (Python runtime, cached
+          after first visit).
         </p>
       </div>
       <div class="engineering-proof__card">
@@ -234,8 +236,9 @@ const webNativeGames = browserGames.filter((g) => g.engine === "phaser");
       <p class="section__description">
         Every tool used to build this project was free-to-use: open-source
         frameworks, free-tier cloud services, and local hardware. No paid AI
-        models, no cloud compute, no subscriptions. The project now includes a
-        web-native Phaser 4 game alongside the Pygbag/WebAssembly ports.
+        models, no cloud compute, no subscriptions. The {browserGames.length}{" "}
+        browser {browserGames.length === 1 ? "game runs" : "games run"} on
+        three.js, Phaser 4, or Pygbag/WebAssembly.
       </p>
     </div>
 

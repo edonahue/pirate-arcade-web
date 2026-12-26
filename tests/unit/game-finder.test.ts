@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { games } from "../../src/data/games";
+import { games, type Game } from "../../src/data/games";
 import { recommendGame } from "../../src/scripts/game-finder";
 
 const eligible = games.filter(
@@ -51,9 +51,43 @@ describe("recommendGame", () => {
     expect(rec.reason).toContain("full keyboard controls");
   });
 
-  it("strongly favors phaser engine for instant load", () => {
+  it("only recommends games that run without Python for instant load", () => {
     const rec = recommendGame(games, { load: "instant" });
-    expect(rec.game.engine).toBe("phaser");
+    expect(["phaser", "three"]).toContain(rec.game.engine);
+  });
+
+  it("ranks instant games by challenge regardless of engine or list order", () => {
+    const base: Game = {
+      id: "instant-three-easier",
+      title: "Instant Three Easier",
+      classic: "Classic",
+      description: "Test game.",
+      status: "browser-playable",
+      statusLabel: "Play in browser now",
+      browserUrl: "/play/instant-three-easier/",
+      engine: "three",
+      challenge: "easier",
+    };
+    const instantPhaserBalanced: Game = {
+      ...base,
+      id: "instant-phaser-balanced",
+      title: "Instant Phaser Balanced",
+      browserUrl: "/play/instant-phaser-balanced/",
+      engine: "phaser",
+      challenge: "balanced",
+    };
+    for (const list of [
+      [base, instantPhaserBalanced],
+      [instantPhaserBalanced, base],
+    ]) {
+      expect(
+        recommendGame(list, { load: "instant", challenge: "easier" }).game.id,
+      ).toBe(base.id);
+      expect(
+        recommendGame(list, { load: "instant", challenge: "balanced" }).game.id,
+      ).toBe(instantPhaserBalanced.id);
+      expect(recommendGame(list, { load: "instant" }).game.id).toBe(list[0].id);
+    }
   });
 
   it("treats runtime-ok as neutral like no load preference", () => {

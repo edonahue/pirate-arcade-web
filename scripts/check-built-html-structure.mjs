@@ -3,6 +3,8 @@
 import { existsSync, readFileSync, readdirSync } from "fs";
 import { join, resolve } from "path";
 import { JSDOM } from "jsdom";
+import PYBAG_GAMES from "./pygbag-game-config.mjs";
+import games from "../src/data/games.json" with { type: "json" };
 
 const CONTENT_TAGS = new Set([
   "section",
@@ -23,11 +25,7 @@ const KNOWN_NON_BASELAYOUT = new Set([
 ]);
 
 // Game shells from `public/play/` (static HTML, Pygbag)
-const PYBAG_GAME_IDS = new Set([
-  "cannonball-clash",
-  "treasure-cove",
-  "krakens-wake",
-]);
+const PYBAG_GAME_IDS = new Set(PYBAG_GAMES.map((game) => game.id));
 // Game shells from Astro pages (Phaser, GamePlayLayout)
 const ASTRO_GAME_IDS = new Set(["race-to-treasure-island"]);
 
@@ -152,11 +150,20 @@ function checkPage(filePath) {
 
 function checkGameShell(doc, raw, pagePath) {
   const errors = [];
-  const isPygbag = PYBAG_GAME_IDS.has(
-    pagePath.replace(/^\/play\/([^/]+)\/.*/, "$1"),
-  );
+  const gameId = pagePath.replace(/^\/play\/([^/]+)\/.*/, "$1");
+  const isPygbag = PYBAG_GAME_IDS.has(gameId);
+  const game = games.find((entry) => entry.id === gameId);
+  const isThree = game?.engine === "three";
 
-  // All game shells need game-loading overlay
+  if (isThree) {
+    // Three.js games draw directly to canvas#game-canvas and load nothing first.
+    if (!doc.querySelector("canvas#game-canvas")) {
+      errors.push("three.js game shell missing canvas#game-canvas");
+    }
+    return errors;
+  }
+
+  // All other game shells need game-loading overlay
   if (!doc.querySelector("#game-loading")) {
     errors.push("missing #game-loading overlay element");
   }

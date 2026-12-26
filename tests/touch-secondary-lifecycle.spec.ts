@@ -14,6 +14,7 @@
  * only installs with coarse pointer or touch support).
  */
 import { test, expect } from "./helpers/browserGame";
+import { pygbagOnly } from "./helpers/gameRegistry";
 import {
   waitForPygbagRuntime,
   readGameState,
@@ -113,11 +114,11 @@ async function startViaTouch(page: any, gameId: string) {
 }
 
 // ── Pygbag secondary matrix ──────────────────────────────────
-const PYGBAG_GAMES = [
+const PYGBAG_GAMES = pygbagOnly([
   { id: "cannonball-clash", startKey: "Enter" },
   { id: "treasure-cove", startKey: "Space" },
   { id: "krakens-wake", startKey: "Space" },
-];
+]);
 
 test.describe("Pygbag touch secondary control", () => {
   for (const game of PYGBAG_GAMES) {

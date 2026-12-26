@@ -19,6 +19,14 @@ Sources, authors, licenses, and transformation notes for all shipped visual asse
 | ---------------------------------------------------- | ----------------- | ------------------------------------------------ | ---------------------------------------------------- |
 | `public/images/art/rhead-treasure-island-cover.webp` | Project Gutenberg | Public domain (published 1915, author died 1926) | 1000×1491, converted from JPEG to WebP at quality 75 |
 
+## Title Pictures
+
+### Cannonball Clash
+
+| File                                                                | Source                                      | License       | Notes                                                                                                                                                                              |
+| ------------------------------------------------------------------- | ------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `public/images/cannonball-clash/title-tall.webp`, `title-wide.webp` | Made for this site in Blender, from scripts | Original work | The ship and the tall scene were written by Mistral 5 Nano, the wide scene by Qwen4 35B. Both ran on a free monthly credit, so nothing was paid. Rendered on the owner's computer. |
+
 ## Game Sprites
 
 ### Race to Treasure Island

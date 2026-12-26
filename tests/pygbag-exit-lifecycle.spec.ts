@@ -15,6 +15,7 @@
  */
 
 import { test, expect } from "./helpers/browserGame";
+import { loadPybagGames } from "./helpers/gameRegistry";
 import {
   waitForPygbagRuntime,
   holdKeyUntilState,
@@ -42,7 +43,7 @@ async function getLifecycleState(page: any) {
 // ── Loading API ───────────────────────────────────────────────
 test.describe("PirateArcadeLoading", () => {
   test("ready() hides #game-loading", async ({ page }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     const state = await getLoadingState(page);
     expect(state.ready).toBe(true);
@@ -57,7 +58,7 @@ test.describe("PirateArcadeLoading", () => {
   test("loading state reports elementPresent=false when element removed from DOM", async ({
     page,
   }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     await page.evaluate(() => {
       const el = document.getElementById("game-loading");
@@ -73,7 +74,7 @@ test.describe("PirateArcadeLoading", () => {
 // ── Lifecycle API ─────────────────────────────────────────────
 test.describe("PirateArcadeLifecycle API", () => {
   test("exists on window with ownership marker", async ({ page }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     const info = await page.evaluate(() => {
       const lc = (window as any).PirateArcadeLifecycle;
@@ -102,7 +103,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   test("getState returns correct shape and initialized phase", async ({
     page,
   }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     const s = await getLifecycleState(page);
     expect(s).toHaveProperty("phase");
@@ -122,7 +123,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   });
 
   test("addDisposer increases disposerCount", async ({ page }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     const before = await getLifecycleState(page);
     await page.evaluate(() => {
@@ -133,7 +134,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   });
 
   test("removeDisposer decreases disposerCount", async ({ page }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     const fnName = "__testRemoveFn";
     await page.evaluate((name) => {
@@ -155,7 +156,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   });
 
   test("dispose runs registered disposers exactly once", async ({ page }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     await page.evaluate(() => {
       (window as any).__disposerRuns = 0;
@@ -176,7 +177,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   });
 
   test("dispose is idempotent (second call is no-op)", async ({ page }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     await page.evaluate(() => {
       (window as any).__disposerRuns = 0;
@@ -198,7 +199,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   test("throwing disposer increments disposalErrorCount and does not stop later disposers", async ({
     page,
   }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     await page.evaluate(() => {
       (window as any).__lifecycleTestResults = [];
@@ -223,7 +224,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   test("visibilitychange increments diagnostics but does NOT dispose", async ({
     page,
   }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     const before = await getLifecycleState(page);
 
@@ -246,7 +247,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   test("addDisposer then dispose clears; state reflects progression", async ({
     page,
   }) => {
-    await goToGame(page, "cannonball-clash");
+    await goToGame(page, "treasure-cove");
 
     const s0 = await getLifecycleState(page);
     expect(s0.disposed).toBe(false);
@@ -263,7 +264,7 @@ test.describe("PirateArcadeLifecycle API", () => {
 });
 
 // ── Per-game UI contract ──────────────────────────────────────
-const BROWSER_GAMES = ["cannonball-clash", "treasure-cove", "krakens-wake"];
+const BROWSER_GAMES = loadPybagGames().map((g) => g.id);
 
 test.describe("Per-game UI basics", () => {
   for (const gameId of BROWSER_GAMES) {
@@ -605,7 +606,9 @@ test.describe("Collection tour", () => {
   }) => {
     test.setTimeout(600000);
     const tour = [
-      { id: "cannonball-clash", startKey: "Enter", pygbag: true },
+      ...(loadPybagGames().some((g) => g.id === "cannonball-clash")
+        ? [{ id: "cannonball-clash", startKey: "Enter", pygbag: true }]
+        : []),
       { id: "treasure-cove", startKey: "Space", pygbag: true },
       { id: "krakens-wake", startKey: "Space", pygbag: true },
       { id: "race-to-treasure-island", startKey: "Enter", pygbag: false },

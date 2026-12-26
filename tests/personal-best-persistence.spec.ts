@@ -1,4 +1,5 @@
 import { test, expect } from "./helpers/browserGame";
+import { pygbagGameIds } from "./helpers/gameRegistry";
 import {
   waitForPygbagRuntime,
   readGameState,
@@ -115,22 +116,24 @@ test.describe("personal-best persistence", () => {
     expect(await readBest(page, "bestScore")).toBe(1500);
   });
 
-  test("Cannonball Clash: seeded rally restores into menu state", async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      !DESKTOP_PROJECTS.includes(testInfo.project.name),
-      `skipped on ${testInfo.project.name}`,
-    );
+  if (pygbagGameIds().includes("cannonball-clash")) {
+    test("Cannonball Clash: seeded rally restores into menu state", async ({
+      page,
+    }, testInfo) => {
+      test.skip(
+        !DESKTOP_PROJECTS.includes(testInfo.project.name),
+        `skipped on ${testInfo.project.name}`,
+      );
 
-    await page.addInitScript(() => {
-      localStorage.setItem("pa-cannonball-rally", "9");
+      await page.addInitScript(() => {
+        localStorage.setItem("pa-cannonball-rally", "9");
+      });
+      await page.goto("/play/cannonball-clash/");
+      await waitForPygbagRuntime(page);
+      await expectGamePhase(page, "menu");
+      expect(await readBest(page, "bestRally")).toBe(9);
     });
-    await page.goto("/play/cannonball-clash/");
-    await waitForPygbagRuntime(page);
-    await expectGamePhase(page, "menu");
-    expect(await readBest(page, "bestRally")).toBe(9);
-  });
+  }
 
   test("Race: record-setting loss persists best and flags NEW BEST", async ({
     page,

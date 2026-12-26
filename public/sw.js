@@ -8,7 +8,7 @@
 // constant is populated by scripts/apply-game-asset-versions.mjs when
 // versions change. Do NOT add top-level import statements.
 
-const CACHE_VERSION = "pirate-arcade-games-v15";
+const CACHE_VERSION = "pirate-arcade-games-v16";
 const CACHE_NAME = CACHE_VERSION;
 
 // Lightweight shell/shared assets to cache on install.
@@ -19,14 +19,12 @@ const CACHE_NAME = CACHE_VERSION;
 // which the service worker intentionally does not cache.)
 // Only assets loaded WITHOUT a version query param are listed here.
 const ASSETS_TO_CACHE = [
-  "/play/cannonball-clash/",
   "/play/treasure-cove/",
   "/play/krakens-wake/",
   "/play/shared/game-boot-metrics.js",
   "/play/shared/pygame-input-bridge.js",
   "/play/shared/mobile-controls.js",
   "/play/shared/mobile-controls.css",
-  "/play/cannonball-clash/audio-bridge.js",
   "/play/treasure-cove/audio-bridge.js",
   "/play/krakens-wake/audio-bridge.js",
   "/favicon.svg",

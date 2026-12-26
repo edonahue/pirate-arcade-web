@@ -21,6 +21,7 @@ const pkg = JSON.parse(readFileSync(pkgPath, "utf-8"));
 const runtimeDeps = Object.keys(pkg.dependencies || {});
 const devDeps = Object.keys(pkg.devDependencies || {});
 const allDeclared = new Set([...runtimeDeps, ...devDeps]);
+const allowedRuntimeDeps = new Set(["phaser", "three"]);
 
 // Node.js built-in modules (always available, never need to be declared)
 const NODE_BUILTINS = new Set([
@@ -76,6 +77,7 @@ const JUSTIFIED_DIRECT_DEV_DEPS = {
   "@astrojs/check":
     "Provides astro check / typecheck command (peer: typescript)",
   "@playwright/test": "Test runner for browser tests (peer: playwright-core)",
+  "@types/three": "Type definitions for three.js (3D browser games)",
   astro: "Site framework (build, dev, preview)",
   glob: "File globbing in scripts/check-*.mjs validators",
   jsdom: "HTML structure validator (check-built-html-structure.mjs)",
@@ -224,7 +226,7 @@ for (const cfg of configFiles) {
 // ── 5. Verify declared packages are used ─────────────────────
 let unusedFound = false;
 for (const name of allDeclared) {
-  if (name === "phaser") continue; // intentional runtime dep
+  if (allowedRuntimeDeps.has(name)) continue; // intentional runtime dep
   if (JUSTIFIED_DIRECT_DEV_DEPS[name]) continue;
   if (usedPackages.has(name)) continue;
 
@@ -261,12 +263,15 @@ if (undeclaredUsed.length > 0) {
 }
 
 // ── 7. Verify runtime deps are minimal ───────────────────────
-if (runtimeDeps.length > 1) {
+const unexpectedRuntimeDeps = runtimeDeps.filter(
+  (name) => !allowedRuntimeDeps.has(name),
+);
+if (unexpectedRuntimeDeps.length > 0) {
   console.error(
-    `❌ Expected 1 runtime dep (phaser), found ${runtimeDeps.length}:`,
+    `❌ Only phaser and three are allowed as runtime deps; found unexpected:`,
   );
-  for (const name of runtimeDeps) console.error(`   - ${name}`);
-  failures += runtimeDeps.length - 1;
+  for (const name of unexpectedRuntimeDeps) console.error(`   - ${name}`);
+  failures += unexpectedRuntimeDeps.length;
 }
 
 // ── Summary ──────────────────────────────────────────────────
@@ -275,7 +280,9 @@ if (failures > 0) {
   process.exit(1);
 } else {
   console.log("✅ Dependency hygiene check passed.");
-  console.log(`   Runtime dep: ${runtimeDeps.length} (phaser)`);
+  console.log(
+    `   Runtime deps: ${runtimeDeps.length} (${runtimeDeps.join(", ") || "none"})`,
+  );
   console.log(`   Dev deps: ${devDeps.length}`);
   console.log("   All declared packages have evidence of direct use.");
 }

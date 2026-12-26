@@ -34,7 +34,9 @@ const games = JSON.parse(
 // - desktop-only: no browserUrl (port only)
 const BROWSER_GAMES = games.filter((g) => g.browserUrl);
 const PYGBAG_GAMES = games.filter((g) => g.engine === "pygbag");
-const PHASER_GAMES = BROWSER_GAMES.filter((g) => g.engine === "phaser");
+const WEB_NATIVE_GAMES = BROWSER_GAMES.filter(
+  (g) => g.engine === "phaser" || g.engine === "three",
+);
 const DESKTOP_CAPABLE_GAMES = games.filter((g) => g.desktopUrl);
 const DESKTOP_ONLY_GAMES = games.filter((g) => !g.browserUrl);
 
@@ -191,8 +193,8 @@ for (const game of BROWSER_GAMES) {
         txt.includes("game-loading-detail"),
       );
     }
-    if (game.engine === "phaser") {
-      // Phaser game-ready telemetry lives in the bundled JS module, not the
+    if (game.engine === "phaser" || game.engine === "three") {
+      // Web-native game-ready telemetry lives in the bundled JS module, not the
       // shell HTML: assert no Pygbag archive expectation instead.
       check(
         `${game.id} has no Pygbag archive expectation`,

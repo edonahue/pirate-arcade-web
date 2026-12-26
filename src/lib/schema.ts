@@ -84,7 +84,7 @@ export function projectNode(): JsonLdNode {
 }
 
 export function getSchemaGamePlatforms(game: Game): string[] {
-  if (game.engine === "phaser") {
+  if (game.engine === "phaser" || game.engine === "three") {
     return ["Web browser"];
   }
   if (game.status === "browser-playable") {

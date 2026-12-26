@@ -201,7 +201,7 @@ const getNextTag = (g: typeof game): string => {
           <p>
             {game.title} is{" "}
             {isWebNative(game)
-              ? "built as a web-native Phaser game that runs directly in your browser."
+              ? `built as a web-native ${engineLabel} game that runs directly in your browser.`
               : isPygbag(game)
                 ? "a Pygbag/WebAssembly port of the original Python game."
                 : "part of the Python and Pygame desktop collection."}

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pygbagOnly } from "./helpers/gameRegistry";
 
 interface CapturedKeyEvent {
   type: string;
@@ -10,7 +11,7 @@ interface CapturedKeyEvent {
 
 const TOUCH_PROJECTS = ["mobile-chrome", "mobile-safari"];
 
-const GAMES = [
+const GAMES = pygbagOnly([
   {
     id: "cannonball-clash",
     name: "Cannonball Clash",
@@ -29,7 +30,7 @@ const GAMES = [
       right: { keys: ["ArrowRight", "d"], codes: ["ArrowRight", "KeyD"] },
     },
   },
-];
+]);
 
 test.describe("mobile controls dispatch", () => {
   for (const game of GAMES) {

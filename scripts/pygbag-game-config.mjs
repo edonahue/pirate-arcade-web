@@ -2,8 +2,9 @@
 // Each entry provides the per-game parameters consumed by pygbag-shell-template.mjs
 
 import { ASSET_VERSION } from "./game-asset-versions.mjs";
+import games from "../src/data/games.json" with { type: "json" };
 
-export const PYBAG_GAMES = [
+const GAME_CONFIGS = [
   {
     id: "cannonball-clash",
     title: "Cannonball Clash",
@@ -93,6 +94,10 @@ export const PYBAG_GAMES = [
     gameOverLabel: "PLAY AGAIN",
   },
 ];
+
+export const PYBAG_GAMES = GAME_CONFIGS.filter((game) =>
+  games.some((entry) => entry.id === game.id && entry.engine === "pygbag"),
+);
 
 // Derived helpers
 export function archiveUrl(id, hash) {

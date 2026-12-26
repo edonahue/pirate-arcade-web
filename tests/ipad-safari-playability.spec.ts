@@ -12,10 +12,15 @@ import {
   createDiagnosticCollector,
   blockingErrors,
 } from "./helpers/diagnostics";
+import { pygbagGameIds } from "./helpers/gameRegistry";
 
 const IPAD_PROJECT = "ipad-landscape";
 const PYGAR_TIMEOUT = 180000;
 const ACTION_TIMEOUT = 30000;
+const hasPygbagCannonballClash = pygbagGameIds().includes("cannonball-clash");
+const maybeDescribeCannonballClash = hasPygbagCannonballClash
+  ? test.describe
+  : null;
 
 async function waitForGameReady(page: Page): Promise<void> {
   await page.waitForFunction(
@@ -68,102 +73,103 @@ test.describe("iPad Safari Playability", () => {
 
   // ─── Cannonball Clash (Pong / touch) ────────────────────────
 
-  test.describe("Cannonball Clash", () => {
-    test("paddle moves with touch drag in Y-axis drag zone", async ({
-      page,
-    }, testInfo) => {
-      const collector = createDiagnosticCollector();
-      collector.start(page);
-      await page.goto("/play/cannonball-clash/");
-      await waitForPygbagCanvas(page);
+  if (hasPygbagCannonballClash)
+    test.describe("Cannonball Clash", () => {
+      test("paddle moves with touch drag in Y-axis drag zone", async ({
+        page,
+      }, testInfo) => {
+        const collector = createDiagnosticCollector();
+        collector.start(page);
+        await page.goto("/play/cannonball-clash/");
+        await waitForPygbagCanvas(page);
 
-      const canvas = page.locator("canvas.emscripten").first();
-      await expect(canvas).toBeVisible({ timeout: ACTION_TIMEOUT });
+        const canvas = page.locator("canvas.emscripten").first();
+        await expect(canvas).toBeVisible({ timeout: ACTION_TIMEOUT });
 
-      const box = await canvas.boundingBox();
-      expect(box).toBeTruthy();
-      if (box) {
-        const dragX = box.x + 20;
-        const dragStartY = box.y + box.height * 0.3;
-        const dragEndY = box.y + box.height * 0.7;
-        await pointerTouchDrag(
-          page,
-          [
-            { x: dragX, y: dragStartY },
-            { x: dragX, y: dragEndY },
-          ],
-          { selector: ".touch-drag-zone" },
+        const box = await canvas.boundingBox();
+        expect(box).toBeTruthy();
+        if (box) {
+          const dragX = box.x + 20;
+          const dragStartY = box.y + box.height * 0.3;
+          const dragEndY = box.y + box.height * 0.7;
+          await pointerTouchDrag(
+            page,
+            [
+              { x: dragX, y: dragStartY },
+              { x: dragX, y: dragEndY },
+            ],
+            { selector: ".touch-drag-zone" },
+          );
+          await page.waitForTimeout(300);
+        }
+
+        // Drag zones use setTouchTarget, not bridge calls.
+        // Verify no blocking errors and canvas still renders.
+        const canvas2 = page.locator("canvas.emscripten").first();
+        await expect(canvas2).toBeVisible({ timeout: ACTION_TIMEOUT });
+        const hasPixels = await canvasHasNonBgPixels(page);
+        expect(hasPixels).toBe(true);
+
+        const snapshot = await collector.snapshot(testInfo);
+        await collector.attach(testInfo, "scenario", snapshot);
+        expect(blockingErrors(snapshot)).toEqual([]);
+      });
+
+      test("START dispatches Enter (primary action) via bridge", async ({
+        page,
+      }, testInfo) => {
+        const collector = createDiagnosticCollector();
+        collector.start(page);
+        await page.goto("/play/cannonball-clash/");
+        await waitForPygbagCanvas(page);
+
+        await tapButtonBySelector(page, '.btn-action[data-dir="action"]');
+        await page.waitForTimeout(500);
+
+        const debug = await readPirateInputDebug(page);
+        const calls = debug?.bridgeCalls || [];
+        expect(
+          calls.some(
+            (c: { key: string; down: boolean }) => c.key === "Enter" && c.down,
+          ),
+        ).toBe(true);
+        // Action dispatches a single key — no Space double-dispatch
+        const spaceDown = calls.some(
+          (c: { key: string; down: boolean }) => c.key === "Space" && c.down,
         );
-        await page.waitForTimeout(300);
-      }
+        expect(spaceDown).toBe(false);
 
-      // Drag zones use setTouchTarget, not bridge calls.
-      // Verify no blocking errors and canvas still renders.
-      const canvas2 = page.locator("canvas.emscripten").first();
-      await expect(canvas2).toBeVisible({ timeout: ACTION_TIMEOUT });
-      const hasPixels = await canvasHasNonBgPixels(page);
-      expect(hasPixels).toBe(true);
+        const afterPixels = await canvasHasNonBgPixels(page);
+        expect(afterPixels).toBe(true);
 
-      const snapshot = await collector.snapshot(testInfo);
-      await collector.attach(testInfo, "scenario", snapshot);
-      expect(blockingErrors(snapshot)).toEqual([]);
+        const snapshot = await collector.snapshot(testInfo);
+        await collector.attach(testInfo, "scenario", snapshot);
+        expect(blockingErrors(snapshot)).toEqual([]);
+      });
+
+      test("pause button dispatches Escape via bridge", async ({
+        page,
+      }, testInfo) => {
+        const collector = createDiagnosticCollector();
+        collector.start(page);
+        await page.goto("/play/cannonball-clash/");
+        await waitForPygbagCanvas(page);
+
+        await tapButtonBySelector(page, '.btn-pause[data-dir="pause"]');
+
+        const debug = await readPirateInputDebug(page);
+        const calls = debug?.bridgeCalls || [];
+        expect(
+          calls.some(
+            (c: { key: string; down: boolean }) => c.key === "Escape" && c.down,
+          ),
+        ).toBe(true);
+
+        const snapshot = await collector.snapshot(testInfo);
+        await collector.attach(testInfo, "scenario", snapshot);
+        expect(blockingErrors(snapshot)).toEqual([]);
+      });
     });
-
-    test("START dispatches Enter (primary action) via bridge", async ({
-      page,
-    }, testInfo) => {
-      const collector = createDiagnosticCollector();
-      collector.start(page);
-      await page.goto("/play/cannonball-clash/");
-      await waitForPygbagCanvas(page);
-
-      await tapButtonBySelector(page, '.btn-action[data-dir="action"]');
-      await page.waitForTimeout(500);
-
-      const debug = await readPirateInputDebug(page);
-      const calls = debug?.bridgeCalls || [];
-      expect(
-        calls.some(
-          (c: { key: string; down: boolean }) => c.key === "Enter" && c.down,
-        ),
-      ).toBe(true);
-      // Action dispatches a single key — no Space double-dispatch
-      const spaceDown = calls.some(
-        (c: { key: string; down: boolean }) => c.key === "Space" && c.down,
-      );
-      expect(spaceDown).toBe(false);
-
-      const afterPixels = await canvasHasNonBgPixels(page);
-      expect(afterPixels).toBe(true);
-
-      const snapshot = await collector.snapshot(testInfo);
-      await collector.attach(testInfo, "scenario", snapshot);
-      expect(blockingErrors(snapshot)).toEqual([]);
-    });
-
-    test("pause button dispatches Escape via bridge", async ({
-      page,
-    }, testInfo) => {
-      const collector = createDiagnosticCollector();
-      collector.start(page);
-      await page.goto("/play/cannonball-clash/");
-      await waitForPygbagCanvas(page);
-
-      await tapButtonBySelector(page, '.btn-pause[data-dir="pause"]');
-
-      const debug = await readPirateInputDebug(page);
-      const calls = debug?.bridgeCalls || [];
-      expect(
-        calls.some(
-          (c: { key: string; down: boolean }) => c.key === "Escape" && c.down,
-        ),
-      ).toBe(true);
-
-      const snapshot = await collector.snapshot(testInfo);
-      await collector.attach(testInfo, "scenario", snapshot);
-      expect(blockingErrors(snapshot)).toEqual([]);
-    });
-  });
 
   // ─── Treasure Cove (Breakout / touch) ───────────────────────
 
@@ -348,80 +354,83 @@ test.describe("iPad Safari Playability", () => {
   // not merely bridge calls or canvas opacity.
 
   test.describe("Gameplay Outcomes", () => {
-    test.describe("Cannonball Clash", () => {
-      test("START transitions from menu to playing", async ({
-        page,
-      }, testInfo) => {
-        test.skip(
-          testInfo.project.name !== IPAD_PROJECT,
-          `only runs on ${IPAD_PROJECT}`,
-        );
-        const collector = createDiagnosticCollector();
-        collector.start(page);
-        await page.goto("/play/cannonball-clash/");
-        await waitForPygbagCanvas(page);
-
-        expect(await readGameState(page)).toBeTruthy();
-        await expectGamePhase(page, "menu");
-
-        await tapButtonBySelector(page, '.btn-action[data-dir="action"]');
-
-        await expectGamePhase(page, "playing");
-        const state = await readGameState(page);
-        expect(state?.score).toBe(0);
-
-        const snapshot = await collector.snapshot(testInfo);
-        await collector.attach(testInfo, "scenario", snapshot);
-        expect(blockingErrors(snapshot)).toEqual([]);
-      });
-
-      test("touch drag changes player paddle Y", async ({ page }, testInfo) => {
-        test.skip(
-          testInfo.project.name !== IPAD_PROJECT,
-          `only runs on ${IPAD_PROJECT}`,
-        );
-        const collector = createDiagnosticCollector();
-        collector.start(page);
-        await page.goto("/play/cannonball-clash/");
-        await waitForPygbagCanvas(page);
-
-        // First start the game
-        expect(await readGameState(page)).toBeTruthy();
-        await expectGamePhase(page, "menu");
-        await tapButtonBySelector(page, '.btn-action[data-dir="action"]');
-        await expectGamePhase(page, "playing");
-
-        const stateBefore = await readGameState(page);
-        expect(stateBefore).toBeTruthy();
-
-        const canvas = page.locator("canvas.emscripten").first();
-        const box = await canvas.boundingBox();
-        expect(box).toBeTruthy();
-        const dragX = box!.x + 20;
-
-        // Drag from top third to bottom third
-        await pointerTouchDrag(
+    if (hasPygbagCannonballClash)
+      test.describe("Cannonball Clash", () => {
+        test("START transitions from menu to playing", async ({
           page,
-          [
-            { x: dragX, y: box!.y + box!.height * 0.2 },
-            { x: dragX, y: box!.y + box!.height * 0.6 },
-          ],
-          { selector: ".touch-drag-zone" },
-        );
-        await page.waitForTimeout(500);
+        }, testInfo) => {
+          test.skip(
+            testInfo.project.name !== IPAD_PROJECT,
+            `only runs on ${IPAD_PROJECT}`,
+          );
+          const collector = createDiagnosticCollector();
+          collector.start(page);
+          await page.goto("/play/cannonball-clash/");
+          await waitForPygbagCanvas(page);
 
-        const stateAfter = await readGameState(page);
-        expect(stateAfter).toBeTruthy();
-        const diff = Math.abs(
-          stateAfter!.playerPosition! - stateBefore!.playerPosition!,
-        );
-        expect(diff).toBeGreaterThan(10);
+          expect(await readGameState(page)).toBeTruthy();
+          await expectGamePhase(page, "menu");
 
-        const snapshot = await collector.snapshot(testInfo);
-        await collector.attach(testInfo, "scenario", snapshot);
-        expect(blockingErrors(snapshot)).toEqual([]);
+          await tapButtonBySelector(page, '.btn-action[data-dir="action"]');
+
+          await expectGamePhase(page, "playing");
+          const state = await readGameState(page);
+          expect(state?.score).toBe(0);
+
+          const snapshot = await collector.snapshot(testInfo);
+          await collector.attach(testInfo, "scenario", snapshot);
+          expect(blockingErrors(snapshot)).toEqual([]);
+        });
+
+        test("touch drag changes player paddle Y", async ({
+          page,
+        }, testInfo) => {
+          test.skip(
+            testInfo.project.name !== IPAD_PROJECT,
+            `only runs on ${IPAD_PROJECT}`,
+          );
+          const collector = createDiagnosticCollector();
+          collector.start(page);
+          await page.goto("/play/cannonball-clash/");
+          await waitForPygbagCanvas(page);
+
+          // First start the game
+          expect(await readGameState(page)).toBeTruthy();
+          await expectGamePhase(page, "menu");
+          await tapButtonBySelector(page, '.btn-action[data-dir="action"]');
+          await expectGamePhase(page, "playing");
+
+          const stateBefore = await readGameState(page);
+          expect(stateBefore).toBeTruthy();
+
+          const canvas = page.locator("canvas.emscripten").first();
+          const box = await canvas.boundingBox();
+          expect(box).toBeTruthy();
+          const dragX = box!.x + 20;
+
+          // Drag from top third to bottom third
+          await pointerTouchDrag(
+            page,
+            [
+              { x: dragX, y: box!.y + box!.height * 0.2 },
+              { x: dragX, y: box!.y + box!.height * 0.6 },
+            ],
+            { selector: ".touch-drag-zone" },
+          );
+          await page.waitForTimeout(500);
+
+          const stateAfter = await readGameState(page);
+          expect(stateAfter).toBeTruthy();
+          const diff = Math.abs(
+            stateAfter!.playerPosition! - stateBefore!.playerPosition!,
+          );
+          expect(diff).toBeGreaterThan(10);
+
+          const snapshot = await collector.snapshot(testInfo);
+          await collector.attach(testInfo, "scenario", snapshot);
+          expect(blockingErrors(snapshot)).toEqual([]);
+        });
       });
-    });
 
     test.describe("Treasure Cove", () => {
       test("START transitions from menu to playing", async ({
