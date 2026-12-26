@@ -3,7 +3,7 @@ import gamesData from "./games.json";
 export type GameStatus =
   "browser-playable" | "desktop-available" | "browser-planned" | "experimental";
 
-export type GameEngine = "pygbag" | "phaser";
+export type GameEngine = "pygbag" | "phaser" | "three";
 
 export type ControlMode = "pong" | "breakout" | "asteroids" | "racer";
 

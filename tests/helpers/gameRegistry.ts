@@ -156,6 +156,20 @@ export function loadBrowserGames(): GameEntry[] {
     .map((g: any) => ({ id: g.id, name: g.title, path: g.browserUrl }));
 }
 
+/** Entries whose game is in loadPybagGames(), matching by id or path */
+export function pygbagOnly<T extends { id?: string; path?: string }>(
+  list: T[],
+): T[] {
+  const pygbag = loadPybagGames();
+  return list.filter((entry) =>
+    pygbag.some(
+      (game) =>
+        (entry.id !== undefined && entry.id === game.id) ||
+        (entry.path !== undefined && entry.path === game.path),
+    ),
+  );
+}
+
 /** IDs of all pygbag browser-playable games */
 export function pygbagGameIds(): string[] {
   return loadPybagGames().map((g) => g.id);

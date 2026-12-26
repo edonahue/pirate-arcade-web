@@ -6,17 +6,18 @@ import { games } from "../data/games";
 import { webPageNode } from "../lib/schema";
 
 const browserGames = games.filter((g) => g.status === "browser-playable");
+const engineCount = new Set(browserGames.map((g) => g.engine)).size;
 ---
 
 <BaseLayout
   title="About"
-  description={`About Pirate Arcade: a pirate-themed arcade collection and public build experiment by Erich Donahue. ${browserGames.length} browser games across two engines on free infrastructure.`}
+  description={`About Pirate Arcade: a pirate-themed arcade collection and public build experiment by Erich Donahue. ${browserGames.length} browser ${browserGames.length === 1 ? "game" : "games"} across ${engineCount} ${engineCount === 1 ? "engine" : "engines"} on free infrastructure.`}
   current="about"
   jsonLd={[
     webPageNode(
       "/about/",
       "About Pirate Arcade",
-      `About Pirate Arcade: a pirate-themed arcade collection and public build experiment by Erich Donahue. ${browserGames.length} browser games across two engines on free infrastructure.`,
+      `About Pirate Arcade: a pirate-themed arcade collection and public build experiment by Erich Donahue. ${browserGames.length} browser ${browserGames.length === 1 ? "game" : "games"} across ${engineCount} ${engineCount === 1 ? "engine" : "engines"} on free infrastructure.`,
       "AboutPage",
     ),
   ]}
@@ -53,7 +54,7 @@ const browserGames = games.filter((g) => g.status === "browser-playable");
       <h2 class="section__title">Product-Minded Engineering</h2>
       <p class="section__description">
         This project demonstrates decision-making across the product stack:
-        choosing the right abstraction (Phaser vs Pygbag) and designing for
+        choosing the right tool (three.js, Phaser, or Pygbag) and designing for
         constraints (free infrastructure, mobile touch). The engineering
         evidence lives on the <a href="/source/">Source</a> page.
       </p>

@@ -21,7 +21,7 @@ const VALID_STATUSES = [
   "browser-planned",
   "experimental",
 ];
-const VALID_ENGINES = ["pygbag", "phaser"];
+const VALID_ENGINES = ["pygbag", "phaser", "three"];
 const VALID_CONTROL_MODES = ["pong", "breakout", "asteroids", "racer"];
 const VALID_TOUCH_DIFFICULTIES = ["easy", "medium", "harder"];
 const VALID_CHALLENGES = ["easier", "balanced", "harder"];
@@ -316,9 +316,13 @@ for (const game of games) {
     !!game.desktopUrl ||
     game.engine === "pygbag";
 
-  // browser+phaser: browser URL required, no archive expected.
-  if (isBrowser && game.engine === "phaser" && !game.browserUrl) {
-    fail(`${prefix} browser-playable Phaser game missing 'browserUrl'`);
+  // browser+phaser/three: browser URL required, no archive expected.
+  if (
+    isBrowser &&
+    (game.engine === "phaser" || game.engine === "three") &&
+    !game.browserUrl
+  ) {
+    fail(`${prefix} browser-playable ${game.engine} game missing 'browserUrl'`);
   }
 
   // browser+pygbag: browser URL required; archive/hash/shell agreement is

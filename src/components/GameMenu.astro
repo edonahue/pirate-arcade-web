@@ -1,0 +1,154 @@
+---
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<a id="back" class="game-button" href="/play/">
+  Back
+</a>
+<button id="pause" class="game-button" type="button" aria-label="Pause" hidden>
+  <span class="pause-bars" aria-hidden="true"></span>
+</button>
+<div
+  id="menu"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="menu-title"
+  hidden
+>
+  <h2 id="menu-title">Paused</h2>
+  <button id="continue" class="game-button" type="button">
+    Continue
+  </button>
+  <button id="restart" class="game-button" type="button">
+    Start over
+  </button>
+  <button id="sound" class="game-button" type="button" aria-pressed="true">
+    Sound on
+  </button>
+  <a id="leave" class="game-button" href="/play/">
+    Back to the arcade
+  </a>
+</div>
+
+<div id="no-3d" hidden>
+  <p class="no-3d-message">
+    {title} needs 3D graphics, and this browser can't show them. Try another
+    browser or device.
+  </p>
+  <a class="game-button" href="/play/">
+    Back to the arcade
+  </a>
+</div>
+
+<style is:global>
+  [hidden] {
+    display: none !important;
+  }
+
+  #no-3d {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    background: #050b18;
+    color: #f4d7a6;
+    font-size: 16px;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  #no-3d .no-3d-message {
+    margin: 0;
+    max-width: 28rem;
+  }
+
+  .game-button {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1rem;
+    border: 1px solid #ffcb7d;
+    border-radius: 8px;
+    background: rgba(12, 20, 34, 0.85);
+    color: #ffcb7d;
+    font: inherit;
+    font-size: 1rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  #back {
+    position: fixed;
+    top: max(0.5rem, env(safe-area-inset-top));
+    left: max(0.5rem, env(safe-area-inset-left));
+    z-index: 4;
+  }
+
+  @media (orientation: landscape) {
+    #back {
+      left: auto;
+      right: max(0.5rem, env(safe-area-inset-right));
+    }
+  }
+
+  #pause {
+    position: fixed;
+    top: max(0.5rem, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  #pause .pause-bars {
+    display: inline-flex;
+    gap: 5px;
+  }
+
+  #pause .pause-bars::before,
+  #pause .pause-bars::after {
+    content: "";
+    display: block;
+    width: 4px;
+    height: 16px;
+    background: currentColor;
+    border-radius: 1px;
+  }
+
+  #menu {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 1rem;
+    background: rgba(5, 11, 24, 0.88);
+    color: #f4d7a6;
+  }
+
+  #menu-title {
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+    color: #ffcb7d;
+  }
+
+  #menu .game-button {
+    min-width: 14rem;
+  }
+</style>

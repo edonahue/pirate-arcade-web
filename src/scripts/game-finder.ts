@@ -19,7 +19,8 @@ export interface GameRecommendation {
  * Recommend a game from explicit registry metadata only.
  *
  * - `load: "instant"` is a hard filter: only instantly-starting games
- *   (currently `engine === "phaser"`) are eligible. `runtime-ok`/`any`
+ *   (`engine === "phaser"` or `engine === "three"`) are eligible.
+ *   `runtime-ok`/`any`
  *   express no load constraint and add no points.
  * - `challenge` matches the registry `challenge` field (gameplay
  *   challenge), never `touchDifficulty`.
@@ -47,7 +48,10 @@ function scoreGame(game: Game, prefs: GameFinderPreferences): number {
 
 function buildReason(game: Game, prefs: GameFinderPreferences): string {
   const parts: string[] = [];
-  if (prefs.load === "instant" && game.engine === "phaser")
+  if (
+    prefs.load === "instant" &&
+    (game.engine === "phaser" || game.engine === "three")
+  )
     parts.push("instant load");
   if (prefs.control === "touch" && game.touchDifficulty === "easy")
     parts.push("easiest touch controls");
@@ -75,7 +79,9 @@ export function recommendGame(
   );
 
   if (preferences.load === "instant") {
-    candidates = candidates.filter((g) => g.engine === "phaser");
+    candidates = candidates.filter(
+      (g) => g.engine === "phaser" || g.engine === "three",
+    );
   }
 
   if (candidates.length === 0) {

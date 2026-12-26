@@ -58,7 +58,7 @@ test.describe("mobile pause button", () => {
 
 test.describe("PirateArcadeInput.pause()", () => {
   test("PirateArcadeInput.pause exists and sends Escape", async ({ page }) => {
-    await page.goto("/play/cannonball-clash/", {
+    await page.goto("/play/treasure-cove/", {
       waitUntil: "domcontentloaded",
     });
 
@@ -85,7 +85,7 @@ test.describe("PirateArcadeInput.pause()", () => {
   });
 
   test("PirateArcadeInput.pause does not throw", async ({ page }) => {
-    await page.goto("/play/cannonball-clash/", {
+    await page.goto("/play/treasure-cove/", {
       waitUntil: "domcontentloaded",
     });
 

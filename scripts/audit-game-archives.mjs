@@ -5,12 +5,11 @@ import { createGunzip } from "zlib";
 import { pipeline } from "stream/promises";
 import { join } from "path";
 import * as tar from "tar";
+import PYBAG_GAMES from "./pygbag-game-config.mjs";
 
-const ARCHIVES = [
-  "public/play/cannonball-clash/cannonball-clash.tar.gz",
-  "public/play/treasure-cove/treasure-cove.tar.gz",
-  "public/play/krakens-wake/krakens-wake.tar.gz",
-];
+const ARCHIVES = PYBAG_GAMES.map(
+  (game) => `public/play/${game.id}/${game.id}.tar.gz`,
+);
 
 const SUSPICIOUS_PATTERNS = [
   /\.DS_Store/,

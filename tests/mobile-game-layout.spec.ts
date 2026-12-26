@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { pygbagOnly } from "./helpers/gameRegistry";
 
 // Expected viewport dimensions per Playwright project (from playwright.config.ts)
 const PROJECT_VIEWPORTS: Record<string, { width: number; height: number }> = {
@@ -56,7 +57,7 @@ test.describe("Mobile Game Layout", () => {
     });
   });
 
-  const GAMES = [
+  const GAMES = pygbagOnly([
     {
       name: "Cannonball Clash",
       path: "/play/cannonball-clash/",
@@ -92,7 +93,7 @@ test.describe("Mobile Game Layout", () => {
       nudgeLeftLabel: /FIRE/i,
       nudgeRightLabel: /THRUST/i,
     },
-  ];
+  ]);
 
   for (const game of GAMES) {
     test.describe(`${game.name}`, () => {

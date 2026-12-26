@@ -20,19 +20,6 @@ const CDN = "0.9.3";
 
 export const browserGames: BrowserGameSpec[] = [
   {
-    id: "cannonball-clash",
-    title: "Cannonball Clash",
-    route: "/play/cannonball-clash/",
-    archivePath: "/play/cannonball-clash/cannonball-clash.tar.gz",
-    controlMode: "pong",
-    canvasWidth: 1600,
-    canvasHeight: 900,
-    loadingTitle: "Loading Cannonball Clash",
-    touchHint: "Touch: slide ship up/down  •  START  •  ❚❚ pause",
-    cdnVersion: CDN,
-    status: "browser-playable",
-  },
-  {
     id: "treasure-cove",
     title: "Treasure Cove",
     route: "/play/treasure-cove/",

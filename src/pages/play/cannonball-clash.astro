@@ -1,0 +1,499 @@
+---
+import GameMenu from "../../components/GameMenu.astro";
+import { games } from "../../data/games";
+import { site } from "../../data/profile";
+import { absoluteUrl, canonicalPath } from "../../lib/site";
+
+const game = games.find((g) => g.id === "cannonball-clash")!;
+const title = `${game.title} — Pirate Arcade`;
+const description = game.seoDescription ?? "";
+const canonicalUrl = new URL(
+  canonicalPath(Astro.url.pathname),
+  Astro.site ?? site.url,
+).href;
+const ogImageUrl = absoluteUrl(game.screenshot ?? "/og-image.png");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0a1628" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.title} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label={game.title}></canvas>
+
+    <div class="scoreboard" aria-live="polite">
+      <span class="score score-player">
+        <span class="score-line">
+          You <strong id="score-player">0</strong>
+        </span>
+        <span id="pips-player" class="pips" role="img" aria-label="11 to win">
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+        </span>
+      </span>
+      <span class="score score-ai">
+        <span class="score-line">
+          AI <strong id="score-ai">0</strong>
+        </span>
+        <span id="pips-ai" class="pips" role="img" aria-label="11 to win">
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+          <span data-pip="off"></span>
+        </span>
+      </span>
+    </div>
+
+    <div id="bonus-player" class="bonus" hidden>
+      Bigger ship
+    </div>
+    <div id="bonus-ai" class="bonus" hidden>
+      Enemy shrunk
+    </div>
+
+    <div id="title-screen">
+      <picture>
+        <source
+          media="(orientation: portrait)"
+          srcset="/images/cannonball-clash/title-tall.webp"
+          width="860"
+          height="1868"
+        />
+        <img
+          src="/images/cannonball-clash/title-wide.webp"
+          width="1720"
+          height="1300"
+          alt=""
+          fetchpriority="high"
+        />
+      </picture>
+      <h1>{game.title}</h1>
+    </div>
+
+    <div id="levels" role="group" aria-label="Difficulty">
+      <button
+        class="game-button"
+        type="button"
+        data-level="easy"
+        aria-pressed="false"
+      >
+        Easy
+      </button>
+      <button
+        class="game-button"
+        type="button"
+        data-level="medium"
+        aria-pressed="true"
+      >
+        Medium
+      </button>
+      <button
+        class="game-button"
+        type="button"
+        data-level="hard"
+        aria-pressed="false"
+      >
+        Hard
+      </button>
+    </div>
+
+    <p id="best" hidden></p>
+
+    <button id="start" type="button">
+      Start
+    </button>
+    <GameMenu title={game.title} />
+
+    <div id="slide-hint" aria-hidden="true">
+      <span class="slide-line"></span>
+      <span>Slide here</span>
+      <span class="slide-line"></span>
+    </div>
+
+    <div id="rally" role="status" hidden></div>
+
+    <p id="result" role="status" hidden></p>
+
+    <script>
+      import { setupCannonballClash } from "../../games/cannonball-clash/main";
+
+      setupCannonballClash();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: #050b18;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: monospace;
+  }
+
+  #game-canvas {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  .scoreboard {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    padding-bottom: 0.2rem;
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    color: #f4d7a6;
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+  }
+
+  .score {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .score-ai {
+    align-items: flex-end;
+  }
+
+  .score strong {
+    color: #ffcb7d;
+    font-size: 1.3rem;
+  }
+
+  .pips {
+    display: flex;
+    gap: 3px;
+  }
+
+  .score-ai .pips {
+    flex-direction: row-reverse;
+  }
+
+  .pips [data-pip] {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 203, 125, 0.55);
+    background: transparent;
+    box-sizing: border-box;
+    flex: 0 0 auto;
+  }
+
+  .pips [data-pip="on"] {
+    background: #e8a44a;
+    border-color: #ffcb7d;
+    box-shadow: 0 0 2px rgba(255, 203, 125, 0.5);
+    animation: pip-pop 0.4s ease-out;
+  }
+
+  .pips [data-glow="on"] {
+    animation: pip-glow 1.4s ease-in-out infinite;
+    border-color: rgba(255, 203, 125, 0.9);
+  }
+
+  @keyframes pip-pop {
+    0% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.6);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes pip-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 2px rgba(255, 203, 125, 0.2);
+      opacity: 0.55;
+    }
+    50% {
+      box-shadow: 0 0 8px rgba(255, 203, 125, 0.9);
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pips [data-pip="on"],
+    .pips [data-glow="on"] {
+      animation: none;
+    }
+
+    .pips [data-glow="on"] {
+      box-shadow: 0 0 6px rgba(255, 203, 125, 0.8);
+      opacity: 1;
+    }
+  }
+
+  #title-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    background: #1a2238;
+  }
+
+  #title-screen img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 60%;
+  }
+
+  #title-screen h1 {
+    position: absolute;
+    margin: 0;
+    top: max(9vh, calc(env(safe-area-inset-top) + 2rem));
+    left: 5vw;
+    right: 5vw;
+    text-align: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(2.2rem, 12vmin, 5.5rem);
+    line-height: 1.05;
+    color: #f7e6c8;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+  }
+
+  @media (orientation: landscape) {
+    #title-screen h1 {
+      left: 6vw;
+      right: auto;
+      top: 9vh;
+      max-width: 34vw;
+      text-align: left;
+    }
+  }
+
+  #title-screen[hidden] {
+    display: none;
+  }
+
+  #start {
+    position: fixed;
+    left: 50%;
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+    z-index: 4;
+    transform: translateX(-50%);
+    min-height: 44px;
+    padding: 0.75rem 2rem;
+    border: 1px solid #ffcb7d;
+    border-radius: 8px;
+    background: rgba(12, 20, 34, 0.85);
+    color: #ffcb7d;
+    font-family: inherit;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (hover: hover) {
+    #start:hover {
+      background: rgba(60, 48, 40, 0.92);
+    }
+  }
+
+  #start[hidden] {
+    display: none;
+  }
+
+  #levels {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 60px);
+    z-index: 4;
+    display: flex;
+    gap: 8px;
+    transform: translateX(-50%);
+  }
+
+  #levels .game-button[aria-pressed="true"] {
+    background: #ffcb7d;
+    color: #0c1422;
+  }
+
+  #best {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 112px);
+    z-index: 4;
+    transform: translateX(-50%);
+    margin: 0;
+    color: #fff6dc;
+    background: rgba(8, 14, 32, 0.78);
+    padding: 0.2rem 0.6rem;
+    white-space: nowrap;
+  }
+
+  #best[hidden] {
+    display: none;
+  }
+
+  #rally {
+    position: fixed;
+    top: 30%;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    text-align: center;
+    color: #ffe08a;
+    font-size: 1.6rem;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+  }
+
+  #rally[hidden] {
+    display: none;
+  }
+
+  .bonus {
+    position: fixed;
+    top: calc(max(0.5rem, env(safe-area-inset-top)) + 3.4rem);
+    z-index: 2;
+    padding: 0.3rem 0.55rem 0.45rem;
+    font: bold 15px sans-serif;
+    color: #fff6dc;
+    background: rgba(8, 14, 32, 0.78);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .bonus::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 4px;
+    width: calc(var(--left, 1) * 100%);
+    background: #ffd873;
+  }
+
+  #bonus-player {
+    left: max(0.75rem, env(safe-area-inset-left));
+  }
+
+  #bonus-ai {
+    right: max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .bonus[hidden] {
+    display: none;
+  }
+
+  #result {
+    position: fixed;
+    top: 26%;
+    left: 0;
+    right: 0;
+    margin: 0;
+    z-index: 5;
+    text-align: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 2.6rem;
+    line-height: 1.1;
+    color: #fff6dc;
+    text-shadow:
+      0 2px 10px rgba(0, 0, 0, 0.85),
+      0 0 24px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+  }
+
+  #result[hidden] {
+    display: none;
+  }
+
+  body[data-match-end="true"] #back {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+
+  #slide-hint {
+    display: none;
+  }
+
+  @media (pointer: coarse) and (orientation: portrait) {
+    #slide-hint {
+      position: fixed;
+      left: 50%;
+      bottom: 11%;
+      z-index: 1;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: #f4d7a6;
+      font-size: 16px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+  }
+
+  .slide-line {
+    display: block;
+    width: 44px;
+    height: 1px;
+    background: currentColor;
+    flex: 0 0 auto;
+  }
+</style>

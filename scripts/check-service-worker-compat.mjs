@@ -28,7 +28,9 @@ const gamesPath = resolve(ROOT, "src/data/games.json");
 const gamesMeta = JSON.parse(readFileSync(gamesPath, "utf-8"));
 const BROWSER_GAMES = gamesMeta.filter((g) => g.status === "browser-playable");
 const PYGAMES = BROWSER_GAMES.filter((g) => !g.engine || g.engine === "pygbag");
-const WEB_NATIVE = BROWSER_GAMES.filter((g) => g.engine === "phaser");
+const WEB_NATIVE = BROWSER_GAMES.filter(
+  (g) => g.engine === "phaser" || g.engine === "three",
+);
 const GAMES = PYGAMES.map((g) => ({
   id: g.id,
   html: `public/play/${g.id}/index.html`,

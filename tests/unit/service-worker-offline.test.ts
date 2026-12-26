@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
+import { CACHE_VERSION } from "../../scripts/game-asset-versions.mjs";
 
 type Listener = (event: any) => void;
 
@@ -131,7 +132,7 @@ describe("service worker offline (networkFirst)", () => {
     await flush();
     await flush();
 
-    expect(openImpl).toHaveBeenCalledWith("pirate-arcade-games-v15");
+    expect(openImpl).toHaveBeenCalledWith(CACHE_VERSION);
     expect(response.clone).toHaveBeenCalledTimes(1);
     expect(putImpl).toHaveBeenCalledTimes(1);
     expect(putImpl.mock.calls[0][0]).toBe(request);

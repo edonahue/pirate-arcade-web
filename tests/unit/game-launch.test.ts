@@ -7,6 +7,8 @@ import {
   isPygbag,
   isWebNative,
   getArchiveUrl,
+  getBrowserLoadLabel,
+  getBrowserEngineLabel,
   getLaunchLinkAttrs,
 } from "../../src/lib/gameLaunch";
 
@@ -70,14 +72,26 @@ const phaserGame: Game = {
 };
 
 const pygbagGame: Game = {
+  id: "treasure-cove",
+  title: "Treasure Cove",
+  classic: "breakout",
+  description: "Pygbag breakout",
+  status: "browser-playable",
+  statusLabel: "Playable",
+  browserUrl: "/play/treasure-cove/",
+  engine: "pygbag",
+  touchDifficulty: "medium",
+};
+
+const threeGame: Game = {
   id: "cannonball-clash",
   title: "Cannonball Clash",
   classic: "pong",
-  description: "Pygbag pong",
+  description: "three.js pong",
   status: "browser-playable",
   statusLabel: "Playable",
   browserUrl: "/play/cannonball-clash/",
-  engine: "pygbag",
+  engine: "three",
   touchDifficulty: "easy",
 };
 
@@ -127,6 +141,10 @@ describe("isPygbag", () => {
     expect(isPygbag(phaserGame)).toBe(false);
   });
 
+  it("returns false for three.js game", () => {
+    expect(isPygbag(threeGame)).toBe(false);
+  });
+
   it("returns false for desktop-only game", () => {
     expect(isPygbag(desktopGame)).toBe(false);
   });
@@ -135,6 +153,10 @@ describe("isPygbag", () => {
 describe("isWebNative", () => {
   it("returns true for Phaser game", () => {
     expect(isWebNative(phaserGame)).toBe(true);
+  });
+
+  it("returns true for three.js game", () => {
+    expect(isWebNative(threeGame)).toBe(true);
   });
 
   it("returns false for Pygbag game", () => {
@@ -151,11 +173,13 @@ describe("getArchiveUrl", () => {
     expect(getArchiveUrl(phaserGame)).toBe("");
   });
 
+  it("returns empty string for three.js game", () => {
+    expect(getArchiveUrl(threeGame)).toBe("");
+  });
+
   it("returns content-hashed .tar.gz for Pygbag game", () => {
     const url = getArchiveUrl(pygbagGame);
-    expect(url).toMatch(
-      /^\/play\/cannonball-clash\/cannonball-clash\.tar\.gz\?h=/,
-    );
+    expect(url).toMatch(/^\/play\/treasure-cove\/treasure-cove\.tar\.gz\?h=/);
     expect(url).toContain("?h=");
   });
 
@@ -198,6 +222,18 @@ describe("getLaunchLinkAttrs", () => {
   });
 });
 
+describe("getBrowserLoadLabel", () => {
+  it('returns "Instant" for three.js game', () => {
+    expect(getBrowserLoadLabel(threeGame)).toBe("Instant");
+  });
+});
+
+describe("getBrowserEngineLabel", () => {
+  it('returns "three.js" for three.js game', () => {
+    expect(getBrowserEngineLabel(threeGame)).toBe("three.js");
+  });
+});
+
 describe("archive hash contract: data-driven from games.json", () => {
   const gamesJson = JSON.parse(
     readFileSync(resolve("src/data/games.json"), "utf-8"),
@@ -207,8 +243,10 @@ describe("archive hash contract: data-driven from games.json", () => {
     (g: any) => g.status === "browser-playable" && g.engine === "pygbag",
   );
 
-  const phaserBrowserGames = gamesJson.filter(
-    (g: any) => g.status === "browser-playable" && g.engine === "phaser",
+  const webNativeBrowserGames = gamesJson.filter(
+    (g: any) =>
+      g.status === "browser-playable" &&
+      (g.engine === "phaser" || g.engine === "three"),
   );
 
   describe("every Pygbag browser game has a .sha256 sidecar", () => {
@@ -276,8 +314,8 @@ describe("archive hash contract: data-driven from games.json", () => {
     }
   });
 
-  describe("Phaser games have empty archive metadata", () => {
-    for (const g of phaserBrowserGames) {
+  describe("Web-native games have empty archive metadata", () => {
+    for (const g of webNativeBrowserGames) {
       it(`${g.id}: getArchiveUrl returns ""`, () => {
         const game: Game = {
           id: g.id,
@@ -287,7 +325,7 @@ describe("archive hash contract: data-driven from games.json", () => {
           status: "browser-playable",
           statusLabel: "Playable",
           browserUrl: `/play/${g.id}/`,
-          engine: "phaser",
+          engine: g.engine,
           touchDifficulty: g.touchDifficulty ?? "medium",
         };
         expect(getArchiveUrl(game)).toBe("");

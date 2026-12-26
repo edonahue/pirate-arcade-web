@@ -4,11 +4,12 @@ import { readFileSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { JSDOM } from "jsdom";
+import PYBAG_GAMES from "./pygbag-game-config.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, "..");
 
-const PYBAG_GAMES = ["cannonball-clash", "treasure-cove", "krakens-wake"];
+const PYBAG_GAME_IDS = PYBAG_GAMES.map((game) => game.id);
 const VISIBLE_TAG_NAMES = new Set([
   "STYLE",
   "SCRIPT",
@@ -268,7 +269,7 @@ function checkParsedDOM(html, gameId) {
 }
 
 function checkCrossShellParity() {
-  const contents = PYBAG_GAMES.map(function (id) {
+  const contents = PYBAG_GAME_IDS.map(function (id) {
     const p = resolve(root, "public/play", id, "index.html");
     return { id: id, html: readFileSync(p, "utf-8") };
   });
@@ -313,7 +314,7 @@ function checkCrossShellParity() {
 
 console.log("Game shell integrity check\n");
 
-for (const gameId of PYBAG_GAMES) {
+for (const gameId of PYBAG_GAME_IDS) {
   const indexPath = resolve(root, "public/play", gameId, "index.html");
   console.log("-- " + gameId + " --");
 

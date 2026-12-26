@@ -4,10 +4,12 @@ import { fileURLToPath } from "url";
 import { dirname, join, resolve } from "path";
 import { readFileSync } from "fs";
 import { execSync } from "child_process";
+import PYBAG_GAMES from "./pygbag-game-config.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const root = dirname(__dirname);
+const PYBAG_GAME_IDS = new Set(PYBAG_GAMES.map((game) => game.id));
 
 const GAMES = [
   {
@@ -92,6 +94,7 @@ console.log("🔍 Checking game theming source markers...");
 let allPassed = true;
 
 for (const game of GAMES) {
+  if (!PYBAG_GAME_IDS.has(game.id)) continue;
   console.log(`\n── ${game.name} ──`);
 
   // Check source file has ship-building code

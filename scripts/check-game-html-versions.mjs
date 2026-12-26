@@ -23,7 +23,10 @@ const root = resolve(__dirname, "..");
 const gamesPath = resolve(root, "src/data/games.json");
 const gamesMeta = JSON.parse(readFileSync(gamesPath, "utf-8"));
 const GAMES = gamesMeta
-  .filter((g) => g.status === "browser-playable" && g.engine !== "phaser")
+  .filter(
+    (g) =>
+      g.status === "browser-playable" && (!g.engine || g.engine === "pygbag"),
+  )
   .map((g) => g.id);
 
 let failures = 0;

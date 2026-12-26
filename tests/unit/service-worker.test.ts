@@ -158,9 +158,15 @@ describe("service-worker", () => {
     const assetsMatch = code.match(/ASSETS_TO_CACHE\s*=\s*\[([\s\S]*?)\];/);
     expect(assetsMatch).not.toBeNull();
     const assetsStr = assetsMatch![1];
-    expect(assetsStr).toContain("/play/cannonball-clash/");
-    expect(assetsStr).toContain("/play/treasure-cove/");
-    expect(assetsStr).toContain("/play/krakens-wake/");
+    const gamesJson = JSON.parse(
+      readFileSync(resolve(__dirname, "../../src/data/games.json"), "utf-8"),
+    );
+    for (const g of gamesJson.filter((g: any) => g.engine === "pygbag")) {
+      expect(assetsStr).toContain(`/play/${g.id}/`);
+    }
+    for (const g of gamesJson.filter((g: any) => g.engine !== "pygbag")) {
+      expect(assetsStr).not.toContain(`/play/${g.id}/`);
+    }
     expect(assetsStr).toContain("/play/shared/game-boot-metrics.js");
     expect(assetsStr).toContain("/favicon.svg");
   });

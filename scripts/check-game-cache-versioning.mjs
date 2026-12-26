@@ -23,7 +23,10 @@ const gamesMeta = JSON.parse(
   readFileSync(resolve(ROOT, "src/data/games.json"), "utf-8"),
 );
 const GAMES = gamesMeta
-  .filter((g) => g.status === "browser-playable" && g.engine !== "phaser")
+  .filter(
+    (g) =>
+      g.status === "browser-playable" && (!g.engine || g.engine === "pygbag"),
+  )
   .map((g) => ({
     id: g.id,
     html: `public/play/${g.id}/index.html`,

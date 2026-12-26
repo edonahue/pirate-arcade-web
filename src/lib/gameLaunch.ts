@@ -27,7 +27,7 @@ export function isPygbag(game: Game): boolean {
 }
 
 export function isWebNative(game: Game): boolean {
-  return game.engine === "phaser";
+  return game.engine === "phaser" || game.engine === "three";
 }
 
 /**
@@ -66,8 +66,11 @@ export function getBrowserLoadLabel(
 }
 
 /** Player-facing engine label derived from the browser engine. */
-export function getBrowserEngineLabel(game: Game): "Phaser" | "Pygbag" | null {
-  if (isWebNative(game)) return "Phaser";
+export function getBrowserEngineLabel(
+  game: Game,
+): "Phaser" | "three.js" | "Pygbag" | null {
+  if (game.engine === "phaser") return "Phaser";
+  if (game.engine === "three") return "three.js";
   if (isPygbag(game)) return "Pygbag";
   return null;
 }
@@ -84,7 +87,7 @@ export function getChallengeLabel(
 
 /**
  * Return the content-hashed archive URL for browser-playable Pygbag games.
- * Returns "" for Phaser, desktop-only, or games missing their .sha256 sidecar.
+ * Returns "" for web-native, desktop-only, or games missing their .sha256 sidecar.
  *
  * The returned URL must match the generated shell preload URL exactly
  * (same /play/<id>/<id>.tar.gz?h=<sha256>) so prewarm warms the same

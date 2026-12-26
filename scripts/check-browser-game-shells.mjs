@@ -27,7 +27,9 @@ const browserGames = games.filter((g) => g.status === "browser-playable");
 const pygbagGames = browserGames.filter(
   (g) => !g.engine || g.engine === "pygbag",
 );
-const webNativeGames = browserGames.filter((g) => g.engine === "phaser");
+const webNativeGames = browserGames.filter(
+  (g) => g.engine === "phaser" || g.engine === "three",
+);
 
 const REQUIRED_INVARIANTS = [
   { name: "inline script start", pattern: /INLINE_SCRIPT: starting/ },

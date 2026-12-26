@@ -7,7 +7,7 @@ A pirate-themed arcade collection and a public build experiment exploring zero-c
 
 ## What this demonstrates
 
-- **Product judgment**: Choosing Pygbag for arcade ports vs Phaser for a web-native racer
+- **Product judgment**: Choosing Pygbag for arcade ports, three.js for a 3D browser game, and Phaser for a web-native racer
 - **Design competence**: Dark-first pirate arcade aesthetic, mobile-responsive, accessible
 - **Engineering discipline**: Playwright test suite, multi-step automated release gate, screenshot validation
 - **AI workflow**: OpenCode + free models (DeepSeek V4, Nemotron) on local hardware, no paid subscriptions
@@ -17,7 +17,7 @@ A pirate-themed arcade collection and a public build experiment exploring zero-c
 
 | Game                        | Engine                      | Platform          | Key Tech                               |
 | --------------------------- | --------------------------- | ----------------- | -------------------------------------- |
-| Cannonball Clash            | Pygbag / WebAssembly        | Browser + Desktop | Touch input bridge, procedural audio   |
+| Cannonball Clash            | three.js (web-native)       | Browser + Desktop | 3D scene, steer with one thumb         |
 | Treasure Cove               | Pygbag / WebAssembly        | Browser + Desktop | Breakout physics, visual feedback      |
 | Kraken's Wake               | Pygbag / WebAssembly        | Browser + Desktop | Momentum-based controls, survival loop |
 | **Race to Treasure Island** | **Phaser 4.3 (web-native)** | **Browser only**  | **Seeded RNG, wind boost, AI rival**   |

@@ -5,8 +5,9 @@ import {
   getCanvasPixelSampleAt,
   unlockAndStartGame,
 } from "./helpers/browserGame";
+import { pygbagOnly } from "./helpers/gameRegistry";
 
-const GAMES = [
+const GAMES = pygbagOnly([
   {
     id: "cannonball-clash",
     name: "Cannonball Clash",
@@ -50,7 +51,7 @@ const GAMES = [
       { x: 840, y: 450 },
     ],
   },
-];
+]);
 
 test.describe("Game Theming - Visual Smoke Checks", () => {
   for (const game of GAMES) {

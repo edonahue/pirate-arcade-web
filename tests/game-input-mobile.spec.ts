@@ -34,6 +34,7 @@ import {
   createDiagnosticCollector,
   blockingErrors,
 } from "./helpers/diagnostics";
+import { pygbagOnly } from "./helpers/gameRegistry";
 
 interface TouchTest {
   desc: string;
@@ -53,7 +54,7 @@ interface GameSpec {
   touchTests: TouchTest[];
 }
 
-const GAMES: GameSpec[] = [
+const GAMES: GameSpec[] = pygbagOnly([
   {
     id: "cannonball-clash",
     name: "Cannonball Clash",
@@ -128,7 +129,7 @@ const GAMES: GameSpec[] = [
       },
     ],
   },
-];
+]);
 
 // Kraken's Wake uses data-controls="asteroids" mode. In this mode
 // the touch overlay swaps the action circle for hold-to-fire + hold-to-thrust

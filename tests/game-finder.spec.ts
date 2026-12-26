@@ -10,7 +10,7 @@ const games: any[] = JSON.parse(
 );
 
 const browserGames = games.filter((g) => g.status === "browser-playable");
-const instantGame = browserGames.find((g) => g.engine === "phaser");
+const instantGame = browserGames.find((g) => g.engine !== "pygbag");
 const touchGame = browserGames.find((g) => g.touchDifficulty === "easy");
 const harderGame = browserGames.find((g) => g.challenge === "harder");
 

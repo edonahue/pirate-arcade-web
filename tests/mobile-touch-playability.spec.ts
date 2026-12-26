@@ -1,5 +1,6 @@
 import { test, expect } from "./helpers/browserGame";
 import { pointerTouchTap, pointerHoldButton } from "./helpers/browserGame";
+import { pygbagOnly } from "./helpers/gameRegistry";
 
 const MOBILE_PROJECTS = ["mobile-chrome", "mobile-safari"];
 
@@ -10,7 +11,7 @@ interface BridgeCall {
   ts: number;
 }
 
-const GAMES = [
+const GAMES = pygbagOnly([
   {
     id: "cannonball-clash",
     name: "Cannonball Clash",
@@ -33,7 +34,7 @@ const GAMES = [
       { dir: "right", keys: ["ArrowRight", "d"] },
     ],
   },
-];
+]);
 
 test.describe("mobile touch playability", () => {
   for (const game of GAMES) {

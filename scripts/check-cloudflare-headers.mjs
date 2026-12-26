@@ -41,7 +41,9 @@ const PYGAMES = gamesMeta.filter(
     g.status === "browser-playable" && (!g.engine || g.engine === "pygbag"),
 );
 const WEB_NATIVE = gamesMeta.filter(
-  (g) => g.status === "browser-playable" && g.engine === "phaser",
+  (g) =>
+    g.status === "browser-playable" &&
+    (g.engine === "phaser" || g.engine === "three"),
 );
 
 const HEADERS_PATH = resolve(
