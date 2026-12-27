@@ -51,6 +51,8 @@ All remaining game textures (ocean background, barrel, shipwreck, reef, debris, 
 | `bonus.mp3`             | artisticdude, https://opengameart.org/content/rpg-sound-pack                | CC0     | Cut, made equally loud and saved as MP3 for this site. |
 | `won.mp3`, `lost.mp3`   | Kenney, https://opengameart.org/content/85-short-music-jingles              | CC0     | Cut, made equally loud and saved as MP3 for this site. |
 
+Treasure Cove plays these sounds too.
+
 The sea in the background is made in code.
 
 ## Game Screenshots

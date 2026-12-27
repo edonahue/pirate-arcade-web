@@ -72,13 +72,13 @@ const phaserGame: Game = {
 };
 
 const pygbagGame: Game = {
-  id: "treasure-cove",
-  title: "Treasure Cove",
+  id: "krakens-wake",
+  title: "Kraken's Wake",
   classic: "breakout",
   description: "Pygbag breakout",
   status: "browser-playable",
   statusLabel: "Playable",
-  browserUrl: "/play/treasure-cove/",
+  browserUrl: "/play/krakens-wake/",
   engine: "pygbag",
   touchDifficulty: "medium",
 };
@@ -179,7 +179,7 @@ describe("getArchiveUrl", () => {
 
   it("returns content-hashed .tar.gz for Pygbag game", () => {
     const url = getArchiveUrl(pygbagGame);
-    expect(url).toMatch(/^\/play\/treasure-cove\/treasure-cove\.tar\.gz\?h=/);
+    expect(url).toMatch(/^\/play\/krakens-wake\/krakens-wake\.tar\.gz\?h=/);
     expect(url).toContain("?h=");
   });
 

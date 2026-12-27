@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("releaseAll regression", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/play/treasure-cove/", {
+    await page.goto("/play/krakens-wake/", {
       waitUntil: "domcontentloaded",
     });
     await page.waitForFunction(

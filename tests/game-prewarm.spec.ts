@@ -44,41 +44,43 @@ test.describe("Game Prewarm", () => {
     );
     expect(installed).toBe(true);
 
-    // Verify Treasure Cove is a Pygbag game
-    const treasureGame = BROWSER_PLAYABLE.find((g) => g.id === "treasure-cove");
-    expect(treasureGame).toBeDefined();
-    expect(treasureGame!.engine).toBe("pygbag");
+    // Verify Kraken's Wake is a Pygbag game
+    const krakensWakeGame = BROWSER_PLAYABLE.find(
+      (g) => g.id === "krakens-wake",
+    );
+    expect(krakensWakeGame).toBeDefined();
+    expect(krakensWakeGame!.engine).toBe("pygbag");
 
     // Trigger pointerenter
-    const treasureCta = page
-      .locator('a[data-game-id="treasure-cove"][data-browser-playable="true"]')
+    const krakenCta = page
+      .locator('a[data-game-id="krakens-wake"][data-browser-playable="true"]')
       .last();
 
-    await treasureCta.dispatchEvent("pointerenter");
+    await krakenCta.dispatchEvent("pointerenter");
     await page.waitForTimeout(300);
 
     // First intent creates exactly one prefetch for page and one for archive
     const prefetchUrls = await page.evaluate(() => {
       return Array.from(document.querySelectorAll('link[rel="prefetch"]'))
-        .filter((l) => (l as HTMLLinkElement).href?.includes("treasure-cove"))
+        .filter((l) => (l as HTMLLinkElement).href?.includes("krakens-wake"))
         .map((l) => (l as HTMLLinkElement).href);
     });
     expect(prefetchUrls).toHaveLength(2);
     const pageUrl = prefetchUrls.find(
-      (u) => u.includes("/play/treasure-cove/") && !u.includes(".tar.gz"),
+      (u) => u.includes("/play/krakens-wake/") && !u.includes(".tar.gz"),
     );
     const archiveUrl = prefetchUrls.find((u) => u.includes(".tar.gz"));
     expect(pageUrl).toBeDefined();
     expect(archiveUrl).toBeDefined();
-    expect(archiveUrl).toMatch(/treasure-cove\.tar\.gz\?h=[a-f0-9]{64}$/);
+    expect(archiveUrl).toMatch(/krakens-wake\.tar\.gz\?h=[a-f0-9]{64}$/);
 
     // Repeated pointerenter creates no additional copies
-    await treasureCta.dispatchEvent("pointerenter");
+    await krakenCta.dispatchEvent("pointerenter");
     await page.waitForTimeout(300);
 
     const prefetchUrlsAfterRepeat = await page.evaluate(() => {
       return Array.from(document.querySelectorAll('link[rel="prefetch"]'))
-        .filter((l) => (l as HTMLLinkElement).href?.includes("treasure-cove"))
+        .filter((l) => (l as HTMLLinkElement).href?.includes("krakens-wake"))
         .map((l) => (l as HTMLLinkElement).href);
     });
     expect(prefetchUrlsAfterRepeat).toEqual(prefetchUrls);
@@ -159,18 +161,18 @@ test.describe("Game Prewarm", () => {
   }) => {
     await page.goto("/play/");
 
-    const treasureCta = page
-      .locator('a[data-game-id="treasure-cove"][data-browser-playable="true"]')
+    const krakenCta = page
+      .locator('a[data-game-id="krakens-wake"][data-browser-playable="true"]')
       .last();
 
     // Fire touchstart — should trigger prewarm but NOT prevent default
-    await treasureCta.dispatchEvent("touchstart");
+    await krakenCta.dispatchEvent("touchstart");
     await page.waitForTimeout(300);
 
     // Prefetch link should exist
     const prefetched = await page.evaluate(() => {
       return Array.from(document.querySelectorAll('link[rel="prefetch"]')).some(
-        (l) => (l as HTMLLinkElement).href?.includes("treasure-cove"),
+        (l) => (l as HTMLLinkElement).href?.includes("krakens-wake"),
       );
     });
     expect(prefetched).toBe(true);
@@ -202,11 +204,11 @@ test.describe("Game Prewarm", () => {
     await mockServiceWorkerController(page);
     await page.goto("/play/");
 
-    // Trigger prewarm on a browser-playable CTA (Treasure Cove - Pygbag)
-    const treasureCta = page
-      .locator('a[data-game-id="treasure-cove"][data-browser-playable="true"]')
+    // Trigger prewarm on a browser-playable CTA (Kraken's Wake - Pygbag)
+    const krakenCta = page
+      .locator('a[data-game-id="krakens-wake"][data-browser-playable="true"]')
       .last();
-    await treasureCta.dispatchEvent("pointerenter");
+    await krakenCta.dispatchEvent("pointerenter");
     await page.waitForTimeout(300);
 
     // Verify the WARM_CACHE message was captured
@@ -224,12 +226,12 @@ test.describe("Game Prewarm", () => {
     // repack, so derive the expected versioned URL from the served shell
     // instead of pinning bytes here.
     const urls = new Set(msg.urls);
-    const gamePageUrl = `/play/treasure-cove/`;
+    const gamePageUrl = `/play/krakens-wake/`;
     const shellHtml = await page.evaluate(() =>
-      fetch("/play/treasure-cove/").then((r) => r.text()),
+      fetch("/play/krakens-wake/").then((r) => r.text()),
     );
     const archiveMatch = shellHtml.match(
-      /\/play\/treasure-cove\/treasure-cove\.tar\.gz\?[hv]=[0-9a-f]+/,
+      /\/play\/krakens-wake\/krakens-wake\.tar\.gz\?[hv]=[0-9a-f]+/,
     );
     expect(archiveMatch).not.toBeNull();
     const archiveUrl = archiveMatch![0];
@@ -245,7 +247,7 @@ test.describe("Game Prewarm", () => {
     expect(msg.urls.some((u: string) => u.includes("cannonball-clash"))).toBe(
       false,
     );
-    expect(msg.urls.some((u: string) => u.includes("krakens-wake"))).toBe(
+    expect(msg.urls.some((u: string) => u.includes("treasure-cove"))).toBe(
       false,
     );
   });
@@ -308,16 +310,16 @@ test.describe("Game Prewarm", () => {
     await page.goto("/play/");
 
     // Verify the DOM side still works (prefetch links) still works
-    const treasureCta = page
-      .locator('a[data-game-id="treasure-cove"][data-browser-playable="true"]')
+    const krakenCta = page
+      .locator('a[data-game-id="krakens-wake"][data-browser-playable="true"]')
       .last();
-    await treasureCta.dispatchEvent("pointerenter");
+    await krakenCta.dispatchEvent("pointerenter");
     await page.waitForTimeout(300);
 
     // DOM prefetching still occurs
     const prefetched = await page.evaluate(() => {
       return Array.from(document.querySelectorAll('link[rel="prefetch"]')).some(
-        (l) => (l as HTMLLinkElement).href?.includes("treasure-cove"),
+        (l) => (l as HTMLLinkElement).href?.includes("krakens-wake"),
       );
     });
     expect(prefetched).toBe(true);
@@ -366,7 +368,7 @@ test.describe("Game Prewarm", () => {
     await page.goto("/play/");
 
     const screenshotLink = page
-      .locator('[data-game-id="treasure-cove"].game-card__image')
+      .locator('[data-game-id="krakens-wake"].game-card__image')
       .first();
     await expect(screenshotLink).not.toHaveAttribute("target", "_blank");
     await expect(screenshotLink).not.toHaveAttribute(
@@ -375,13 +377,13 @@ test.describe("Game Prewarm", () => {
     );
 
     const launchLink = page
-      .locator('[data-game-launch="true"][data-game-id="treasure-cove"]')
+      .locator('[data-game-launch="true"][data-game-id="krakens-wake"]')
       .first();
     await expect(launchLink).toBeVisible();
     await expect(launchLink).toHaveAttribute("data-browser-playable", "true");
     await expect(launchLink).toHaveAttribute(
       "data-game-title",
-      "Treasure Cove",
+      "Kraken's Wake",
     );
     await expect(launchLink).toHaveAttribute("target", "_blank");
 
@@ -391,7 +393,7 @@ test.describe("Game Prewarm", () => {
 
     // Game detail links are not launch links and carry no launch semantics
     const detailLinks = page.locator(
-      'a.game-card__image[data-game-id="treasure-cove"]',
+      'a.game-card__image[data-game-id="krakens-wake"]',
     );
     await expect(detailLinks.first()).toBeVisible();
     await expect(detailLinks.first()).not.toHaveAttribute(

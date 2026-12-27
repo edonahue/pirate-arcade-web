@@ -18,9 +18,6 @@ const IPAD_PROJECT = "ipad-landscape";
 const PYGAR_TIMEOUT = 180000;
 const ACTION_TIMEOUT = 30000;
 const hasPygbagCannonballClash = pygbagGameIds().includes("cannonball-clash");
-const maybeDescribeCannonballClash = hasPygbagCannonballClash
-  ? test.describe
-  : null;
 
 async function waitForGameReady(page: Page): Promise<void> {
   await page.waitForFunction(
@@ -170,104 +167,6 @@ test.describe("iPad Safari Playability", () => {
         expect(blockingErrors(snapshot)).toEqual([]);
       });
     });
-
-  // ─── Treasure Cove (Breakout / touch) ───────────────────────
-
-  test.describe("Treasure Cove", () => {
-    test("paddle moves with touch drag in X-axis drag zone", async ({
-      page,
-    }, testInfo) => {
-      const collector = createDiagnosticCollector();
-      collector.start(page);
-      await page.goto("/play/treasure-cove/");
-      await waitForPygbagCanvas(page);
-
-      const canvas = page.locator("canvas.emscripten").first();
-      await expect(canvas).toBeVisible({ timeout: ACTION_TIMEOUT });
-
-      const box = await canvas.boundingBox();
-      expect(box).toBeTruthy();
-      if (box) {
-        const dragY = box.y + box.height - 20;
-        const dragStartX = box.x + box.width * 0.3;
-        const dragEndX = box.x + box.width * 0.7;
-        await pointerTouchDrag(
-          page,
-          [
-            { x: dragStartX, y: dragY },
-            { x: dragEndX, y: dragY },
-          ],
-          { selector: ".touch-drag-zone" },
-        );
-        await page.waitForTimeout(300);
-      }
-
-      const canvas2 = page.locator("canvas.emscripten").first();
-      await expect(canvas2).toBeVisible({ timeout: ACTION_TIMEOUT });
-      const hasPixels = await canvasHasNonBgPixels(page);
-      expect(hasPixels).toBe(true);
-
-      const snapshot = await collector.snapshot(testInfo);
-      await collector.attach(testInfo, "scenario", snapshot);
-      expect(blockingErrors(snapshot)).toEqual([]);
-    });
-
-    test("LAUNCH dispatches Space (primary action) via bridge", async ({
-      page,
-    }, testInfo) => {
-      const collector = createDiagnosticCollector();
-      collector.start(page);
-      await page.goto("/play/treasure-cove/");
-      await waitForPygbagCanvas(page);
-
-      await tapButtonBySelector(page, '.btn-action[data-dir="action"]');
-      await page.waitForTimeout(500);
-
-      const debug = await readPirateInputDebug(page);
-      const calls = debug?.bridgeCalls || [];
-      // Treasure Cove uses Space for launch
-      expect(
-        calls.some(
-          (c: { key: string; down: boolean }) => c.key === "Space" && c.down,
-        ),
-      ).toBe(true);
-      // No Enter double-dispatch
-      const enterDown = calls.some(
-        (c: { key: string; down: boolean }) => c.key === "Enter" && c.down,
-      );
-      expect(enterDown).toBe(false);
-
-      const afterPixels = await canvasHasNonBgPixels(page);
-      expect(afterPixels).toBe(true);
-
-      const snapshot = await collector.snapshot(testInfo);
-      await collector.attach(testInfo, "scenario", snapshot);
-      expect(blockingErrors(snapshot)).toEqual([]);
-    });
-
-    test("pause button dispatches Escape via bridge", async ({
-      page,
-    }, testInfo) => {
-      const collector = createDiagnosticCollector();
-      collector.start(page);
-      await page.goto("/play/treasure-cove/");
-      await waitForPygbagCanvas(page);
-
-      await tapButtonBySelector(page, '.btn-pause[data-dir="pause"]');
-
-      const debug = await readPirateInputDebug(page);
-      const calls = debug?.bridgeCalls || [];
-      expect(
-        calls.some(
-          (c: { key: string; down: boolean }) => c.key === "Escape" && c.down,
-        ),
-      ).toBe(true);
-
-      const snapshot = await collector.snapshot(testInfo);
-      await collector.attach(testInfo, "scenario", snapshot);
-      expect(blockingErrors(snapshot)).toEqual([]);
-    });
-  });
 
   // ─── Kraken's Wake (Asteroids / touch) ──────────────────────
 
@@ -431,83 +330,6 @@ test.describe("iPad Safari Playability", () => {
           expect(blockingErrors(snapshot)).toEqual([]);
         });
       });
-
-    test.describe("Treasure Cove", () => {
-      test("START transitions from menu to playing", async ({
-        page,
-      }, testInfo) => {
-        test.skip(
-          testInfo.project.name !== IPAD_PROJECT,
-          `only runs on ${IPAD_PROJECT}`,
-        );
-        const collector = createDiagnosticCollector();
-        collector.start(page);
-        await page.goto("/play/treasure-cove/");
-        await waitForPygbagCanvas(page);
-
-        expect(await readGameState(page)).toBeTruthy();
-        await expectGamePhase(page, "menu");
-
-        await tapButtonBySelector(page, '.btn-action[data-dir="action"]');
-
-        await expectGamePhase(page, "playing");
-        const state = await readGameState(page);
-        expect(state?.score).toBe(0);
-
-        const snapshot = await collector.snapshot(testInfo);
-        await collector.attach(testInfo, "scenario", snapshot);
-        expect(blockingErrors(snapshot)).toEqual([]);
-      });
-
-      test("touch drag moves paddle X", async ({ page }, testInfo) => {
-        test.skip(
-          testInfo.project.name !== IPAD_PROJECT,
-          `only runs on ${IPAD_PROJECT}`,
-        );
-        const collector = createDiagnosticCollector();
-        collector.start(page);
-        await page.goto("/play/treasure-cove/");
-        await waitForPygbagCanvas(page);
-
-        // First start the game
-        expect(await readGameState(page)).toBeTruthy();
-        await expectGamePhase(page, "menu");
-        await tapButtonBySelector(page, '.btn-action[data-dir="action"]');
-        await expectGamePhase(page, "playing");
-
-        const stateBefore = await readGameState(page);
-        expect(stateBefore).toBeTruthy();
-
-        const canvas = page.locator("canvas.emscripten").first();
-        const box = await canvas.boundingBox();
-        expect(box).toBeTruthy();
-
-        // Drag zone for breakout is horizontal (touch-drag-x) at bottom
-        // Drag across the bottom third of the canvas
-        const dragY = box!.y + box!.height * 0.85;
-
-        await pointerTouchDrag(
-          page,
-          [
-            { x: box!.x + box!.width * 0.2, y: dragY },
-            { x: box!.x + box!.width * 0.8, y: dragY },
-          ],
-          { selector: ".touch-drag-zone" },
-        );
-        await page.waitForTimeout(500);
-
-        const stateAfter = await readGameState(page);
-        expect(stateAfter).toBeTruthy();
-        const diff = Math.abs(
-          stateAfter!.playerPosition! - stateBefore!.playerPosition!,
-        );
-        expect(diff).toBeGreaterThan(10);
-
-        const snapshot = await collector.snapshot(testInfo);
-        await collector.attach(testInfo, "scenario", snapshot);
-        expect(blockingErrors(snapshot)).toEqual([]);
-      });
-    });
 
     test.describe("Kraken's Wake", () => {
       test("START transitions from menu to playing", async ({

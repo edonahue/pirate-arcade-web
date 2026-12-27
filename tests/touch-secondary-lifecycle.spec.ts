@@ -14,7 +14,7 @@
  * only installs with coarse pointer or touch support).
  */
 import { test, expect } from "./helpers/browserGame";
-import { pygbagOnly } from "./helpers/gameRegistry";
+import { pygbagOnly, pygbagGameIds } from "./helpers/gameRegistry";
 import {
   waitForPygbagRuntime,
   readGameState,
@@ -165,44 +165,49 @@ test.describe("Pygbag touch secondary control", () => {
     });
   }
 
-  test("treasure-cove: game-over secondary is ARCADE and exits to hub", async ({
-    page,
-  }, testInfo) => {
-    skipUnlessTouch(testInfo);
-    test.setTimeout(420000);
-    await landscape(page);
-    await page.goto("/play/treasure-cove/", { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startViaTouch(page, "treasure-cove");
+  if (pygbagGameIds().includes("treasure-cove")) {
+    test("treasure-cove: game-over secondary is ARCADE and exits to hub", async ({
+      page,
+    }, testInfo) => {
+      skipUnlessTouch(testInfo);
+      test.setTimeout(420000);
+      const gameId = "treasure-cove";
+      await landscape(page);
+      await page.goto(`/play/${gameId}/`, {
+        waitUntil: "domcontentloaded",
+      });
+      await waitForPygbagRuntime(page);
+      await startViaTouch(page, gameId);
 
-    // Organic game-over: corner-park the paddle so every ball drains.
-    // Serves use trusted keyboard (proven path); only the final exit
-    // uses the touch secondary under test.
-    await page.keyboard.down("ArrowLeft");
-    try {
-      const deadline = Date.now() + 300000;
-      for (;;) {
-        const state = await readGameState(page);
-        if (state?.phase === "game-over") break;
-        if (Date.now() > deadline) {
-          throw new Error("timed out waiting for game-over");
+      // Organic game-over: corner-park the paddle so every ball drains.
+      // Serves use trusted keyboard (proven path); only the final exit
+      // uses the touch secondary under test.
+      await page.keyboard.down("ArrowLeft");
+      try {
+        const deadline = Date.now() + 300000;
+        for (;;) {
+          const state = await readGameState(page);
+          if (state?.phase === "game-over") break;
+          if (Date.now() > deadline) {
+            throw new Error("timed out waiting for game-over");
+          }
+          if (!state?.ballLaunched) {
+            await page.keyboard.press("Space");
+          }
+          await page.waitForTimeout(2000);
         }
-        if (!state?.ballLaunched) {
-          await page.keyboard.press("Space");
-        }
-        await page.waitForTimeout(2000);
+      } finally {
+        await page.keyboard.up("ArrowLeft").catch(() => {});
       }
-    } finally {
-      await page.keyboard.up("ArrowLeft").catch(() => {});
-    }
 
-    const btn = await secondaryButton(page);
-    expect(btn?.text).toBe("ARCADE");
-    expect(btn?.aria).toBe("Back to Arcade");
+      const btn = await secondaryButton(page);
+      expect(btn?.text).toBe("ARCADE");
+      expect(btn?.aria).toBe("Back to Arcade");
 
-    await tapDownSecondary(page);
-    await expectHub(page, "treasure-cove");
-  });
+      await tapDownSecondary(page);
+      await expectHub(page, gameId);
+    });
+  }
 
   test("touch secondary never strands the runtime (krakens-wake)", async ({
     page,
