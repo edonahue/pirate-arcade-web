@@ -12,19 +12,17 @@
 
 import type { Chance } from "../../cannonball-clash/core/chance";
 import {
-  ASTEROID_LARGE_RADIUS,
-  ASTEROID_MEDIUM_RADIUS,
   ASTEROID_POINTS_LARGE,
   ASTEROID_POINTS_MEDIUM,
   ASTEROID_POINTS_SMALL,
-  ASTEROID_SMALL_RADIUS,
   ASTEROID_SPEED_MAX,
   ASTEROID_SPEED_MIN,
   ASTEROID_SPIN_MAX,
   ASTEROID_SPIN_MIN,
   ASTEROID_SPLIT_SPEED,
-  WINDOW_HEIGHT,
-  WINDOW_WIDTH,
+  halfWidth,
+  SEAS,
+  type Sea,
 } from "./constants";
 
 export type HullColor = readonly [number, number, number];
@@ -75,11 +73,11 @@ export function barrelRect(barrel: Barrel): Rect {
   return centeredRect(barrel.x, barrel.y, barrel.radius);
 }
 
-export function barrelPoints(radius: number): number {
-  if (radius === ASTEROID_LARGE_RADIUS) {
+export function barrelPoints(radius: number, sea: Sea = SEAS.old): number {
+  if (radius === sea.barrels[0]) {
     return ASTEROID_POINTS_LARGE;
   }
-  if (radius === ASTEROID_MEDIUM_RADIUS) {
+  if (radius === sea.barrels[1]) {
     return ASTEROID_POINTS_MEDIUM;
   }
   return ASTEROID_POINTS_SMALL;
@@ -89,7 +87,7 @@ export function createBarrel(
   chance: Chance,
   x: number,
   y: number,
-  radius: number = ASTEROID_LARGE_RADIUS,
+  radius: number = SEAS.old.barrels[0],
   vx?: number,
   vy?: number,
 ): Barrel {
@@ -113,33 +111,68 @@ export function createBarrel(
   };
 }
 
-export function updateBarrel(barrel: Barrel, dt: number): void {
-  barrel.x += barrel.vx * dt;
-  barrel.y += barrel.vy * dt;
+export function updateBarrel(
+  barrel: Barrel,
+  dt: number,
+  sea: Sea = SEAS.old,
+): void {
+  barrel.x += barrel.vx * sea.pace * dt;
+  barrel.y += barrel.vy * sea.pace * dt;
   barrel.rotation += barrel.spin * dt;
+
+  if (sea.shore) {
+    const r = barrel.radius;
+    if (barrel.y < r) {
+      barrel.y = r;
+      if (barrel.vy < 0) {
+        barrel.vy = -barrel.vy;
+      }
+    } else if (barrel.y > sea.height - r) {
+      barrel.y = sea.height - r;
+      if (barrel.vy > 0) {
+        barrel.vy = -barrel.vy;
+      }
+    }
+    const middle = sea.width / 2;
+    const limit = Math.max(0, halfWidth(sea, barrel.y) - r);
+    if (barrel.x < middle - limit) {
+      barrel.x = middle - limit;
+      if (barrel.vx < 0) {
+        barrel.vx = -barrel.vx;
+      }
+    } else if (barrel.x > middle + limit) {
+      barrel.x = middle + limit;
+      if (barrel.vx > 0) {
+        barrel.vx = -barrel.vx;
+      }
+    }
+    return;
+  }
 
   const margin = barrel.radius + 10;
   if (barrel.x < -margin) {
-    barrel.x = WINDOW_WIDTH + margin;
-  } else if (barrel.x > WINDOW_WIDTH + margin) {
+    barrel.x = sea.width + margin;
+  } else if (barrel.x > sea.width + margin) {
     barrel.x = -margin;
   }
   if (barrel.y < -margin) {
-    barrel.y = WINDOW_HEIGHT + margin;
-  } else if (barrel.y > WINDOW_HEIGHT + margin) {
+    barrel.y = sea.height + margin;
+  } else if (barrel.y > sea.height + margin) {
     barrel.y = -margin;
   }
 }
 
-export function splitBarrel(barrel: Barrel, chance: Chance): Barrel[] {
-  if (barrel.radius === ASTEROID_SMALL_RADIUS) {
+export function splitBarrel(
+  barrel: Barrel,
+  chance: Chance,
+  sea: Sea = SEAS.old,
+): Barrel[] {
+  if (barrel.radius === sea.barrels[2]) {
     return [];
   }
   const newRadius =
-    barrel.radius === ASTEROID_LARGE_RADIUS
-      ? ASTEROID_MEDIUM_RADIUS
-      : ASTEROID_SMALL_RADIUS;
-  const count = barrel.radius === ASTEROID_LARGE_RADIUS ? 2 : 3;
+    barrel.radius === sea.barrels[0] ? sea.barrels[1] : sea.barrels[2];
+  const count = barrel.radius === sea.barrels[0] ? 2 : 3;
   const children: Barrel[] = [];
   for (let i = 0; i < count; i += 1) {
     const angle = chance.uniform(0, Math.PI * 2);

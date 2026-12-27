@@ -12,8 +12,8 @@
 
 import { centeredRect, type Rect } from "./barrel";
 import {
+  halfWidth,
   KRAKEN_ACTIVATION_SAFE_RADIUS,
-  KRAKEN_ANCHORS,
   KRAKEN_ENTER_DURATION,
   KRAKEN_HP_BASE,
   KRAKEN_HP_MAX,
@@ -23,14 +23,13 @@ import {
   KRAKEN_MAW_RADIUS,
   KRAKEN_POSITIONING_SPEED,
   KRAKEN_RECOVERY_DURATION,
-  KRAKEN_SPAWN_X_MAX,
   KRAKEN_SPAWN_X_MIN,
   KRAKEN_SPAWN_Y,
   KRAKEN_TELEGRAPH_DURATION,
   KRAKEN_TRACK_DURATION,
   KRAKEN_TRACK_SPEED,
-  WINDOW_HEIGHT,
-  WINDOW_WIDTH,
+  SEAS,
+  type Sea,
 } from "./constants";
 
 const ENTER_SPEED = 260;
@@ -86,10 +85,14 @@ export function isBossWave(wave: number): boolean {
   return wave % 3 === 1;
 }
 
-export function farthestAnchor(x: number, y: number): [number, number] {
-  let best = KRAKEN_ANCHORS[0];
+export function farthestAnchor(
+  x: number,
+  y: number,
+  sea: Sea = SEAS.old,
+): [number, number] {
+  let best = sea.anchors[0];
   let bestD = -1;
-  for (const anchor of KRAKEN_ANCHORS) {
+  for (const anchor of sea.anchors) {
     const d = (anchor[0] - x) ** 2 + (anchor[1] - y) ** 2;
     if (d > bestD) {
       bestD = d;
@@ -123,16 +126,26 @@ export function createKrakenBoss(
   };
 }
 
-export function beginEntry(boss: KrakenBoss, shipX: number): void {
-  const x = Math.min(Math.max(shipX, KRAKEN_SPAWN_X_MIN), KRAKEN_SPAWN_X_MAX);
+export function beginEntry(
+  boss: KrakenBoss,
+  shipX: number,
+  sea: Sea = SEAS.old,
+): void {
+  const x = Math.min(
+    Math.max(shipX, KRAKEN_SPAWN_X_MIN),
+    sea.width - KRAKEN_SPAWN_X_MIN,
+  );
   boss.x = x;
   boss.y = KRAKEN_SPAWN_Y;
-  boss.entryAnchor = farthestAnchor(x, 450);
+  boss.entryAnchor = farthestAnchor(x, sea.height / 2, sea);
   setPhase(boss, "entering");
 }
 
-export function bossRect(boss: KrakenBoss): Rect {
-  return centeredRect(boss.x, boss.y, KRAKEN_MAW_RADIUS);
+export function bossRect(
+  boss: KrakenBoss,
+  radius: number = KRAKEN_MAW_RADIUS,
+): Rect {
+  return centeredRect(boss.x, boss.y, radius);
 }
 
 export function krakenVulnerable(boss: KrakenBoss): boolean {
@@ -171,17 +184,33 @@ function shipDistance(boss: KrakenBoss, shipX: number, shipY: number): number {
   return Math.hypot(boss.x - shipX, boss.y - shipY);
 }
 
-function wrapBoss(boss: KrakenBoss): void {
-  const m = KRAKEN_MAW_RADIUS + 10;
+function wrapBoss(boss: KrakenBoss, sea: Sea): void {
+  const m = sea.kraken + 10;
   if (boss.x < -m) {
-    boss.x = WINDOW_WIDTH + m;
-  } else if (boss.x > WINDOW_WIDTH + m) {
+    boss.x = sea.width + m;
+  } else if (boss.x > sea.width + m) {
     boss.x = -m;
   }
   if (boss.y < -m) {
-    boss.y = WINDOW_HEIGHT + m;
-  } else if (boss.y > WINDOW_HEIGHT + m) {
+    boss.y = sea.height + m;
+  } else if (boss.y > sea.height + m) {
     boss.y = -m;
+  }
+}
+
+function clampBossToShore(boss: KrakenBoss, sea: Sea): void {
+  const r = sea.kraken;
+  if (boss.y < r) {
+    boss.y = r;
+  } else if (boss.y > sea.height - r) {
+    boss.y = sea.height - r;
+  }
+  const middle = sea.width / 2;
+  const limit = Math.max(0, halfWidth(sea, boss.y) - r);
+  if (boss.x < middle - limit) {
+    boss.x = middle - limit;
+  } else if (boss.x > middle + limit) {
+    boss.x = middle + limit;
   }
 }
 
@@ -190,6 +219,7 @@ export function updateKrakenBoss(
   dt: number,
   shipX: number,
   shipY: number,
+  sea: Sea = SEAS.old,
 ): void {
   if (!boss.alive) {
     return;
@@ -207,7 +237,7 @@ export function updateKrakenBoss(
       setPhase(boss, "positioning");
     }
   } else if (boss.phase === "positioning") {
-    const [ax, ay] = farthestAnchor(shipX, shipY);
+    const [ax, ay] = farthestAnchor(shipX, shipY, sea);
     moveToward(boss, ax, ay, KRAKEN_POSITIONING_SPEED, dt);
     if (shipDistance(boss, shipX, shipY) >= KRAKEN_ACTIVATION_SAFE_RADIUS) {
       setPhase(boss, "tracking");
@@ -220,7 +250,11 @@ export function updateKrakenBoss(
       boss.x += (dx / dist) * KRAKEN_TRACK_SPEED * dt;
       boss.y += (dy / dist) * KRAKEN_TRACK_SPEED * dt;
     }
-    wrapBoss(boss);
+    if (sea.shore) {
+      clampBossToShore(boss, sea);
+    } else {
+      wrapBoss(boss, sea);
+    }
     if (boss.phaseT >= KRAKEN_TRACK_DURATION) {
       boss.lungeDx = dx;
       boss.lungeDy = dy;
@@ -236,7 +270,11 @@ export function updateKrakenBoss(
   } else if (boss.phase === "lunge") {
     boss.x += boss.lungeDx * KRAKEN_LUNGE_SPEED * dt;
     boss.y += boss.lungeDy * KRAKEN_LUNGE_SPEED * dt;
-    wrapBoss(boss);
+    if (sea.shore) {
+      clampBossToShore(boss, sea);
+    } else {
+      wrapBoss(boss, sea);
+    }
     if (boss.phaseT >= KRAKEN_LUNGE_DURATION) {
       boss.vx = 0;
       boss.vy = 0;

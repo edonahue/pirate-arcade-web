@@ -16,13 +16,13 @@ import {
   CANNONBALL_LIFETIME,
   CANNONBALL_SPEED,
   CANNON_FIRE_RATE,
+  halfWidth,
+  SEAS,
   SHIP_FRICTION,
   SHIP_INVULNERABLE_TIME,
   SHIP_MAX_SPEED,
   SHIP_ROTATION_SPEED,
-  SHIP_THRUST,
-  WINDOW_HEIGHT,
-  WINDOW_WIDTH,
+  type Sea,
 } from "./constants";
 
 // The old _wrap margins are not in constants.py: the ship uses its
@@ -38,6 +38,7 @@ export interface ShipInput {
   right: boolean;
   thrust: boolean;
   fire: boolean;
+  heading?: number;
 }
 
 export interface Cannonball {
@@ -46,6 +47,7 @@ export interface Cannonball {
   vx: number;
   vy: number;
   life: number;
+  hit: boolean;
 }
 
 export interface Ship {
@@ -64,22 +66,29 @@ export interface ShipWorld {
   cannonballs: Cannonball[];
 }
 
-export type ShipEvent = {
-  type: "cannon_fire";
-  x: number;
-  y: number;
-  angle: number;
-};
+export type ShipEvent =
+  | {
+      type: "cannon_fire";
+      x: number;
+      y: number;
+      angle: number;
+    }
+  | { type: "cannon_splash"; x: number; y: number };
 
 function degreesToRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
 
-export function createShipWorld(): ShipWorld {
+function shortestAngle(delta: number): number {
+  const wrapped = ((delta % 360) + 360) % 360;
+  return wrapped > 180 ? wrapped - 360 : wrapped;
+}
+
+export function createShipWorld(sea: Sea = SEAS.old): ShipWorld {
   return {
     ship: {
-      x: WINDOW_WIDTH / 2,
-      y: WINDOW_HEIGHT / 2,
+      x: sea.start[0],
+      y: sea.start[1],
       vx: 0,
       vy: 0,
       angle: 0,
@@ -91,38 +100,66 @@ export function createShipWorld(): ShipWorld {
   };
 }
 
-function wrapShip(ship: Ship): void {
+function wrapShip(ship: Ship, sea: Sea): void {
   const margin = SHIP_WRAP_MARGIN;
   if (ship.x < -margin) {
-    ship.x = WINDOW_WIDTH + margin;
-  } else if (ship.x > WINDOW_WIDTH + margin) {
+    ship.x = sea.width + margin;
+  } else if (ship.x > sea.width + margin) {
     ship.x = -margin;
   }
   if (ship.y < -margin) {
-    ship.y = WINDOW_HEIGHT + margin;
-  } else if (ship.y > WINDOW_HEIGHT + margin) {
+    ship.y = sea.height + margin;
+  } else if (ship.y > sea.height + margin) {
     ship.y = -margin;
   }
 }
 
-function wrapCannonball(ball: Cannonball): void {
+function wrapCannonball(ball: Cannonball, sea: Sea): void {
   const margin = CANNONBALL_WRAP_MARGIN;
   if (ball.x < -margin) {
-    ball.x = WINDOW_WIDTH + margin;
-  } else if (ball.x > WINDOW_WIDTH + margin) {
+    ball.x = sea.width + margin;
+  } else if (ball.x > sea.width + margin) {
     ball.x = -margin;
   }
   if (ball.y < -margin) {
-    ball.y = WINDOW_HEIGHT + margin;
-  } else if (ball.y > WINDOW_HEIGHT + margin) {
+    ball.y = sea.height + margin;
+  } else if (ball.y > sea.height + margin) {
     ball.y = -margin;
   }
+}
+
+function clampShipToShore(ship: Ship, sea: Sea): void {
+  const r = sea.ship;
+  if (ship.y < r) {
+    ship.y = r;
+    ship.vy = 0;
+  } else if (ship.y > sea.height - r) {
+    ship.y = sea.height - r;
+    ship.vy = 0;
+  }
+  const middle = sea.width / 2;
+  const limit = Math.max(0, halfWidth(sea, ship.y) - r);
+  if (ship.x < middle - limit) {
+    ship.x = middle - limit;
+    ship.vx = 0;
+  } else if (ship.x > middle + limit) {
+    ship.x = middle + limit;
+    ship.vx = 0;
+  }
+}
+
+function insideSea(x: number, y: number, sea: Sea): boolean {
+  if (y < 0 || y > sea.height) {
+    return false;
+  }
+  return Math.abs(x - sea.width / 2) <= halfWidth(sea, y);
 }
 
 export function stepShipWorld(
   world: ShipWorld,
   dt: number,
   input: ShipInput,
+  sea: Sea = SEAS.old,
 ): ShipEvent[] {
   const events: ShipEvent[] = [];
   const ship = world.ship;
@@ -132,17 +169,23 @@ export function stepShipWorld(
       ship.invulnerable -= dt;
     }
 
-    if (input.left) {
-      ship.angle -= SHIP_ROTATION_SPEED * dt;
-    }
-    if (input.right) {
-      ship.angle += SHIP_ROTATION_SPEED * dt;
+    if (input.heading !== undefined) {
+      const delta = shortestAngle(input.heading - ship.angle);
+      const maxTurn = SHIP_ROTATION_SPEED * dt;
+      ship.angle += Math.max(-maxTurn, Math.min(maxTurn, delta));
+    } else {
+      if (input.left) {
+        ship.angle -= SHIP_ROTATION_SPEED * dt;
+      }
+      if (input.right) {
+        ship.angle += SHIP_ROTATION_SPEED * dt;
+      }
     }
 
     if (input.thrust) {
       const rad = degreesToRadians(ship.angle - 90);
-      ship.vx += Math.cos(rad) * SHIP_THRUST * dt;
-      ship.vy += Math.sin(rad) * SHIP_THRUST * dt;
+      ship.vx += Math.cos(rad) * sea.thrust * dt;
+      ship.vy += Math.sin(rad) * sea.thrust * dt;
     }
 
     const decay = SHIP_FRICTION ** (dt * 240);
@@ -158,7 +201,11 @@ export function stepShipWorld(
 
     ship.x += ship.vx * dt;
     ship.y += ship.vy * dt;
-    wrapShip(ship);
+    if (sea.shore) {
+      clampShipToShore(ship, sea);
+    } else {
+      wrapShip(ship, sea);
+    }
   }
 
   world.cooldown = Math.max(0, world.cooldown - dt);
@@ -173,19 +220,39 @@ export function stepShipWorld(
       vx: Math.cos(rad) * CANNONBALL_SPEED,
       vy: Math.sin(rad) * CANNONBALL_SPEED,
       life: CANNONBALL_LIFETIME,
+      hit: false,
     });
     world.cooldown = CANNON_FIRE_RATE;
     events.push({ type: "cannon_fire", x, y, angle: ship.angle });
   }
 
+  const survivors: Cannonball[] = [];
   for (const ball of world.cannonballs) {
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
     ball.life -= dt;
-    wrapCannonball(ball);
+    if (ball.hit) {
+      continue;
+    }
+    if (sea.shore && !insideSea(ball.x, ball.y, sea)) {
+      const y = Math.min(sea.height, Math.max(0, ball.y));
+      const limit = halfWidth(sea, y);
+      const middle = sea.width / 2;
+      const x = Math.min(middle + limit, Math.max(middle - limit, ball.x));
+      events.push({ type: "cannon_splash", x, y });
+      ball.life = -1;
+      continue;
+    }
+    if (!sea.shore) {
+      wrapCannonball(ball, sea);
+    }
+    if (ball.life <= 0) {
+      events.push({ type: "cannon_splash", x: ball.x, y: ball.y });
+    } else {
+      survivors.push(ball);
+    }
   }
-
-  world.cannonballs = world.cannonballs.filter((ball) => ball.life > 0);
+  world.cannonballs = survivors;
 
   return events;
 }
