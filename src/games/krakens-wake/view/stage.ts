@@ -3,6 +3,7 @@ import { SEAS, type Sea } from "../core/constants";
 import type { MatchEvent, MatchState } from "../core/match";
 import { cameraFor, toWorld } from "./camera";
 import { createFlotsam } from "./flotsam";
+import { createKraken } from "./kraken";
 import { createSky } from "./sky";
 import { createSea } from "./sea";
 import { createShip } from "./ship";
@@ -139,18 +140,8 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     return ballPool[index].mesh;
   }
 
-  // Kraken: red-brown sphere radius 1
-  const krakenGeo = trackGeometry(new THREE.SphereGeometry(1, 18, 14));
-  const krakenMat = trackMaterial(
-    new THREE.MeshStandardMaterial({
-      color: 0x8a3a2a,
-      roughness: 0.8,
-      metalness: 0.05,
-    }),
-  );
-  const krakenMesh = new THREE.Mesh(krakenGeo, krakenMat);
-  krakenMesh.visible = false;
-  scene.add(krakenMesh);
+  // Kraken: boss monster.
+  const kraken = createKraken(scene);
 
   function hidePool(pool: Pool[], from: number): void {
     for (let i = from; i < pool.length; i += 1) {
@@ -191,7 +182,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
 
   function render(
     state: MatchState,
-    _events: readonly MatchEvent[],
+    events: readonly MatchEvent[],
     time: number,
     dt: number,
   ): void {
@@ -254,15 +245,12 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     hidePool(ballPool, state.cannonballs.length);
 
     // Kraken
-    if (state.boss) {
-      const [kx, kz] = toWorld(sea, state.boss.x, state.boss.y);
-      krakenMesh.visible = true;
-      krakenMesh.position.set(kx, waveAt(kx, kz, waveTime) + 0.2, kz);
-      const hit = state.boss.hitFlash > 0 ? 1.08 : 1;
-      krakenMesh.scale.set(hit, hit, hit);
-    } else {
-      krakenMesh.visible = false;
+    for (const event of events) {
+      if (event.type === "kraken-hit") {
+        kraken.hit();
+      }
     }
+    kraken.update(state.boss, state.sea, waveTime, dt);
 
     renderer.render(scene, camera);
   }
@@ -278,6 +266,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     seaView.dispose();
     sky.dispose();
     flotsam.dispose();
+    kraken.dispose();
     ship.dispose();
     scene.remove(ship.group);
     for (const geometry of geometries) {
