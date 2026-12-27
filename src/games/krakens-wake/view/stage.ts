@@ -4,6 +4,7 @@ import type { MatchEvent, MatchState } from "../core/match";
 import { cameraFor, toWorld } from "./camera";
 import { createSky } from "./sky";
 import { createSea } from "./sea";
+import { createShip } from "./ship";
 import { waveAt } from "./waves";
 
 export interface Stage {
@@ -108,22 +109,10 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   scene.add(fill);
   scene.add(fill.target);
 
-  // Ship: cream cone 1.3 long pointing where it sails.
-  // Default cone points +Y. Rotate -90deg around X so tip points -Z (angle 0).
-  const shipGeo = trackGeometry(new THREE.ConeGeometry(0.28, 1.3, 8));
-  const shipMat = trackMaterial(
-    new THREE.MeshStandardMaterial({
-      color: 0xf2e6c8,
-      roughness: 0.7,
-      metalness: 0.05,
-    }),
-  );
-  const shipMesh = new THREE.Mesh(shipGeo, shipMat);
-  shipMesh.rotation.x = -Math.PI / 2;
-  shipMesh.position.y = 0.25;
-  const shipGroup = new THREE.Group();
-  shipGroup.add(shipMesh);
-  scene.add(shipGroup);
+  // Ship: hull, masts and sails from view/ship.ts. Its own group leans
+  // back about the world x axis and turns inside that.
+  const ship = createShip();
+  scene.add(ship.group);
 
   // Barrels: brown cylinders, sized per barrel.
   const barrelGeo = trackGeometry(
@@ -247,7 +236,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     state: MatchState,
     _events: readonly MatchEvent[],
     time: number,
-    _dt: number,
+    dt: number,
   ): void {
     const sea = state.sea;
     if (currentSea !== sea) {
@@ -261,17 +250,10 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     // Ship
     const [sx, sz] = toWorld(sea, state.ship.x, state.ship.y);
     const shipH = waveAt(sx, sz, waveTime);
-    shipGroup.position.set(sx, shipH, sz);
-    const heading = -THREE.MathUtils.degToRad(state.ship.angle);
-    const e = 0.06;
-    const hpx =
-      (waveAt(sx + e, sz, waveTime) - waveAt(sx - e, sz, waveTime)) / (2 * e);
-    const hpz =
-      (waveAt(sx, sz + e, waveTime) - waveAt(sx, sz - e, waveTime)) / (2 * e);
-    shipGroup.rotation.order = "YXZ";
-    shipGroup.rotation.y = heading;
-    shipGroup.rotation.x = hpz * 0.6;
-    shipGroup.rotation.z = -hpx * 0.6;
+    ship.group.position.set(sx, shipH, sz);
+    const shipAngleRad = THREE.MathUtils.degToRad(state.ship.angle);
+    const shipSpeed = Math.hypot(state.ship.vx, state.ship.vy) / 100;
+    ship.update(time, dt, state.ship.angle, shipSpeed);
 
     const inv = state.ship.invulnerable;
     let shipVisible = state.ship.alive;
@@ -282,10 +264,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
         shipVisible = false;
       }
     }
-    shipGroup.visible = shipVisible;
-
-    const shipAngleRad = THREE.MathUtils.degToRad(state.ship.angle);
-    const shipSpeed = Math.hypot(state.ship.vx, state.ship.vy) / 100;
+    ship.group.visible = shipVisible;
     seaView.update(
       waveTime,
       state.ship.alive
@@ -364,6 +343,8 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     }
     seaView.dispose();
     sky.dispose();
+    ship.dispose();
+    scene.remove(ship.group);
     for (const geometry of geometries) {
       geometry.dispose();
     }
