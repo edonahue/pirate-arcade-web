@@ -1,0 +1,328 @@
+---
+import GameMenu from "../../components/GameMenu.astro";
+
+const title = "Kraken's Wake";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#101c2c" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label={title}></canvas>
+
+    <div class="hud" aria-live="polite">
+      <span class="hud-item">
+        Score <span id="score">0</span>
+      </span>
+      <span class="hud-item">
+        Lives <span id="lives">3</span>
+      </span>
+      <span class="hud-item">
+        Wave <span id="wave">1</span>
+      </span>
+    </div>
+
+    <div id="kraken" hidden>
+      <span class="kraken-name">Kraken</span>
+      <span id="kraken-health" aria-hidden="true">
+        <span id="kraken-bar"></span>
+      </span>
+    </div>
+
+    <div id="title">
+      <h1>{title}</h1>
+      <p>Something moves beneath the storm</p>
+    </div>
+
+    <p id="hint">
+      <span class="for-touch">Drag to sail. She fires while you hold.</span>
+      <span class="for-keys">Arrows to sail, Space to fire</span>
+    </p>
+
+    <button id="start" type="button">
+      Set sail
+    </button>
+
+    <GameMenu title={title} />
+
+    <p id="result" role="status" hidden></p>
+
+    <script>
+      import { setupKrakensWake } from "../../games/krakens-wake/main";
+
+      setupKrakensWake();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: #101c2c;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+  }
+
+  #game-canvas {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  .hud {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.9rem;
+    color: #f2e6c8;
+    background: rgba(10, 20, 34, 0.78);
+    border: 1px solid rgba(242, 230, 200, 0.18);
+    border-radius: 999px;
+    font-size: 15px;
+    line-height: 1.2;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .hud-item {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: baseline;
+  }
+
+  .hud-item span {
+    color: #ffd49a;
+    font-weight: 700;
+    min-width: 1ch;
+  }
+
+  #kraken {
+    position: fixed;
+    top: calc(max(10px, env(safe-area-inset-top)) + 3.1rem);
+    right: max(10px, env(safe-area-inset-right));
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.75rem;
+    color: #f2e6c8;
+    background: rgba(10, 20, 34, 0.78);
+    border: 1px solid rgba(242, 230, 200, 0.18);
+    border-radius: 999px;
+    font-size: 14px;
+    line-height: 1.2;
+    pointer-events: none;
+  }
+
+  .kraken-name {
+    color: #e3a07a;
+    font-weight: 700;
+  }
+
+  #kraken-health {
+    display: inline-block;
+    width: 92px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(242, 230, 200, 0.16);
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+
+  #kraken-bar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: #b44a2a;
+  }
+
+  #title {
+    position: fixed;
+    top: 38%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 3;
+    text-align: center;
+    color: #f2e6c8;
+    padding: 0 1rem;
+    width: min(90vw, 32rem);
+    pointer-events: none;
+  }
+
+  #title h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 9vw, 4.4rem);
+    line-height: 1;
+    letter-spacing: 0.02em;
+    color: #f2e6c8;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
+  }
+
+  #title p {
+    margin: 0.8rem 0 0;
+    font-size: clamp(1rem, 3.8vw, 1.3rem);
+    line-height: 1.35;
+    color: #d7dce6;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
+  }
+
+  #hint {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 4.2rem);
+    transform: translateX(-50%);
+    z-index: 4;
+    margin: 0;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: 0.6rem 0.9rem;
+    color: #f2e6c8;
+    font-size: 16px;
+    line-height: 1.35;
+    text-align: center;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+    pointer-events: none;
+  }
+
+  .for-touch {
+    display: none;
+  }
+
+  .for-keys {
+    display: inline;
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .for-touch {
+      display: inline;
+    }
+
+    .for-keys {
+      display: none;
+    }
+  }
+
+  #start {
+    position: fixed;
+    left: 50%;
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+    z-index: 4;
+    transform: translateX(-50%);
+    min-height: 48px;
+    padding: 0.85rem 2.4rem;
+    border: 1px solid #f2e6c8;
+    border-radius: 8px;
+    background: #f2e6c8;
+    color: #101c2c;
+    font: inherit;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  #result {
+    position: fixed;
+    top: 24%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    z-index: 5;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: 0.9rem 1.2rem;
+    text-align: center;
+    font-size: clamp(1.1rem, 4.5vw, 1.6rem);
+    line-height: 1.25;
+    color: #f2e6c8;
+    background: rgba(10, 20, 34, 0.86);
+    border: 1px solid rgba(242, 230, 200, 0.18);
+    border-radius: 12px;
+    pointer-events: none;
+  }
+
+  @media (max-width: 440px) {
+    .hud {
+      gap: 0.5rem;
+      padding: 0.5rem 0.7rem;
+      font-size: 13px;
+      max-width: calc(100vw - 5.2rem);
+    }
+
+    #kraken {
+      top: calc(max(10px, env(safe-area-inset-top)) + 2.9rem);
+      padding: 0.35rem 0.65rem;
+      font-size: 13px;
+    }
+
+    #kraken-health {
+      width: 72px;
+    }
+
+    #title {
+      top: 36%;
+      width: calc(100vw - 2rem);
+    }
+
+    #hint {
+      bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.1rem);
+      font-size: 15px;
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    #title {
+      top: 30%;
+    }
+
+    #hint {
+      bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 3.8rem);
+    }
+
+    #result {
+      top: 18%;
+    }
+  }
+
+  @media (orientation: landscape) {
+    #back {
+      left: max(0.5rem, env(safe-area-inset-left));
+      right: auto;
+    }
+  }
+</style>
