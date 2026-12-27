@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { SEAS, type Sea } from "../core/constants";
 import type { MatchEvent, MatchState } from "../core/match";
 import { cameraFor, toWorld } from "./camera";
+import { createSky } from "./sky";
 
 export interface Stage {
   readonly works: boolean;
@@ -50,7 +51,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
-  renderer.setClearColor(0x101c2c, 1);
+  renderer.setClearColor(0x26364d, 1);
 
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
@@ -66,9 +67,11 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   };
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x101c2c);
+  scene.background = new THREE.Color(0x26364d);
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1200);
+
+  const sky = createSky(scene);
   let viewWidth = 1;
   let viewHeight = 1;
   let currentSea: Sea | null = null;
@@ -245,6 +248,9 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     camera.updateProjectionMatrix();
     camera.position.set(spec.position[0], spec.position[1], spec.position[2]);
     camera.lookAt(spec.target[0], spec.target[1], spec.target[2]);
+    camera.updateMatrixWorld();
+
+    sky.resize(camera, sea);
 
     // Water plane covers the sea. Sea coords map to world via toWorld.
     const worldWidth = sea.width / 100;
@@ -267,6 +273,8 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       // Keep camera/plane in sync if sea changed (e.g. before game).
       resize(viewWidth, viewHeight, renderer.getPixelRatio(), sea);
     }
+
+    sky.update(time);
 
     // Ship
     const [sx, sz] = toWorld(sea, state.ship.x, state.ship.y);
@@ -340,6 +348,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
         motionQuery.removeListener(onMotionChange);
       }
     }
+    sky.dispose();
     for (const geometry of geometries) {
       geometry.dispose();
     }
