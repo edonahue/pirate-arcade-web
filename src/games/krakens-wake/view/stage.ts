@@ -116,6 +116,9 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   // back about the world x axis and turns inside that.
   const ship = createShip();
   scene.add(ship.group);
+  const sternLightBaseIntensity = ship.sternLight.intensity;
+  scene.add(ship.sternLight);
+  ship.sternLight.visible = true;
 
   // Cannonballs: glowing orange spheres radius .13
   const ballGeo = trackGeometry(new THREE.SphereGeometry(0.13, 12, 10));
@@ -213,6 +216,15 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       }
     }
     ship.group.visible = shipVisible;
+
+    // Keep the stern light in the scene (outside the hidden ship group) so the
+    // light count stays constant and materials are not rebuilt on blink.
+    ship.sternLightAnchor.getWorldPosition(ship.sternLight.position);
+    ship.sternLight.intensity = shipVisible ? sternLightBaseIntensity : 0;
+    ship.sternLight.visible = true;
+    if (ship.sternLight.parent !== scene) {
+      scene.add(ship.sternLight);
+    }
     seaView.update(
       waveTime,
       state.ship.alive
@@ -293,6 +305,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
     SEAS.wide,
   );
+  renderer.compile(scene, camera);
 
   return { works: true, resize, render, dispose };
 }

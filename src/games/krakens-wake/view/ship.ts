@@ -5,6 +5,8 @@ import { joined, painted } from "../../treasure-cove/view/paint";
 
 export interface Ship {
   group: THREE.Group;
+  sternLight: THREE.PointLight;
+  sternLightAnchor: THREE.Object3D;
   update(time: number, dt: number, angle: number, speed: number): void;
   dispose(): void;
 }
@@ -544,10 +546,16 @@ export function createShip(): Ship {
     heelGroup.add(lanternMesh);
   }
 
+  // Anchor for the stern light. The light itself lives in the scene (not in
+  // this group) so hiding the ship for a blink does not change the light
+  // count and force Three.js to rebuild every material.
+  const sternLightAnchor = new THREE.Object3D();
+  sternLightAnchor.position.set(-0.72, 1.08, 0);
+  heelGroup.add(sternLightAnchor);
+
   // Warm light above the stern, on from the start.
   const sternLight = new THREE.PointLight(0xffb050, 2.2, 4);
   sternLight.position.set(-0.72, 1.08, 0);
-  heelGroup.add(sternLight);
 
   // Black flag at the top of the middle mast, streaming aft and to
   // starboard so it shows a face from astern and from the side.
@@ -642,6 +650,7 @@ export function createShip(): Ship {
 
   function dispose(): void {
     hull.dispose();
+    sternLight.removeFromParent();
     for (const geo of geometries) {
       geo.dispose();
     }
@@ -653,5 +662,5 @@ export function createShip(): Ship {
     }
   }
 
-  return { group, update, dispose };
+  return { group, sternLight, sternLightAnchor, update, dispose };
 }
