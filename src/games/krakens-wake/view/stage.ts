@@ -3,6 +3,8 @@ import { SEAS, type Sea } from "../core/constants";
 import type { MatchEvent, MatchState } from "../core/match";
 import { cameraFor, toWorld } from "./camera";
 import { createSky } from "./sky";
+import { createSea } from "./sea";
+import { waveAt } from "./waves";
 
 export interface Stage {
   readonly works: boolean;
@@ -72,6 +74,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1200);
 
   const sky = createSky(scene);
+  const seaView = createSea(scene);
   let viewWidth = 1;
   let viewHeight = 1;
   let currentSea: Sea | null = null;
@@ -104,20 +107,6 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   fill.position.set(-4, 8, 10);
   scene.add(fill);
   scene.add(fill.target);
-
-  // Water plane (dark blue). Sized/oriented per sea on resize.
-  const waterGeo = trackGeometry(new THREE.PlaneGeometry(1, 1));
-  const waterMat = trackMaterial(
-    new THREE.MeshStandardMaterial({
-      color: 0x12304a,
-      roughness: 0.95,
-      metalness: 0.05,
-    }),
-  );
-  const water = new THREE.Mesh(waterGeo, waterMat);
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = 0;
-  scene.add(water);
 
   // Ship: cream cone 1.3 long pointing where it sails.
   // Default cone points +Y. Rotate -90deg around X so tip points -Z (angle 0).
@@ -251,15 +240,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     camera.updateMatrixWorld();
 
     sky.resize(camera, sea);
-
-    // Water plane covers the sea. Sea coords map to world via toWorld.
-    const worldWidth = sea.width / 100;
-    const worldDepth = sea.height / 100;
-    water.scale.set(worldWidth, worldDepth, 1);
-    // PlaneGeometry lies in XY; after rotation.x=-90 it's in XZ.
-    // Center it at the sea middle.
-    const [cx, cz] = toWorld(sea, sea.width / 2, sea.height / 2);
-    water.position.set(cx, 0, cz);
+    seaView.resize(sea, sky.moon);
   }
 
   function render(
@@ -275,11 +256,23 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     }
 
     sky.update(time);
+    const waveTime = reducedMotion ? 3 : time;
 
     // Ship
     const [sx, sz] = toWorld(sea, state.ship.x, state.ship.y);
-    shipGroup.position.set(sx, 0, sz);
-    shipGroup.rotation.y = -THREE.MathUtils.degToRad(state.ship.angle);
+    const shipH = waveAt(sx, sz, waveTime);
+    shipGroup.position.set(sx, shipH, sz);
+    const heading = -THREE.MathUtils.degToRad(state.ship.angle);
+    const e = 0.06;
+    const hpx =
+      (waveAt(sx + e, sz, waveTime) - waveAt(sx - e, sz, waveTime)) / (2 * e);
+    const hpz =
+      (waveAt(sx, sz + e, waveTime) - waveAt(sx, sz - e, waveTime)) / (2 * e);
+    shipGroup.rotation.order = "YXZ";
+    shipGroup.rotation.y = heading;
+    shipGroup.rotation.x = hpz * 0.6;
+    shipGroup.rotation.z = -hpx * 0.6;
+
     const inv = state.ship.invulnerable;
     let shipVisible = state.ship.alive;
     if (shipVisible && inv > 0) {
@@ -291,6 +284,27 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     }
     shipGroup.visible = shipVisible;
 
+    const shipAngleRad = THREE.MathUtils.degToRad(state.ship.angle);
+    const shipSpeed = Math.hypot(state.ship.vx, state.ship.vy) / 100;
+    seaView.update(
+      waveTime,
+      state.ship.alive
+        ? {
+            x: sx,
+            z: sz,
+            dirX: Math.sin(shipAngleRad),
+            dirZ: -Math.cos(shipAngleRad),
+            speed: shipSpeed,
+          }
+        : null,
+      state.boss
+        ? (() => {
+            const [kx, kz] = toWorld(sea, state.boss.x, state.boss.y);
+            return { x: kx, z: kz };
+          })()
+        : null,
+    );
+
     // Barrels
     for (let i = 0; i < state.barrels.length; i += 1) {
       const b = state.barrels[i];
@@ -299,7 +313,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       const [bx, bz] = toWorld(sea, b.x, b.y);
       const scale = b.radius / 50;
       mesh.scale.set(scale, scale, scale);
-      mesh.position.set(bx, 0.3 * scale, bz);
+      mesh.position.set(bx, waveAt(bx, bz, waveTime) + 0.3 * scale, bz);
       mesh.rotation.y = THREE.MathUtils.degToRad(b.rotation);
     }
     hidePool(barrelPool, state.barrels.length);
@@ -310,7 +324,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       const mesh = getBall(i);
       mesh.visible = true;
       const [cx, cz] = toWorld(sea, c.x, c.y);
-      mesh.position.set(cx, 0.18, cz);
+      mesh.position.set(cx, waveAt(cx, cz, waveTime) + 0.18, cz);
     }
     hidePool(ballPool, state.cannonballs.length);
 
@@ -321,7 +335,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       mesh.visible = true;
       const [tx, tz] = toWorld(sea, t.x, t.y);
       const bob = reducedMotion ? 0 : Math.sin(t.bobOffset) * 0.08;
-      mesh.position.set(tx, 0.18 + bob, tz);
+      mesh.position.set(tx, waveAt(tx, tz, waveTime) + 0.18 + bob, tz);
       mesh.rotation.y = time * 0.8;
     }
     hidePool(treasurePool, state.treasures.length);
@@ -330,7 +344,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     if (state.boss) {
       const [kx, kz] = toWorld(sea, state.boss.x, state.boss.y);
       krakenMesh.visible = true;
-      krakenMesh.position.set(kx, 0.2, kz);
+      krakenMesh.position.set(kx, waveAt(kx, kz, waveTime) + 0.2, kz);
       const hit = state.boss.hitFlash > 0 ? 1.08 : 1;
       krakenMesh.scale.set(hit, hit, hit);
     } else {
@@ -348,6 +362,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
         motionQuery.removeListener(onMotionChange);
       }
     }
+    seaView.dispose();
     sky.dispose();
     for (const geometry of geometries) {
       geometry.dispose();
