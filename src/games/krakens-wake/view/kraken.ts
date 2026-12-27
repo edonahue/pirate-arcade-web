@@ -21,7 +21,7 @@ const HEAD_COLOR = 0x74301c;
 const HEAD_EMISSIVE = 0x1c0603;
 const SUCKER_COLOR = 0xe0a07a;
 const EYE_AMBER = new THREE.Color(1.5, 0.52, 0.03);
-const EYE_AMBER_HOT = new THREE.Color(2.6, 1.05, 0.05);
+const EYE_AMBER_HOT = new THREE.Color(2.3, 0.66, 0.03);
 const EYE_SCALE_BASE = 1;
 const EYE_SCALE_TELEGRAPH = 1.7;
 
@@ -634,7 +634,7 @@ export function createKraken(scene: THREE.Scene): KrakenView {
         body.rotation.x = reducedMotion ? 0 : Math.sin(t * 0.9 + 0.3) * 0.03;
       } else if (phase === "telegraph") {
         // warns. Within .25 s eyes grow to 1.7x and glow stronger, but stay amber
-        // (2.6, 1.05, .05) and never turn white, the arms draw back and rise,
+        // (2.3, .66, .03) and never turn white, the arms draw back and rise,
         // the head sinks a little.
         const p = smoothstep(0, 0.08, phaseT);
         const eyeS = lerp(EYE_SCALE_BASE, EYE_SCALE_TELEGRAPH, p);
