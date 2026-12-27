@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { SEAS, type Sea } from "../core/constants";
 import type { MatchEvent, MatchState } from "../core/match";
 import { cameraFor, toWorld } from "./camera";
+import { createFlotsam } from "./flotsam";
 import { createSky } from "./sky";
 import { createSea } from "./sea";
 import { createShip } from "./ship";
@@ -76,6 +77,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
 
   const sky = createSky(scene);
   const seaView = createSea(scene);
+  const flotsam = createFlotsam(scene);
   let viewWidth = 1;
   let viewHeight = 1;
   let currentSea: Sea | null = null;
@@ -114,29 +116,6 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   const ship = createShip();
   scene.add(ship.group);
 
-  // Barrels: brown cylinders, sized per barrel.
-  const barrelGeo = trackGeometry(
-    new THREE.CylinderGeometry(0.5, 0.5, 0.6, 12),
-  );
-  const barrelMat = trackMaterial(
-    new THREE.MeshStandardMaterial({
-      color: 0x7a4a24,
-      roughness: 0.85,
-      metalness: 0.05,
-    }),
-  );
-  const barrelPool: Pool[] = [];
-
-  function getBarrel(index: number): THREE.Mesh {
-    while (barrelPool.length <= index) {
-      const mesh = new THREE.Mesh(barrelGeo, barrelMat);
-      mesh.visible = false;
-      scene.add(mesh);
-      barrelPool.push({ mesh, inUse: false });
-    }
-    return barrelPool[index].mesh;
-  }
-
   // Cannonballs: glowing orange spheres radius .13
   const ballGeo = trackGeometry(new THREE.SphereGeometry(0.13, 12, 10));
   const ballMat = trackMaterial(
@@ -158,29 +137,6 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       ballPool.push({ mesh, inUse: false });
     }
     return ballPool[index].mesh;
-  }
-
-  // Treasures: gold boxes
-  const treasureGeo = trackGeometry(new THREE.BoxGeometry(0.4, 0.3, 0.4));
-  const treasureMat = trackMaterial(
-    new THREE.MeshStandardMaterial({
-      color: 0xd4a21a,
-      emissive: 0x6a4a00,
-      emissiveIntensity: 0.35,
-      roughness: 0.45,
-      metalness: 0.5,
-    }),
-  );
-  const treasurePool: Pool[] = [];
-
-  function getTreasure(index: number): THREE.Mesh {
-    while (treasurePool.length <= index) {
-      const mesh = new THREE.Mesh(treasureGeo, treasureMat);
-      mesh.visible = false;
-      scene.add(mesh);
-      treasurePool.push({ mesh, inUse: false });
-    }
-    return treasurePool[index].mesh;
   }
 
   // Kraken: red-brown sphere radius 1
@@ -230,6 +186,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
 
     sky.resize(camera, sea);
     seaView.resize(sea, sky.moon);
+    flotsam.resize(sea);
   }
 
   function render(
@@ -284,18 +241,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
         : null,
     );
 
-    // Barrels
-    for (let i = 0; i < state.barrels.length; i += 1) {
-      const b = state.barrels[i];
-      const mesh = getBarrel(i);
-      mesh.visible = true;
-      const [bx, bz] = toWorld(sea, b.x, b.y);
-      const scale = b.radius / 50;
-      mesh.scale.set(scale, scale, scale);
-      mesh.position.set(bx, waveAt(bx, bz, waveTime) + 0.3 * scale, bz);
-      mesh.rotation.y = THREE.MathUtils.degToRad(b.rotation);
-    }
-    hidePool(barrelPool, state.barrels.length);
+    flotsam.update(state, time);
 
     // Cannonballs
     for (let i = 0; i < state.cannonballs.length; i += 1) {
@@ -306,18 +252,6 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       mesh.position.set(cx, waveAt(cx, cz, waveTime) + 0.18, cz);
     }
     hidePool(ballPool, state.cannonballs.length);
-
-    // Treasures
-    for (let i = 0; i < state.treasures.length; i += 1) {
-      const t = state.treasures[i];
-      const mesh = getTreasure(i);
-      mesh.visible = true;
-      const [tx, tz] = toWorld(sea, t.x, t.y);
-      const bob = reducedMotion ? 0 : Math.sin(t.bobOffset) * 0.08;
-      mesh.position.set(tx, waveAt(tx, tz, waveTime) + 0.18 + bob, tz);
-      mesh.rotation.y = time * 0.8;
-    }
-    hidePool(treasurePool, state.treasures.length);
 
     // Kraken
     if (state.boss) {
@@ -343,6 +277,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     }
     seaView.dispose();
     sky.dispose();
+    flotsam.dispose();
     ship.dispose();
     scene.remove(ship.group);
     for (const geometry of geometries) {
