@@ -15,12 +15,12 @@ A pirate-themed arcade collection and a public build experiment exploring zero-c
 
 ## The Games
 
-| Game                        | Engine                      | Platform          | Key Tech                               |
-| --------------------------- | --------------------------- | ----------------- | -------------------------------------- |
-| Cannonball Clash            | three.js (web-native)       | Browser + Desktop | 3D scene, steer with one thumb         |
-| Treasure Cove               | Pygbag / WebAssembly        | Browser + Desktop | Breakout physics, visual feedback      |
-| Kraken's Wake               | Pygbag / WebAssembly        | Browser + Desktop | Momentum-based controls, survival loop |
-| **Race to Treasure Island** | **Phaser 4.3 (web-native)** | **Browser only**  | **Seeded RNG, wind boost, AI rival**   |
+| Game                        | Engine                      | Platform          | Key Tech                                              |
+| --------------------------- | --------------------------- | ----------------- | ----------------------------------------------------- |
+| Cannonball Clash            | three.js (web-native)       | Browser + Desktop | 3D scene, steer with one thumb                        |
+| Treasure Cove               | three.js (web-native)       | Browser + Desktop | A 3D fortress, and steering and firing with one thumb |
+| Kraken's Wake               | Pygbag / WebAssembly        | Browser + Desktop | Momentum-based controls, survival loop                |
+| **Race to Treasure Island** | **Phaser 4.3 (web-native)** | **Browser only**  | **Seeded RNG, wind boost, AI rival**                  |
 
 ## Stack
 

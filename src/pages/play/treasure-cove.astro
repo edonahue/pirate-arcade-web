@@ -1,0 +1,651 @@
+---
+import GameMenu from "../../components/GameMenu.astro";
+import { games } from "../../data/games";
+import { site } from "../../data/profile";
+import { absoluteUrl, canonicalPath } from "../../lib/site";
+
+const game = games.find((g) => g.id === "treasure-cove")!;
+const title = `${game.title} — Pirate Arcade`;
+const description = game.seoDescription ?? "";
+const canonicalUrl = new URL(
+  canonicalPath(Astro.url.pathname),
+  Astro.site ?? site.url,
+).href;
+const ogImageUrl = absoluteUrl(game.screenshot ?? "/og-image.png");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0e1c30" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.title} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label={game.title}></canvas>
+
+    <div class="hud" aria-live="polite">
+      <span id="score" class="hud-score">
+        0
+      </span>
+      <span id="lives" class="hud-lives" aria-label="Lives: 3">
+        <svg
+          class="life-boat"
+          viewBox="0 0 24 14"
+          width="22"
+          height="13"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M2 8 L6 12 L18 12 L22 8 Z" fill="currentColor"></path>
+          <rect
+            x="10.5"
+            y="2"
+            width="1.5"
+            height="7"
+            fill="currentColor"
+          ></rect>
+          <path
+            d="M12 2 L18 7 L12 7 Z"
+            fill="currentColor"
+            opacity="0.9"
+          ></path>
+        </svg>
+        <svg
+          class="life-boat"
+          viewBox="0 0 24 14"
+          width="22"
+          height="13"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M2 8 L6 12 L18 12 L22 8 Z" fill="currentColor"></path>
+          <rect
+            x="10.5"
+            y="2"
+            width="1.5"
+            height="7"
+            fill="currentColor"
+          ></rect>
+          <path
+            d="M12 2 L18 7 L12 7 Z"
+            fill="currentColor"
+            opacity="0.9"
+          ></path>
+        </svg>
+        <svg
+          class="life-boat"
+          viewBox="0 0 24 14"
+          width="22"
+          height="13"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M2 8 L6 12 L18 12 L22 8 Z" fill="currentColor"></path>
+          <rect
+            x="10.5"
+            y="2"
+            width="1.5"
+            height="7"
+            fill="currentColor"
+          ></rect>
+          <path
+            d="M12 2 L18 7 L12 7 Z"
+            fill="currentColor"
+            opacity="0.9"
+          ></path>
+        </svg>
+      </span>
+      <span id="stage" class="hud-stage">
+        Outer Wall
+      </span>
+    </div>
+
+    <div id="bonus" hidden>
+      <span id="bonus-name"></span>
+      <span id="bonus-time" aria-hidden="true">
+        <span id="bonus-bar"></span>
+      </span>
+    </div>
+
+    <div id="shade" aria-hidden="true"></div>
+    <div id="title">
+      <h1>{game.title}</h1>
+      <p>Raid El Morro before the sun goes down</p>
+      <p id="best" hidden></p>
+    </div>
+    <div id="title-screen">
+      <p id="hint">
+        <span class="for-touch">
+          <span class="part">Drag to steer</span>
+          <span class="part">Lift to fire</span>
+          <span class="part">Break the wall</span>
+        </span>
+        <span class="for-keys">
+          <span class="part">Arrow keys to steer</span>
+          <span class="part">Space to fire</span>
+          <span class="part">Break the wall</span>
+        </span>
+      </p>
+    </div>
+    <button id="start" type="button">
+      Start
+    </button>
+    <GameMenu title={game.title} />
+
+    <p id="callout" role="status" hidden></p>
+    <div id="result" role="status" hidden>
+      <p id="result-title"></p>
+      <p id="result-score"></p>
+      <p id="result-stage"></p>
+      <p id="result-best" hidden></p>
+    </div>
+
+    <script>
+      import { setupTreasureCove } from "../../games/treasure-cove/main";
+
+      setupTreasureCove();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: #0e1c30;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: monospace;
+  }
+
+  #game-canvas {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  .hud {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: 96px;
+    right: auto;
+    width: max-content;
+    max-width: calc(100vw - 96px - 12px);
+    height: 40px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0 16px;
+    color: #f4e7c3;
+    font-size: 15px;
+    line-height: 1.2;
+    pointer-events: none;
+    white-space: nowrap;
+    font-family: inherit;
+    background: rgba(14, 28, 48, 0.72);
+    border-radius: 999px;
+  }
+
+  @media (min-aspect-ratio: 1/1) {
+    .hud {
+      max-width: calc(100vw - 192px);
+    }
+  }
+
+  .hud-score {
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffe08a;
+    min-width: 1ch;
+    flex: 0 0 auto;
+  }
+
+  .hud-lives {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .life-boat {
+    display: block;
+    width: 18px;
+    height: 11px;
+    color: #ffe08a;
+    flex: 0 0 auto;
+  }
+
+  .life-boat.is-lost {
+    opacity: 0.28;
+  }
+
+  .hud-stage {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 0 1 auto;
+  }
+
+  #bonus {
+    position: fixed;
+    top: calc(max(0.75rem, env(safe-area-inset-top)) + 2.6rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.35rem 0.7rem;
+    color: #2a1a0a;
+    background: rgba(255, 246, 220, 0.94);
+    border: 1px solid rgba(70, 40, 12, 0.25);
+    border-radius: 8px;
+    font-size: 16px;
+    line-height: 1.2;
+    font-family: inherit;
+    pointer-events: none;
+    white-space: nowrap;
+    max-width: calc(100vw - 2rem);
+  }
+
+  #bonus[hidden] {
+    display: none !important;
+  }
+
+  #bonus-name {
+    font-weight: 700;
+  }
+
+  #bonus-time {
+    display: inline-block;
+    width: 72px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(42, 26, 10, 0.18);
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+
+  #bonus-time[hidden] {
+    display: none !important;
+  }
+
+  #bonus-bar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: #3f7a3a;
+  }
+
+  #shade {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      rgba(8, 18, 34, 0) 14%,
+      rgba(8, 18, 34, 0.5) 34%,
+      rgba(8, 18, 34, 0.62) 50%,
+      rgba(8, 18, 34, 0.1) 62%,
+      rgba(8, 18, 34, 0.55) 100%
+    );
+  }
+
+  #title {
+    position: fixed;
+    z-index: 4;
+    left: 0;
+    right: 0;
+    top: max(36%, calc(84% - 292px));
+    transform: translateY(-50%);
+    text-align: center;
+    pointer-events: none;
+    padding: 0 12px;
+    animation: title-fade 0.6s ease-out;
+  }
+
+  #title h1 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: clamp(2.6rem, 13vw, 6.5rem);
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    color: #ffd98a;
+    text-shadow:
+      0 2px 0 #7a4312,
+      0 4px 18px rgba(0, 0, 0, 0.75);
+  }
+
+  #title p {
+    margin: 0.7rem 0 0;
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: clamp(1rem, 4.2vw, 1.5rem);
+    color: #fff6dc;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+  }
+
+  @keyframes title-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (orientation: landscape) {
+    #title {
+      top: 54%;
+    }
+
+    #title h1 {
+      font-size: clamp(2.6rem, 7vw, 6.5rem);
+    }
+
+    #title p {
+      font-size: clamp(1rem, 1.6vw, 1.5rem);
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    #title {
+      top: 60px;
+      transform: none;
+    }
+
+    #title h1 {
+      font-size: 2.8rem;
+    }
+
+    #title p {
+      margin-top: 0.35rem;
+    }
+
+    #shade {
+      background: linear-gradient(
+        to bottom,
+        rgba(8, 18, 34, 0.1),
+        rgba(8, 18, 34, 0.62) 25%,
+        rgba(8, 18, 34, 0.55) 60%,
+        rgba(8, 18, 34, 0) 80%
+      );
+    }
+  }
+
+  #title-screen {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 64px);
+    transform: translateX(-50%);
+    z-index: 4;
+    width: max-content;
+    max-width: calc(100vw - 1rem);
+    padding: 0.7rem 1rem;
+    border-radius: 12px;
+    color: #fff6dc;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1.4;
+    pointer-events: none;
+  }
+
+  #title-screen {
+    background: none;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  }
+
+  @media (orientation: portrait) and (max-height: 700px) {
+    #title-screen {
+      font-size: 14px;
+      line-height: 1.25;
+    }
+  }
+
+  #hint {
+    margin: 0;
+  }
+
+  .for-touch {
+    display: none;
+  }
+
+  .for-keys {
+    display: inline;
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .for-touch {
+      display: inline;
+    }
+
+    .for-keys {
+      display: none;
+    }
+  }
+
+  #hint .part {
+    display: block;
+  }
+
+  @media (orientation: landscape) {
+    #hint {
+      white-space: nowrap;
+    }
+
+    #hint .part {
+      display: inline;
+    }
+
+    #hint .part + .part::before {
+      content: " · ";
+    }
+  }
+
+  #start {
+    position: fixed;
+    left: 50%;
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+    z-index: 4;
+    transform: translateX(-50%);
+    min-height: 48px;
+    border: 1px solid #ffcb7d;
+    border-radius: 8px;
+    background: #ffcb7d;
+    color: #0c1422;
+    font-family: inherit;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #start {
+    font-size: 1.15rem;
+    padding: 0.85rem 2.8rem;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+
+  #start[hidden] {
+    display: none !important;
+  }
+
+  #pause {
+    left: max(0.5rem, env(safe-area-inset-left));
+    right: auto;
+    transform: none;
+  }
+
+  @media (orientation: landscape) {
+    #pause {
+      left: auto;
+      right: max(0.5rem, env(safe-area-inset-right));
+    }
+  }
+
+  #title #best {
+    margin: 0.7rem 0 0;
+    font-family: monospace;
+    font-style: normal;
+    font-weight: 700;
+    font-size: 1rem;
+    color: #ffe08a;
+  }
+
+  #result-best {
+    margin: 0.4rem 0 0;
+    font-size: 1.05rem;
+    line-height: 1.2;
+    font-weight: 700;
+    color: #ffe08a;
+  }
+
+  #callout {
+    position: fixed;
+    top: 40%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    z-index: 5;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    text-align: center;
+    font-family: inherit;
+    font-size: clamp(1.6rem, 6vw, 2.6rem);
+    line-height: 1.1;
+    color: #fff6dc;
+    background: rgba(14, 28, 48, 0.86);
+    border-radius: 12px;
+    pointer-events: none;
+    padding: 0.5rem 1.1rem;
+    white-space: nowrap;
+    animation: callout-in 0.15s ease-out;
+  }
+
+  #callout[hidden] {
+    display: none !important;
+  }
+
+  @keyframes callout-in {
+    from {
+      transform: translateX(-50%) scale(0.9);
+    }
+    to {
+      transform: translateX(-50%) scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #callout,
+    #title {
+      animation: none;
+    }
+  }
+
+  #result {
+    position: fixed;
+    top: 24%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    z-index: 5;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: 1rem 1.5rem;
+    text-align: center;
+    font-family: inherit;
+    color: #fff6dc;
+    background: rgba(14, 28, 48, 0.86);
+    border-radius: 12px;
+    pointer-events: none;
+  }
+
+  #result[hidden] {
+    display: none !important;
+  }
+
+  #result-title {
+    margin: 0;
+    font-size: clamp(1.5rem, 5vw, 2.2rem);
+    line-height: 1.1;
+  }
+
+  #result-score {
+    margin: 0.45rem 0 0;
+    font-size: 1.4rem;
+    line-height: 1.2;
+    color: #ffe08a;
+  }
+
+  #result-stage {
+    margin: 0.35rem 0 0;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    #start {
+      bottom: 128px;
+    }
+
+    #title-screen {
+      bottom: calc(128px + 48px + 10px);
+    }
+
+    #result {
+      top: 58px;
+      padding: 0.5rem 1.2rem;
+    }
+
+    #result-title {
+      font-size: 1.2rem;
+      line-height: 1.15;
+    }
+
+    #result-score,
+    #result-stage,
+    #result-best {
+      font-size: 0.95rem;
+      line-height: 1.15;
+    }
+  }
+</style>

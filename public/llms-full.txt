@@ -8,10 +8,10 @@ The project asks how much of a complete, inspectable, public software project on
 
 ## Games
 
-Total: 4 games, all browser-playable (2 Pygbag/WebAssembly ports, 1 web-native three.js game, 1 web-native Phaser racer).
+Total: 4 games, all browser-playable (1 Pygbag/WebAssembly port, 2 web-native three.js games, 1 web-native Phaser racer).
 
 - Cannonball Clash: 3D Pong against the computer. Steer your ship to hit the ball and catch bonuses. Browser play at https://pirate-arcade.com/play/cannonball-clash/. Web-native three.js game.
-- Treasure Cove: a treasure-hunt brick breaker with score combos, paddle power-up, procedural audio, and browser play at https://pirate-arcade.com/play/treasure-cove/. Pygbag/WebAssembly port.
+- Treasure Cove: 3D Breakout made with three.js. Break through three stages: Outer Wall, Inner Fortress, Treasure Vault. Browser play at https://pirate-arcade.com/play/treasure-cove/. Web-native three.js game.
 - Kraken's Wake: an Asteroids-style sea-monster survival game, playable in browser at https://pirate-arcade.com/play/krakens-wake/. Pygbag/WebAssembly port.
 - Race to Treasure Island: a top-down pirate ship racer with AI rivals, wind boost, and deterministic seeded obstacle course, playable in browser at https://pirate-arcade.com/play/race-to-treasure-island/. Web-native Phaser — loads instantly, no runtime download.
 

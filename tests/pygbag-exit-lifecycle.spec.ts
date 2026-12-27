@@ -43,7 +43,7 @@ async function getLifecycleState(page: any) {
 // ── Loading API ───────────────────────────────────────────────
 test.describe("PirateArcadeLoading", () => {
   test("ready() hides #game-loading", async ({ page }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     const state = await getLoadingState(page);
     expect(state.ready).toBe(true);
@@ -58,7 +58,7 @@ test.describe("PirateArcadeLoading", () => {
   test("loading state reports elementPresent=false when element removed from DOM", async ({
     page,
   }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     await page.evaluate(() => {
       const el = document.getElementById("game-loading");
@@ -74,7 +74,7 @@ test.describe("PirateArcadeLoading", () => {
 // ── Lifecycle API ─────────────────────────────────────────────
 test.describe("PirateArcadeLifecycle API", () => {
   test("exists on window with ownership marker", async ({ page }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     const info = await page.evaluate(() => {
       const lc = (window as any).PirateArcadeLifecycle;
@@ -103,7 +103,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   test("getState returns correct shape and initialized phase", async ({
     page,
   }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     const s = await getLifecycleState(page);
     expect(s).toHaveProperty("phase");
@@ -123,7 +123,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   });
 
   test("addDisposer increases disposerCount", async ({ page }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     const before = await getLifecycleState(page);
     await page.evaluate(() => {
@@ -134,7 +134,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   });
 
   test("removeDisposer decreases disposerCount", async ({ page }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     const fnName = "__testRemoveFn";
     await page.evaluate((name) => {
@@ -156,7 +156,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   });
 
   test("dispose runs registered disposers exactly once", async ({ page }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     await page.evaluate(() => {
       (window as any).__disposerRuns = 0;
@@ -177,7 +177,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   });
 
   test("dispose is idempotent (second call is no-op)", async ({ page }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     await page.evaluate(() => {
       (window as any).__disposerRuns = 0;
@@ -199,7 +199,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   test("throwing disposer increments disposalErrorCount and does not stop later disposers", async ({
     page,
   }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     await page.evaluate(() => {
       (window as any).__lifecycleTestResults = [];
@@ -224,7 +224,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   test("visibilitychange increments diagnostics but does NOT dispose", async ({
     page,
   }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     const before = await getLifecycleState(page);
 
@@ -247,7 +247,7 @@ test.describe("PirateArcadeLifecycle API", () => {
   test("addDisposer then dispose clears; state reflects progression", async ({
     page,
   }) => {
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
 
     const s0 = await getLifecycleState(page);
     expect(s0.disposed).toBe(false);
@@ -352,7 +352,7 @@ test.describe("Pygbag ESC pause/resume", () => {
     // Regression: the DOM fallback used to fire unconditionally alongside
     // the Python bridge, toggling pause twice (pause then instant resume).
     // PirateArcadeInput.tap must produce exactly one KEYDOWN.
-    await goToGame(page, "treasure-cove");
+    await goToGame(page, "krakens-wake");
     await startGameFromMenu(page, "Space");
 
     await page.evaluate(() =>
@@ -362,12 +362,12 @@ test.describe("Pygbag ESC pause/resume", () => {
     // Still paused after the key-up lands: no phantom second toggle.
     await page.waitForTimeout(800);
     expect((await readGameState(page))?.phase).toBe("paused");
-    await expectNoStrandedGameRuntime(page, "treasure-cove");
+    await expectNoStrandedGameRuntime(page, "krakens-wake");
 
     // Touch uses the same path (releaseAll + Escape tap).
     await page.evaluate(() => (window as any).PirateArcadeInput.pause());
     await waitForGamePhase(page, "playing");
-    await expectNoStrandedGameRuntime(page, "treasure-cove");
+    await expectNoStrandedGameRuntime(page, "krakens-wake");
     await expectNoRuntimeErrors(page);
   });
 });
@@ -443,39 +443,42 @@ test.describe("Pygbag menu ESC exits", () => {
 // Treasure Cove reaches game-over fastest deterministically: park the
 // paddle in the corner so every ball drains, serving with Space each round.
 test.describe("Pygbag game-over ESC exits", () => {
-  test("treasure-cove: game-over ESC navigates to hub", async ({ page }) => {
-    test.setTimeout(420000);
-    await goToGame(page, "treasure-cove");
-    await startGameFromMenu(page, "Space");
+  if (loadPybagGames().some((g) => g.id === "treasure-cove")) {
+    test("treasure-cove: game-over ESC navigates to hub", async ({ page }) => {
+      test.setTimeout(420000);
+      const gameId = "treasure-cove";
+      await goToGame(page, gameId);
+      await startGameFromMenu(page, "Space");
 
-    await page.keyboard.down("ArrowLeft");
-    try {
-      const deadline = Date.now() + 300000;
-      for (;;) {
-        const state = await readGameState(page);
-        if (state?.phase === "game-over") break;
-        if (Date.now() > deadline) {
-          throw new Error("timed out waiting for game-over");
+      await page.keyboard.down("ArrowLeft");
+      try {
+        const deadline = Date.now() + 300000;
+        for (;;) {
+          const state = await readGameState(page);
+          if (state?.phase === "game-over") break;
+          if (Date.now() > deadline) {
+            throw new Error("timed out waiting for game-over");
+          }
+          if (!state?.ballLaunched) {
+            await page.keyboard.press("Space");
+          }
+          await page.waitForTimeout(2000);
         }
-        if (!state?.ballLaunched) {
-          await page.keyboard.press("Space");
-        }
-        await page.waitForTimeout(2000);
+      } finally {
+        await page.keyboard.up("ArrowLeft").catch(() => {});
       }
-    } finally {
-      await page.keyboard.up("ArrowLeft").catch(() => {});
-    }
 
-    await page.keyboard.press("Escape");
-    await page.waitForURL(
-      (url) => {
-        const u = url.toString();
-        return u.includes("/play/") && !u.includes("/play/treasure-cove/");
-      },
-      { timeout: 15000 },
-    );
-    expect(page.url()).toContain("/play/");
-  });
+      await page.keyboard.press("Escape");
+      await page.waitForURL(
+        (url) => {
+          const u = url.toString();
+          return u.includes("/play/") && !u.includes(`/play/${gameId}/`);
+        },
+        { timeout: 15000 },
+      );
+      expect(page.url()).toContain("/play/");
+    });
+  }
 });
 
 // ── Race lifecycle (web-native; no Pygbag run-return) ──────
@@ -609,7 +612,9 @@ test.describe("Collection tour", () => {
       ...(loadPybagGames().some((g) => g.id === "cannonball-clash")
         ? [{ id: "cannonball-clash", startKey: "Enter", pygbag: true }]
         : []),
-      { id: "treasure-cove", startKey: "Space", pygbag: true },
+      ...(loadPybagGames().some((g) => g.id === "treasure-cove")
+        ? [{ id: "treasure-cove", startKey: "Space", pygbag: true }]
+        : []),
       { id: "krakens-wake", startKey: "Space", pygbag: true },
       { id: "race-to-treasure-island", startKey: "Enter", pygbag: false },
     ];

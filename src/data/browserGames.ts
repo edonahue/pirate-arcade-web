@@ -20,19 +20,6 @@ const CDN = "0.9.3";
 
 export const browserGames: BrowserGameSpec[] = [
   {
-    id: "treasure-cove",
-    title: "Treasure Cove",
-    route: "/play/treasure-cove/",
-    archivePath: "/play/treasure-cove/treasure-cove.tar.gz",
-    controlMode: "breakout",
-    canvasWidth: 1600,
-    canvasHeight: 900,
-    loadingTitle: "Loading Treasure Cove",
-    touchHint: "Touch: slide longboat left/right  •  LAUNCH  •  ❚❚ pause",
-    cdnVersion: CDN,
-    status: "browser-playable",
-  },
-  {
     id: "krakens-wake",
     title: "Kraken's Wake",
     route: "/play/krakens-wake/",

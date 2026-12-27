@@ -48,7 +48,7 @@ const gamesMeta = JSON.parse(
 );
 const START_KEYS = {
   "cannonball-clash": "Enter",
-  "treasure-cove": "Space",
+  "treasure-cove": "Enter",
   "krakens-wake": "Enter",
   "race-to-treasure-island": "Enter",
 };
@@ -76,12 +76,6 @@ const OUT_H = 720;
  * - postStateDelayMs: short composition settle after the state lands.
  */
 const CAPTURE_STATE = {
-  "treasure-cove": {
-    preSeed: { key: "pa-treasure-test-breach", value: "1" },
-    waitForState: "state && state.lastBreachSize === 8",
-    stateTimeoutMs: 60_000,
-    postStateDelayMs: 400,
-  },
   "krakens-wake": {
     preSeed: { key: "pa-kraken-test-wave", value: "2" },
     waitForState:
@@ -262,6 +256,59 @@ async function captureDiagnostics(page) {
   return { bootMetrics, loadingDetail, canvasState };
 }
 
+const THREE_GAMES = {
+  "cannonball-clash": {
+    ready(state) {
+      return (
+        state.phase === "playing" &&
+        typeof state.rallyCount === "number" &&
+        state.rallyCount >= 4 &&
+        typeof state.ballX === "number" &&
+        state.ballX >= 600 &&
+        state.ballX <= 1000
+      );
+    },
+    steer(state) {
+      if (
+        state.phase === "playing" &&
+        typeof state.ballY === "number" &&
+        typeof state.playerPosition === "number"
+      ) {
+        if (state.ballY > state.playerPosition + 25) return "ArrowDown";
+        if (state.ballY < state.playerPosition - 25) return "ArrowUp";
+      }
+      return null;
+    },
+  },
+  "treasure-cove": {
+    ready(state) {
+      return (
+        state.phase === "playing" &&
+        state.launched === true &&
+        typeof state.score === "number" &&
+        state.score >= 300 &&
+        typeof state.ballY === "number" &&
+        state.ballY >= 420 &&
+        state.ballY <= 700
+      );
+    },
+    async steer(state, { tap }) {
+      if (state.phase === "game-over") {
+        await tap("Enter");
+        return null;
+      }
+      if (state.launched === false) {
+        await tap("Space");
+      }
+      if (typeof state.ballX === "number" && typeof state.boatX === "number") {
+        if (state.ballX > state.boatX + 25) return "ArrowRight";
+        if (state.ballX < state.boatX - 25) return "ArrowLeft";
+      }
+      return null;
+    },
+  },
+};
+
 async function captureThreeGame(page, game) {
   const url = `${PREVIEW_URL}/play/${game.id}/?seed=1`;
   await page.goto(url, {
@@ -277,12 +324,25 @@ async function captureThreeGame(page, game) {
 
   await page.keyboard.press(game.startKey);
 
+  const controls = THREE_GAMES[game.id];
+  if (!controls) {
+    throw new Error(`No three.js capture config for ${game.id}`);
+  }
+
   let held = null;
   const releaseHeld = async () => {
     if (held) {
       await page.keyboard.up(held);
       held = null;
     }
+  };
+
+  let lastTap = 0;
+  const tap = async (key) => {
+    const now = Date.now();
+    if (now - lastTap < 300) return;
+    lastTap = now;
+    await page.keyboard.press(key);
   };
 
   const deadline = Date.now() + 90_000;
@@ -297,39 +357,18 @@ async function captureThreeGame(page, game) {
       });
 
       if (state && typeof state === "object") {
-        const { phase, rallyCount, ballX, ballY, playerPosition } = state;
-        if (
-          phase === "playing" &&
-          typeof rallyCount === "number" &&
-          rallyCount >= 4 &&
-          typeof ballX === "number" &&
-          ballX >= 600 &&
-          ballX <= 1000
-        ) {
+        if (controls.ready(state)) {
           await releaseHeld();
           return await page.screenshot({ type: "png" });
         }
 
-        if (
-          phase === "playing" &&
-          typeof ballY === "number" &&
-          typeof playerPosition === "number"
-        ) {
-          const want =
-            ballY > playerPosition + 25
-              ? "ArrowDown"
-              : ballY < playerPosition - 25
-                ? "ArrowUp"
-                : null;
-          if (want !== held) {
-            await releaseHeld();
-            if (want) {
-              await page.keyboard.down(want);
-              held = want;
-            }
-          }
-        } else {
+        const want = (await controls.steer(state, { tap })) ?? null;
+        if (want !== held) {
           await releaseHeld();
+          if (want) {
+            await page.keyboard.down(want);
+            held = want;
+          }
         }
       } else {
         await releaseHeld();
@@ -342,7 +381,7 @@ async function captureThreeGame(page, game) {
   }
 
   throw new Error(
-    `Timed out after 90s waiting for a capturable three.js state (phase=playing, rallyCount>=4, 600<=ballX<=1000)`,
+    `Timed out after 90s waiting for a capturable three.js state (${game.id})`,
   );
 }
 
