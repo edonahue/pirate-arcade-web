@@ -6,10 +6,13 @@ import type { RaceState } from "./core/race";
 import { TUNING } from "./core/tuning";
 import { createStage, type Stage } from "./view/stage";
 import { publishState } from "../shared/state";
+import { keepChoice, savedChoice } from "../shared/saved";
 
 const FIXED_STEP = 1 / 60;
 const MAX_FRAME_SECONDS = 0.1;
 const MAX_STEPS = Math.round(MAX_FRAME_SECONDS / FIXED_STEP);
+const LEVEL_CHOICES = ["1", "2", "3", "4", "5", "6"] as const;
+type Level = (typeof LEVEL_CHOICES)[number];
 
 function createSeed(): number {
   try {
@@ -25,6 +28,20 @@ function createSeed(): number {
     // Fall through to a fresh seed.
   }
   return (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+}
+
+function readLevel(): { level: number; fromAddress: boolean } {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("level");
+    if (raw !== null && (LEVEL_CHOICES as readonly string[]).includes(raw)) {
+      return { level: Number(raw), fromAddress: true };
+    }
+  } catch {
+    // Fall through to saved/default level.
+  }
+  const saved = savedChoice("race-chase-level", LEVEL_CHOICES, "2");
+  return { level: Number(saved), fromAddress: false };
 }
 
 function clamp(value: number, low: number, high: number): number {
@@ -66,8 +83,15 @@ export function setupRaceChase(): void {
   const beachEl = document.querySelector<HTMLElement>("#beach");
   const windBar = document.querySelector<HTMLElement>("#wind");
   const windFill = document.querySelector<HTMLElement>("#wind-fill");
+  const cardEl = document.querySelector<HTMLElement>("#card");
   const hintEl = document.querySelector<HTMLElement>("#hint");
   const resultEl = document.querySelector<HTMLElement>("#result");
+  const levelEl = document.querySelector<HTMLElement>("#level");
+  const momentEl = document.querySelector<HTMLElement>("#moment");
+
+  const levelState = readLevel();
+  let level = levelState.level;
+  const levelFromAddress = levelState.fromAddress;
 
   let race: Race | null = null;
   let stage: Stage | null = null;
@@ -76,6 +100,14 @@ export function setupRaceChase(): void {
   let running = false;
   let accumulator = 0;
   let lastTime: number | null = null;
+
+  let momentLeft = 0;
+  let prevRams = 0;
+  let prevRammed = 0;
+  let prevHits = 0;
+  let prevBarrelHits = 0;
+  let prevFast = 0;
+  let prevInGust = false;
 
   // Keyboard state.
   const keysDown = new Set<string>();
@@ -145,9 +177,56 @@ export function setupRaceChase(): void {
 
   const setStartVisible = (visible: boolean): void => {
     startButton.hidden = !visible;
-    if (hintEl) {
-      hintEl.hidden = !visible;
+    if (hintEl && visible && !state.over) {
+      hintEl.hidden = false;
     }
+  };
+
+  const showLevel = (): void => {
+    if (levelEl) {
+      levelEl.textContent = `Long John, level ${level} of 6`;
+    }
+  };
+
+  const hideMoment = (): void => {
+    momentLeft = 0;
+    if (momentEl) {
+      momentEl.hidden = true;
+      momentEl.textContent = "";
+      momentEl.removeAttribute("data-kind");
+    }
+  };
+
+  const showMoment = (text: string, kind: "good" | "bad"): void => {
+    if (!momentEl) {
+      return;
+    }
+    momentEl.textContent = text;
+    momentEl.dataset.kind = kind;
+    momentEl.hidden = false;
+    momentLeft = 1.4;
+  };
+
+  const isInGust = (): boolean => {
+    if (!race) {
+      return false;
+    }
+    const me = state.me;
+    return race.course.gusts.some(
+      (gust) =>
+        me.s >= gust.from &&
+        me.s <= gust.to &&
+        Math.abs(me.x - gust.x) <= gust.width / 2,
+    );
+  };
+
+  const snapshotMomentState = (): void => {
+    prevRams = state.rams;
+    prevRammed = state.rammed;
+    prevHits = state.me.hits;
+    prevBarrelHits = state.barrelHits;
+    prevFast = state.me.fast;
+    prevInGust = isInGust();
   };
 
   const ensureStage = (course: typeof menuCourse): void => {
@@ -158,7 +237,7 @@ export function setupRaceChase(): void {
     }
   };
 
-  const showResult = (): void => {
+  const showResult = (levelNote: string): void => {
     if (!resultEl) {
       return;
     }
@@ -170,7 +249,8 @@ export function setupRaceChase(): void {
     const gap = Math.abs(state.me.s - state.rival.s);
     const meters = Math.round(gap);
     const title = state.over === "won" ? "You won" : "You lost";
-    resultEl.textContent = `${title} by ${meters} m. Rocks hit: ${state.me.hits}. Barrels hit: ${state.barrelHits}. Good bumps: ${state.rams}.`;
+    const suffix = levelNote ? ` ${levelNote}` : "";
+    resultEl.textContent = `${title} by ${meters} m. Rocks hit: ${state.me.hits}. Barrels hit: ${state.barrelHits}. Good bumps: ${state.rams}.${suffix}`;
     resultEl.hidden = false;
   };
 
@@ -240,6 +320,7 @@ export function setupRaceChase(): void {
       rams: state.rams,
       barrelHits: state.barrelHits,
       over: state.over,
+      level,
     });
   };
 
@@ -256,7 +337,7 @@ export function setupRaceChase(): void {
 
   const beginRace = (): void => {
     const seed = createSeed();
-    race = createRace(seed);
+    race = createRace(seed, level);
     state = race.state;
 
     // Dispose and recreate stage for the new race.
@@ -267,10 +348,15 @@ export function setupRaceChase(): void {
     lastTime = null;
     releaseAllInputs();
     setStartVisible(false);
+    if (cardEl) {
+      cardEl.hidden = true;
+    }
     if (resultEl) {
       resultEl.hidden = true;
       resultEl.textContent = "";
     }
+    hideMoment();
+    snapshotMomentState();
     resize();
     updateHud();
     publish();
@@ -281,8 +367,35 @@ export function setupRaceChase(): void {
     accumulator = 0;
     lastTime = null;
     releaseAllInputs();
+
+    let levelNote = "";
+    if (state.over === "won") {
+      const next = Math.min(6, level + 1);
+      if (next > level) {
+        level = next;
+        levelNote = "He sails better next time.";
+      }
+    } else if (state.over === "lost") {
+      const next = Math.max(1, level - 1);
+      if (next < level) {
+        level = next;
+        levelNote = "He goes easier next time.";
+      }
+    }
+    if (state.over && !levelFromAddress) {
+      keepChoice("race-chase-level", String(level) as Level);
+    }
+    showLevel();
+    hideMoment();
+
+    if (cardEl) {
+      cardEl.hidden = false;
+    }
+    if (hintEl) {
+      hintEl.hidden = true;
+    }
     setStartVisible(true);
-    showResult();
+    showResult(levelNote);
     updateHud();
     publish();
   };
@@ -307,6 +420,45 @@ export function setupRaceChase(): void {
     }
   };
 
+  const checkMoments = (dt: number): void => {
+    if (!running || !race) {
+      return;
+    }
+    if (momentLeft > 0) {
+      momentLeft = Math.max(0, momentLeft - dt);
+      if (momentLeft === 0) {
+        hideMoment();
+      }
+      // Still update previous snapshot so we don't re-trigger after it hides.
+      snapshotMomentState();
+      return;
+    }
+
+    const inGust = isInGust();
+    const ramsRose = state.rams > prevRams;
+    const rammedRose = state.rammed > prevRammed;
+    const hitsRose = state.me.hits > prevHits;
+    const barrelHitsRose = state.barrelHits > prevBarrelHits;
+    const fastRose = state.me.fast > prevFast;
+    const enteredGust = inGust && !prevInGust;
+
+    if (ramsRose) {
+      showMoment("Good bump! He loses wind", "good");
+    } else if (rammedRose) {
+      showMoment("He bumped you! Wind lost", "bad");
+    } else if (hitsRose) {
+      showMoment("Rocks! Wind lost", "bad");
+    } else if (barrelHitsRose) {
+      showMoment("Barrel! Wind lost", "bad");
+    } else if (fastRose) {
+      showMoment("Gold gate! Extra speed", "good");
+    } else if (enteredGust) {
+      showMoment("Gust! Full sail costs half", "good");
+    }
+
+    snapshotMomentState();
+  };
+
   const renderNow = (): void => {
     if (!stage) {
       return;
@@ -328,6 +480,7 @@ export function setupRaceChase(): void {
 
     if (!document.hidden) {
       stepFrame(dt);
+      checkMoments(dt);
     }
 
     updateHud();
@@ -498,9 +651,10 @@ export function setupRaceChase(): void {
 
   // Menu: a course is already drawn and meS is 0.
   ensureStage(menuCourse);
+  showLevel();
   resize();
   updateHud();
-  showResult();
+  showResult("");
   publish();
   requestAnimationFrame(frame);
 }

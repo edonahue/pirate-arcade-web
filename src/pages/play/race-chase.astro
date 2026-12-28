@@ -33,17 +33,61 @@ const title = "Race test";
       </div>
     </div>
 
-    <p id="result" role="status" hidden></p>
+    <p id="moment" role="status" hidden></p>
 
-    <div class="controls">
+    <div id="card" class="card">
+      <h1 class="title">Race to Treasure Island</h1>
+      <p id="level">Long John, level 2 of 6</p>
+      <p id="result" role="status" hidden></p>
+      <ul id="hint" class="hint">
+        <li class="hint-row">
+          <span
+            class="hint-pic"
+            style="background: linear-gradient(180deg, #24394a 0 42%, #f3ead6 42% 58%, #24394a 58% 100%);"
+            aria-hidden="true"
+          ></span>
+          <span class="hint-text">Drag to steer. Drag up for full sail.</span>
+        </li>
+        <li class="hint-row">
+          <span
+            class="hint-pic"
+            style="background: linear-gradient(110deg, #24394a 0 20%, #9ab4bf 20% 35%, #eef2f2 35% 38%, #9ab4bf 38% 55%, #eef2f2 55% 58%, #9ab4bf 58% 75%, #24394a 75% 100%);"
+            aria-hidden="true"
+          ></span>
+          <span class="hint-text">
+            Pale lanes are gusts: full sail costs half.
+          </span>
+        </li>
+        <li class="hint-row">
+          <span
+            class="hint-pic"
+            style="background: linear-gradient(180deg, #24394a 0 16%, #eef2f2 16% 22%, #7f98a3 22% 42%, #e0b04a 42% 58%, #7f98a3 58% 78%, #eef2f2 78% 84%, #24394a 84% 100%);"
+            aria-hidden="true"
+          ></span>
+          <span class="hint-text">In his wake your wind fills up.</span>
+        </li>
+        <li class="hint-row">
+          <span
+            class="hint-pic"
+            style="background: linear-gradient(90deg, #e9a530 0 28%, #24394a 28% 72%, #e9a530 72% 100%);"
+            aria-hidden="true"
+          ></span>
+          <span class="hint-text">
+            Gold flags: a narrow gap, then extra speed.
+          </span>
+        </li>
+        <li class="hint-row">
+          <span
+            class="hint-pic"
+            style="background: linear-gradient(90deg, #f3ead6 0 50%, #b5432a 50% 100%);"
+            aria-hidden="true"
+          ></span>
+          <span class="hint-text">Bump him from the side: he loses wind.</span>
+        </li>
+      </ul>
       <button id="start" type="button">
         Race
       </button>
-      <p id="hint" class="hint">
-        Drag to steer. Drag up to boost.
-        <br />
-        Sail in his wake to save wind. Bump him from the side.
-      </p>
     </div>
 
     <script>
@@ -143,61 +187,179 @@ const title = "Race test";
     background: #7a848c;
   }
 
-  #result {
+  #moment {
     position: fixed;
-    top: 42%;
+    top: 31%;
     left: 50%;
     transform: translate(-50%, -50%);
     z-index: 3;
     margin: 0;
     width: max-content;
     max-width: calc(100vw - 2rem);
-    padding: 0.9rem 1.2rem;
-    font-size: 22px;
-    line-height: 1.35;
+    padding: 0.55rem 1rem;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
     text-align: center;
     color: #1f2428;
-    background: rgba(244, 241, 230, 0.96);
-    border: 1px solid rgba(31, 36, 40, 0.18);
-    border-radius: 12px;
+    background: #f0b73e;
+    border-radius: 999px;
     pointer-events: none;
   }
 
-  .controls {
+  #moment[data-kind="bad"] {
+    background: #8c2f1c;
+    color: #fff8ea;
+  }
+
+  .card {
     position: fixed;
     left: 50%;
     bottom: max(1.25rem, env(safe-area-inset-bottom));
     transform: translateX(-50%);
     z-index: 4;
+    width: min(25rem, calc(100vw - 2rem));
+    max-height: calc(
+      100svh - 7.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    overflow: auto;
+    padding: 0.9rem 1rem 1rem;
+    background: rgba(244, 241, 230, 0.95);
+    border: 1px solid rgba(31, 36, 40, 0.18);
+    border-radius: 14px;
+    font-family: Georgia, "Times New Roman", serif;
+    color: #1f2428;
+  }
+
+  .title {
+    margin: 0 0 0.2rem;
+    font-size: 26px;
+    line-height: 1.15;
+    font-weight: 700;
+    color: #1f2428;
+  }
+
+  #level {
+    margin: 0 0 0.55rem;
+    font-size: 17px;
+    line-height: 1.25;
+    font-weight: 700;
+    color: #7a3b16;
+  }
+
+  #result {
+    margin: 0 0 0.6rem;
+    font-size: 18px;
+    line-height: 1.35;
+    color: #1f2428;
+  }
+
+  .hint {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
     display: flex;
     flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .hint-row {
+    display: flex;
     align-items: center;
     gap: 0.6rem;
-    width: min(22rem, calc(100vw - 2rem));
+    font-size: 16px;
+    line-height: 1.3;
+    color: #1f2428;
+  }
+
+  .hint-pic {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 24px;
+    border-radius: 3px;
+    border: 1px solid rgba(31, 36, 40, 0.18);
+  }
+
+  .hint-text {
+    flex: 1 1 auto;
   }
 
   #start {
+    display: block;
+    width: 100%;
     min-height: 56px;
-    min-width: 180px;
-    padding: 0.9rem 2.4rem;
-    border: 1px solid #1f2428;
+    padding: 0.7rem 1rem;
+    border: 0;
     border-radius: 8px;
-    background: #f4f1e6;
-    color: #1f2428;
+    background: #a63d22;
+    color: #fff8ea;
     font: inherit;
-    font-size: 20px;
+    font-size: 21px;
     font-weight: 700;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .hint {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.35;
-    text-align: center;
-    color: #1f2428;
-    text-shadow: 0 1px 2px rgba(244, 241, 230, 0.8);
+  @media (max-height: 700px) {
+    .card {
+      padding: 0.7rem 0.85rem 0.8rem;
+    }
+
+    .title {
+      font-size: 24px;
+      margin-bottom: 0.15rem;
+    }
+
+    #level {
+      font-size: 16px;
+      margin-bottom: 0.4rem;
+    }
+
+    .hint {
+      gap: 0.3rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .hint-row {
+      font-size: 14px;
+      gap: 0.5rem;
+    }
+
+    #result {
+      font-size: 16px;
+      margin-bottom: 0.45rem;
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 520px) {
+    .card {
+      width: min(44rem, calc(100vw - 2rem));
+      padding: 0.6rem 0.85rem 0.7rem;
+    }
+
+    .title {
+      font-size: 22px;
+    }
+
+    #level {
+      margin-bottom: 0.3rem;
+    }
+
+    .hint {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.25rem 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .hint-row {
+      font-size: 15px;
+    }
+
+    #start {
+      min-height: 48px;
+      font-size: 20px;
+    }
   }
 </style>
