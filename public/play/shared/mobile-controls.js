@@ -29,6 +29,11 @@
   var dragActive = {};
   var dragStarted = false;
 
+  // Track the originating button per pointer so a release, cancel, or
+  // lost-pointercapture can clear the pressed state even when the
+  // pointer ends over a different element.
+  var pressedButton = {};
+
   // Read controls metadata from game-wrap
   var gameWrap = document.getElementById('game-wrap');
   var directionalKeys = {};
@@ -159,6 +164,7 @@
     if (!d) return false;
     e.preventDefault();
     btn.classList.add('pressed');
+    pressedButton[e.pointerId] = btn;
     try { btn.setPointerCapture(e.pointerId); } catch (e) {}
     if (d === 'left' || d === 'right' || d === 'up' || d === 'down') {
       var logical = dirToLogical(d);
@@ -248,14 +254,13 @@
       entry.keys.forEach(release);
       delete held[e.pointerId];
     }
-    var el = document.elementFromPoint(e.clientX, e.clientY);
-    if (!el) return;
-    el = buttonFor(el);
-    if (el) {
-      el.classList.remove('pressed');
+    var origin = pressedButton[e.pointerId];
+    if (origin) {
+      origin.classList.remove('pressed');
       if (debugTouch) {
-        debugOutline(el, '#0f0', 'Button released');
+        debugOutline(origin, '#0f0', 'Button released');
       }
+      delete pressedButton[e.pointerId];
     }
   }
 
@@ -302,6 +307,11 @@
       entry.keys.forEach(release);
       delete held[e.pointerId];
     }
+    var origin = pressedButton[e.pointerId];
+    if (origin) {
+      origin.classList.remove('pressed');
+      delete pressedButton[e.pointerId];
+    }
   }
 
   overlay.addEventListener('pointerdown', safeHandler(handleDown));
@@ -321,6 +331,7 @@
     held = {};
     dragActive = {};
     dragStarted = false;
+    pressedButton = {};
     overlay.classList.remove('drag-active');
     overlay.querySelectorAll('.btn.pressed').forEach(function (el) {
       el.classList.remove('pressed');
