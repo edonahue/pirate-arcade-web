@@ -1,8 +1,10 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { halfWidth, type Sea } from "../core/constants";
 import type { MatchState } from "../core/match";
 import { toWorld } from "./camera";
 import { joined, painted } from "../../treasure-cove/view/paint";
+import { createFoamMaterial } from "./foam";
 import { waveAt } from "./waves";
 
 export interface Flotsam {
@@ -16,7 +18,6 @@ const MAX_TREASURES = 8;
 
 const BARREL_REFERENCE_RADIUS = 80;
 const BARREL_MID_RADIUS = 0.66;
-const FOAM_COLOR = 0xa9bccb;
 const ROCK_COLOR = 0x39424e;
 const TREASURE_LIFE_MAX = 6.0;
 const TREASURE_BLINK_WINDOW = 1.5;
@@ -171,29 +172,33 @@ function buildBarrelGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-function buildFoamRingGeometry(): THREE.BufferGeometry {
-  const segments = 24;
-  const positions: number[] = [];
-  const indices: number[] = [];
-  const inner = 0.55;
-  for (let i = 0; i <= segments; i += 1) {
-    const a = (i / segments) * Math.PI * 2;
-    const wobble = 0.82 + (Math.sin(i * 2.7) * 0.5 + 0.5) * 0.28;
-    positions.push(Math.cos(a) * inner, 0, Math.sin(a) * inner);
-    positions.push(Math.cos(a) * wobble, 0, Math.sin(a) * wobble);
+function buildRingGeometry(
+  inner: number,
+  outer: number,
+  segments: number,
+  outward: number,
+): THREE.BufferGeometry {
+  const geo = new THREE.RingGeometry(inner, outer, segments, outward);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+  const ring = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i += 1) {
+    const r = Math.hypot(pos.getX(i), pos.getZ(i));
+    ring[i] = Math.min(1, Math.max(0, (r - inner) / (outer - inner)));
   }
-  for (let i = 0; i < segments; i += 1) {
-    const a = i * 2;
-    const b = a + 1;
-    const c = a + 2;
-    const d = a + 3;
-    indices.push(a, c, b, b, c, d);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
+  geo.setAttribute("ring", new THREE.Float32BufferAttribute(ring, 1));
   return geo;
+}
+
+function joinFoam(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const merged = mergeGeometries(parts, false);
+  for (const part of parts) {
+    part.dispose();
+  }
+  if (merged === null) {
+    throw new Error("joinFoam: mergeGeometries returned null");
+  }
+  return merged;
 }
 
 function buildChestGeometry(): THREE.BufferGeometry {
@@ -232,8 +237,12 @@ function buildTreasureRingGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-function buildRocks(sea: Sea): THREE.BufferGeometry {
+function buildRocks(sea: Sea): {
+  rocks: THREE.BufferGeometry;
+  foam: THREE.BufferGeometry;
+} {
   const parts: THREE.BufferGeometry[] = [];
+  const foamParts: THREE.BufferGeometry[] = [];
 
   const groups: Array<{
     rulesY: number;
@@ -287,17 +296,15 @@ function buildRocks(sea: Sea): THREE.BufferGeometry {
       geo.translate(wx, 0, wz);
       parts.push(painted(geo, ROCK_COLOR, 0.18, rockIndex * 7 + 3));
 
-      const footR = Math.max(0.45, radius * 1.1);
-      const foam = new THREE.RingGeometry(footR * 0.55, footR, 18);
-      foam.rotateX(-Math.PI / 2);
-      foam.translate(wx, 0.02, wz);
-      parts.push(painted(foam, 0xa9bccb, 0.08, rockIndex * 5 + 100));
+      const foam = buildRingGeometry(radius * 0.5, radius * 1.5, 40, 5);
+      foam.translate(wx, 0, wz);
+      foamParts.push(foam);
 
       rockIndex += 1;
     }
   }
 
-  return joined(parts);
+  return { rocks: joined(parts), foam: joinFoam(foamParts) };
 }
 
 export function createFlotsam(scene: THREE.Scene): Flotsam {
@@ -327,20 +334,14 @@ export function createFlotsam(scene: THREE.Scene): Flotsam {
   barrels.frustumCulled = false;
   scene.add(barrels);
 
-  const barrelFoamGeometry = trackGeometry(buildFoamRingGeometry(), tracked);
-  const barrelFoamMaterial = trackMaterial(
-    new THREE.MeshBasicMaterial({
-      color: FOAM_COLOR,
-      transparent: true,
-      opacity: 0.6,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }),
+  const foamMaterial = trackMaterial(createFoamMaterial(), tracked);
+  const barrelFoamGeometry = trackGeometry(
+    buildRingGeometry(0.45, 1.35, 32, 4),
     tracked,
   );
   const barrelFoam = new THREE.InstancedMesh(
     barrelFoamGeometry,
-    barrelFoamMaterial,
+    foamMaterial,
     MAX_BARRELS,
   );
   barrelFoam.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -396,8 +397,10 @@ export function createFlotsam(scene: THREE.Scene): Flotsam {
   }
 
   let rockMesh: THREE.Mesh | null = null;
+  let rockFoamMesh: THREE.Mesh | null = null;
   let rockMaterial: THREE.MeshStandardMaterial | null = null;
   let rockGeometry: THREE.BufferGeometry | null = null;
+  let rockFoamGeometry: THREE.BufferGeometry | null = null;
   let rockSeaName: string | null = null;
 
   const dummy = new THREE.Object3D();
@@ -431,9 +434,17 @@ export function createFlotsam(scene: THREE.Scene): Flotsam {
       scene.remove(rockMesh);
       rockMesh = null;
     }
+    if (rockFoamMesh) {
+      scene.remove(rockFoamMesh);
+      rockFoamMesh = null;
+    }
     if (rockGeometry) {
       rockGeometry.dispose();
       rockGeometry = null;
+    }
+    if (rockFoamGeometry) {
+      rockFoamGeometry.dispose();
+      rockFoamGeometry = null;
     }
     if (rockMaterial) {
       rockMaterial.dispose();
@@ -446,7 +457,9 @@ export function createFlotsam(scene: THREE.Scene): Flotsam {
       return;
     }
     disposeRocks();
-    rockGeometry = buildRocks(sea);
+    const built = buildRocks(sea);
+    rockGeometry = built.rocks;
+    rockFoamGeometry = built.foam;
     rockMaterial = new THREE.MeshStandardMaterial({
       vertexColors: true,
       roughness: 0.95,
@@ -457,6 +470,10 @@ export function createFlotsam(scene: THREE.Scene): Flotsam {
     rockMesh.castShadow = false;
     rockMesh.receiveShadow = false;
     scene.add(rockMesh);
+    rockFoamMesh = new THREE.Mesh(rockFoamGeometry, foamMaterial);
+    rockFoamMesh.castShadow = false;
+    rockFoamMesh.receiveShadow = false;
+    scene.add(rockFoamMesh);
     rockSeaName = sea.name;
   }
 
@@ -465,6 +482,7 @@ export function createFlotsam(scene: THREE.Scene): Flotsam {
     resize(sea);
 
     const t = motionReduced ? 3 : time;
+    foamMaterial.uniforms.uTime.value = t;
 
     // Barrels
     const barrelCount = Math.min(state.barrels.length, MAX_BARRELS);
