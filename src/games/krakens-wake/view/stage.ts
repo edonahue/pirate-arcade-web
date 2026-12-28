@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { SEAS, type Sea } from "../core/constants";
 import type { MatchEvent, MatchState } from "../core/match";
 import { cameraFor, toWorld } from "./camera";
+import { createEffects } from "./effects";
 import { createFlotsam } from "./flotsam";
 import { createKraken } from "./kraken";
 import { createSky } from "./sky";
@@ -21,9 +22,10 @@ export interface Stage {
   dispose(): void;
 }
 
-type Pool = {
-  mesh: THREE.Mesh;
-  inUse: boolean;
+type BallSlot = {
+  group: THREE.Group;
+  core: THREE.Mesh;
+  rim: THREE.Mesh;
 };
 
 export function createStage(canvas: HTMLCanvasElement): Stage {
@@ -79,9 +81,15 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   const sky = createSky(scene);
   const seaView = createSea(scene);
   const flotsam = createFlotsam(scene);
+  const effects = createEffects(scene);
   let viewWidth = 1;
   let viewHeight = 1;
   let currentSea: Sea | null = null;
+  const baseCameraPos = new THREE.Vector3();
+  const baseCameraTarget = new THREE.Vector3();
+  let shakeTimeLeft = 0;
+  const SHAKE_DURATION = 0.25;
+  const SHAKE_MAX = 0.08;
 
   const motionQuery =
     typeof window !== "undefined" && typeof window.matchMedia === "function"
@@ -120,36 +128,92 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   scene.add(ship.sternLight);
   ship.sternLight.visible = true;
 
-  // Cannonballs: glowing orange spheres radius .13
-  const ballGeo = trackGeometry(new THREE.SphereGeometry(0.13, 12, 10));
+  // Cannonballs: iron core with a glowing amber edge, plus a short amber
+  // trail of three fading spheres. Everything is built before the first frame.
+  const BALL_POOL = 12;
+  const TRAIL_PER_BALL = 3;
+  const ballGeo = trackGeometry(new THREE.SphereGeometry(0.12, 16, 12));
   const ballMat = trackMaterial(
     new THREE.MeshStandardMaterial({
-      color: 0xffa040,
-      emissive: 0xff7a1a,
-      emissiveIntensity: 1.2,
-      roughness: 0.4,
-      metalness: 0.1,
+      color: 0x2a2e36,
+      roughness: 0.38,
+      metalness: 0.72,
+      emissive: 0x1a0e04,
+      emissiveIntensity: 0.6,
     }),
   );
-  const ballPool: Pool[] = [];
+  const rimGeo = trackGeometry(new THREE.SphereGeometry(0.175, 16, 12));
+  const rimMat = trackMaterial(
+    new THREE.MeshBasicMaterial({
+      color: 0xffb040,
+      toneMapped: false,
+      side: THREE.BackSide,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+    }),
+  );
+  const ballSlots: BallSlot[] = [];
+  for (let i = 0; i < BALL_POOL; i += 1) {
+    const group = new THREE.Group();
+    group.visible = false;
+    const core = new THREE.Mesh(ballGeo, ballMat);
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    group.add(core);
+    group.add(rim);
+    scene.add(group);
+    ballSlots.push({ group, core, rim });
+  }
 
-  function getBall(index: number): THREE.Mesh {
-    while (ballPool.length <= index) {
-      const mesh = new THREE.Mesh(ballGeo, ballMat);
-      mesh.visible = false;
-      scene.add(mesh);
-      ballPool.push({ mesh, inUse: false });
-    }
-    return ballPool[index].mesh;
+  const trailGeo = trackGeometry(new THREE.SphereGeometry(1, 8, 6));
+  const trailMat = trackMaterial(
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      toneMapped: false,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      vertexColors: false,
+    }),
+  );
+  const trailMesh = new THREE.InstancedMesh(
+    trailGeo,
+    trailMat,
+    BALL_POOL * TRAIL_PER_BALL,
+  );
+  trailMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  trailMesh.frustumCulled = false;
+  trailMesh.visible = true;
+  trailMesh.count = BALL_POOL * TRAIL_PER_BALL;
+  scene.add(trailMesh);
+  const ballDummy = new THREE.Object3D();
+  const trailTint = new THREE.Color();
+  for (let i = 0; i < BALL_POOL * TRAIL_PER_BALL; i += 1) {
+    ballDummy.position.set(0, -100, 0);
+    ballDummy.rotation.set(0, 0, 0);
+    ballDummy.scale.set(0, 0, 0);
+    ballDummy.updateMatrix();
+    trailMesh.setMatrixAt(i, ballDummy.matrix);
+    trailTint.setHex(0xffb040);
+    trailMesh.setColorAt(i, trailTint);
+  }
+  trailMesh.instanceMatrix.needsUpdate = true;
+  if (trailMesh.instanceColor) {
+    trailMesh.instanceColor.needsUpdate = true;
   }
 
   // Kraken: boss monster.
   const kraken = createKraken(scene);
 
-  function hidePool(pool: Pool[], from: number): void {
-    for (let i = from; i < pool.length; i += 1) {
-      pool[i].mesh.visible = false;
-      pool[i].inUse = false;
+  function hideBall(index: number): void {
+    ballSlots[index].group.visible = false;
+    const base = index * TRAIL_PER_BALL;
+    for (let k = 0; k < TRAIL_PER_BALL; k += 1) {
+      ballDummy.position.set(0, -100, 0);
+      ballDummy.rotation.set(0, 0, 0);
+      ballDummy.scale.set(0, 0, 0);
+      ballDummy.updateMatrix();
+      trailMesh.setMatrixAt(base + k, ballDummy.matrix);
     }
   }
 
@@ -174,8 +238,10 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     camera.near = 0.1;
     camera.far = 1200;
     camera.updateProjectionMatrix();
-    camera.position.set(spec.position[0], spec.position[1], spec.position[2]);
-    camera.lookAt(spec.target[0], spec.target[1], spec.target[2]);
+    baseCameraPos.set(spec.position[0], spec.position[1], spec.position[2]);
+    baseCameraTarget.set(spec.target[0], spec.target[1], spec.target[2]);
+    camera.position.copy(baseCameraPos);
+    camera.lookAt(baseCameraTarget);
     camera.updateMatrixWorld();
 
     sky.resize(camera, sea);
@@ -193,6 +259,17 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     if (currentSea !== sea) {
       // Keep camera/plane in sync if sea changed (e.g. before game).
       resize(viewWidth, viewHeight, renderer.getPixelRatio(), sea);
+    }
+
+    effects.show(events, sea, time);
+    for (const event of events) {
+      if (event.type === "ship-hit" && !reducedMotion) {
+        shakeTimeLeft = SHAKE_DURATION;
+      }
+    }
+    if (shakeTimeLeft > 0) {
+      const safeDt = Number.isFinite(dt) ? Math.max(0, Math.min(0.1, dt)) : 0;
+      shakeTimeLeft = Math.max(0, shakeTimeLeft - safeDt);
     }
 
     sky.update(time);
@@ -247,14 +324,48 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     flotsam.update(state, time);
 
     // Cannonballs
-    for (let i = 0; i < state.cannonballs.length; i += 1) {
+    for (let i = 0; i < BALL_POOL; i += 1) {
+      if (i >= state.cannonballs.length) {
+        if (ballSlots[i].group.visible) {
+          hideBall(i);
+        }
+        continue;
+      }
       const c = state.cannonballs[i];
-      const mesh = getBall(i);
-      mesh.visible = true;
+      const slot = ballSlots[i];
+      slot.group.visible = true;
       const [cx, cz] = toWorld(sea, c.x, c.y);
-      mesh.position.set(cx, waveAt(cx, cz, waveTime) + 0.18, cz);
+      const cy = waveAt(cx, cz, waveTime) + 0.18;
+      slot.group.position.set(cx, cy, cz);
+
+      const speed = Math.hypot(c.vx, c.vy);
+      const ux = speed > 0.0001 ? c.vx / speed : 0;
+      const uz = speed > 0.0001 ? c.vy / speed : 0;
+      const base = i * TRAIL_PER_BALL;
+      for (let k = 0; k < TRAIL_PER_BALL; k += 1) {
+        const behind = 0.15 + k * 0.18;
+        const tx = cx - ux * behind;
+        const tz = cz - uz * behind;
+        const ty = waveAt(tx, tz, waveTime) + 0.18;
+        const fade = k / (TRAIL_PER_BALL - 1);
+        const size = 0.075 * (1 - fade * 0.55);
+        ballDummy.position.set(tx, ty, tz);
+        ballDummy.rotation.set(0, 0, 0);
+        ballDummy.scale.setScalar(size);
+        ballDummy.updateMatrix();
+        trailMesh.setMatrixAt(base + k, ballDummy.matrix);
+        trailTint.setRGB(
+          1 - fade * 0.35,
+          0.69 - fade * 0.25,
+          0.25 - fade * 0.12,
+        );
+        trailMesh.setColorAt(base + k, trailTint);
+      }
     }
-    hidePool(ballPool, state.cannonballs.length);
+    trailMesh.instanceMatrix.needsUpdate = true;
+    if (trailMesh.instanceColor) {
+      trailMesh.instanceColor.needsUpdate = true;
+    }
 
     // Kraken
     for (const event of events) {
@@ -263,6 +374,20 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       }
     }
     kraken.update(state.boss, state.sea, waveTime, dt);
+
+    effects.update(time, dt);
+
+    camera.position.copy(baseCameraPos);
+    if (shakeTimeLeft > 0 && !reducedMotion) {
+      const frac = shakeTimeLeft / SHAKE_DURATION;
+      const amp = SHAKE_MAX * frac * frac * 0.55;
+      const phase = time * 120;
+      camera.position.x += Math.sin(phase * 1.7) * amp;
+      camera.position.y += Math.sin(phase * 2.3 + 1.1) * amp;
+      camera.position.z += Math.sin(phase * 1.9 + 2.2) * amp;
+    }
+    camera.lookAt(baseCameraTarget);
+    camera.updateMatrixWorld();
 
     renderer.render(scene, camera);
   }
@@ -278,9 +403,14 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     seaView.dispose();
     sky.dispose();
     flotsam.dispose();
+    effects.dispose();
     kraken.dispose();
     ship.dispose();
     scene.remove(ship.group);
+    for (const slot of ballSlots) {
+      scene.remove(slot.group);
+    }
+    scene.remove(trailMesh);
     for (const geometry of geometries) {
       geometry.dispose();
     }
@@ -298,14 +428,31 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     }
   }
 
-  // Initial size; sea will be set on first resize/render.
+  // Initial size matches the screen's sea so the flotsam rocks are built once,
+  // before play begins.
+  const initialWidth = canvas.clientWidth || canvas.width || 900;
+  const initialHeight = canvas.clientHeight || canvas.height || 600;
   resize(
-    canvas.clientWidth || canvas.width || 900,
-    canvas.clientHeight || canvas.height || 600,
+    initialWidth,
+    initialHeight,
     typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
-    SEAS.wide,
+    initialHeight > initialWidth ? SEAS.tall : SEAS.wide,
   );
+
+  // Make every object visible once, compile all materials, and draw one frame
+  // so no material or shader is built later during a game.
+  const hiddenAtStart: THREE.Object3D[] = [];
+  scene.traverse((object) => {
+    if (!object.visible) {
+      hiddenAtStart.push(object);
+      object.visible = true;
+    }
+  });
   renderer.compile(scene, camera);
+  renderer.render(scene, camera);
+  for (const object of hiddenAtStart) {
+    object.visible = false;
+  }
 
   return { works: true, resize, render, dispose };
 }
