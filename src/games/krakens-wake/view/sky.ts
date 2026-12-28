@@ -124,8 +124,8 @@ void main() {
   density *= smoothstep(0.05, 0.3, h);
 
   // Thin rags pass over the moon, but at least two thirds stays free.
-  float moonClear = smoothstep(0.0, 0.05, d);
-  density *= mix(0.18, 1.0, moonClear);
+  float moonClear = smoothstep(uMoonR * 0.9, uMoonR * 1.6, d);
+  density *= mix(0.12, 1.0, moonClear);
 
   if (density > 0.001) {
     vec3 cloudDark = vec3(0.05, 0.07, 0.11);
