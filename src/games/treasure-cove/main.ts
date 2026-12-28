@@ -660,7 +660,8 @@ export function setupTreasureCove(): void {
   };
 
   const syncForShape = (): void => {
-    if (running) {
+    // A finished game keeps its shape until a new one starts.
+    if (running || match.state.over !== "") {
       return;
     }
     const next = screenShape();

@@ -435,9 +435,9 @@ export function setupKrakensWake(): void {
   };
 
   const syncSeaForScreen = (): void => {
-    // A game keeps its sea when the phone is turned; before and after a game
-    // the sea follows the screen.
-    if (running && match.state.ship.alive) {
+    // A game, also a lost one, keeps its sea until a new one starts; only the
+    // title screen follows the screen.
+    if (running) {
       return;
     }
     const next = currentSeaName();
