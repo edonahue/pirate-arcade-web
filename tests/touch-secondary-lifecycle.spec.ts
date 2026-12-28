@@ -24,6 +24,8 @@ import {
   expectNoRuntimeErrors,
 } from "./helpers/browserGame";
 
+const hasPythonGame = pygbagGameIds().length > 0;
+
 const TOUCH_PROJECTS = ["mobile-chrome", "mobile-safari"];
 
 function skipUnlessTouch(testInfo: any) {
@@ -209,23 +211,25 @@ test.describe("Pygbag touch secondary control", () => {
     });
   }
 
-  test("touch secondary never strands the runtime (krakens-wake)", async ({
-    page,
-  }, testInfo) => {
-    skipUnlessTouch(testInfo);
-    test.setTimeout(180000);
-    await landscape(page);
-    await page.goto("/play/krakens-wake/", { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startViaTouch(page, "krakens-wake");
-    await tapSecondary(page);
-    await waitForGamePhase(page, "paused");
-    await expectNoStrandedGameRuntime(page, "krakens-wake");
-    await tapSecondary(page);
-    await waitForGamePhase(page, "playing");
-    await expectNoStrandedGameRuntime(page, "krakens-wake");
-    await expectNoRuntimeErrors(page);
-  });
+  if (hasPythonGame) {
+    test("touch secondary never strands the runtime (krakens-wake)", async ({
+      page,
+    }, testInfo) => {
+      skipUnlessTouch(testInfo);
+      test.setTimeout(180000);
+      await landscape(page);
+      await page.goto("/play/krakens-wake/", { waitUntil: "domcontentloaded" });
+      await waitForPygbagRuntime(page);
+      await startViaTouch(page, "krakens-wake");
+      await tapSecondary(page);
+      await waitForGamePhase(page, "paused");
+      await expectNoStrandedGameRuntime(page, "krakens-wake");
+      await tapSecondary(page);
+      await waitForGamePhase(page, "playing");
+      await expectNoStrandedGameRuntime(page, "krakens-wake");
+      await expectNoRuntimeErrors(page);
+    });
+  }
 });
 
 // ── Race keyboard ESC/P split (desktop-safe) ─────────────────
