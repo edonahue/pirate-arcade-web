@@ -243,7 +243,7 @@ function buildSailGeometry(
       const b = a + 1;
       const c = a + cols + 1;
       const d = c + 1;
-      indices.push(a, b, c, a, c, d);
+      indices.push(a, b, c, b, d, c);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -286,9 +286,9 @@ function buildSkullPatchGeometry(front: boolean): THREE.BufferGeometry {
       const c = a + cols + 1;
       const d = c + 1;
       if (front) {
-        indices.push(a, c, b, a, d, c);
+        indices.push(a, c, b, b, c, d);
       } else {
-        indices.push(a, b, c, a, c, d);
+        indices.push(a, b, c, b, d, c);
       }
     }
   }
@@ -338,7 +338,7 @@ function buildJibGeometry(): THREE.BufferGeometry {
       const b = a + 1;
       const c = a + cols + 1;
       const d = c + 1;
-      indices.push(a, b, c, a, c, d);
+      indices.push(a, b, c, b, d, c);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -397,12 +397,69 @@ export function createShip(): Ship {
   const turnGroup = new THREE.Group();
   group.add(turnGroup);
   const heelGroup = new THREE.Group();
+  heelGroup.position.y = -0.2;
   turnGroup.add(heelGroup);
 
   const hull = createHull();
   hull.group.scale.set(HULL_SCALE, HULL_SCALE, HULL_Z_SCALE);
   hull.group.position.y = -0.05;
   heelGroup.add(hull.group);
+
+  // Close the stern: a dark-wood board across the full hull width at the
+  // back end, from the stern castle down to below the waterline, following
+  // the hull's cross-section.
+  {
+    const sternX = -0.542;
+    const sw = 0.15;
+    const sternProfile: ReadonlyArray<readonly [number, number]> = [
+      [-0.15, sw * 0.4],
+      [0, sw * 0.88],
+      [0.245, sw * 0.99],
+      [0.27, 0.155],
+    ];
+    const sternPositions: number[] = [];
+    for (let i = 0; i < sternProfile.length - 1; i += 1) {
+      const [y0, z0] = sternProfile[i];
+      const [y1, z1] = sternProfile[i + 1];
+      sternPositions.push(
+        sternX,
+        y0,
+        -z0,
+        sternX,
+        y1,
+        -z1,
+        sternX,
+        y1,
+        z1,
+        sternX,
+        y0,
+        -z0,
+        sternX,
+        y1,
+        z1,
+        sternX,
+        y0,
+        z0,
+      );
+    }
+    const sternGeo = trackGeo(new THREE.BufferGeometry());
+    sternGeo.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(sternPositions, 3),
+    );
+    sternGeo.computeVertexNormals();
+    const sternMat = trackMat(
+      new THREE.MeshStandardMaterial({
+        color: WOOD,
+        roughness: 0.85,
+        metalness: 0.02,
+        side: THREE.DoubleSide,
+      }),
+    );
+    const sternMesh = new THREE.Mesh(sternGeo, sternMat);
+    sternMesh.castShadow = true;
+    hull.group.add(sternMesh);
+  }
 
   // Wood: masts, yards, bowsprit and lantern stems joined into one mesh.
   const woodParts: THREE.BufferGeometry[] = [];
