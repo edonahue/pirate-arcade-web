@@ -52,6 +52,7 @@ uniform float uAspect;
 uniform float uTime;
 uniform vec2 uMoon;
 uniform float uMoonR;
+uniform float uHorizon;
 
 varying vec2 vScreen;
 
@@ -84,14 +85,18 @@ float fbm(vec2 p) {
 
 void main() {
   vec2 uv = vScreen;
+  float h = clamp((vScreen.y - uHorizon) / (1.0 - uHorizon), 0.0, 1.0);
 
-  // Night gradient: top to horizon (bottom).
-  vec3 col = mix(vec3(0.15, 0.21, 0.30), vec3(0.05, 0.08, 0.14), uv.y);
+  // Night gradient by visible band: haze at horizon, night above.
+  vec3 hazeColor = vec3(0.15, 0.21, 0.30);
+  vec3 nightColor = vec3(0.05, 0.08, 0.14);
+  float t = smoothstep(0.12, 0.6, h);
+  vec3 col = mix(hazeColor, nightColor, t);
 
   float d = distance(uv, uMoon);
 
-  // Halo round the moon.
-  col += vec3(0.45, 0.36, 0.22) * exp(-d / 0.09);
+  // Halo round the moon (kept clear of the horizon line).
+  col += vec3(0.45, 0.36, 0.22) * exp(-d / 0.09) * smoothstep(0.0, 0.1, h);
 
   // Moon: soft grey seas and edge.
   if (d < uMoonR + 0.01) {
@@ -104,45 +109,31 @@ void main() {
     col = mix(col, moonCol, edge);
   }
 
-  // Clouds: layered noise, 3x as wide as high, torn, drifting left.
-  vec2 cp = uv;
-  cp.x += uTime * 0.006;
-  vec2 cloudUv = vec2(cp.x / 3.0, cp.y);
+  // Clouds in the visible band's own measure, drifting slowly left.
+  float drift = uTime * 0.006;
+  vec2 p = vec2((vScreen.x + drift) / ((1.0 - uHorizon) * 2.0), h);
+  float n =
+    0.6 * fbm(p * 2.4) +
+    0.28 * fbm(p * 5.3 + 3.0) +
+    0.12 * fbm(p * 12.0 + 5.0);
 
-  // Bend by a second noise.
-  float warp = noise(cloudUv * 1.8 + vec2(0.0, uTime * 0.003));
-  float warp2 = noise(cloudUv * 2.6 - vec2(uTime * 0.002, 1.3));
-  vec2 bent = cloudUv + (vec2(warp, warp2) - 0.5) * 0.55;
-
-  float n = fbm(bent * 2.4);
-  float detail = fbm(bent * 5.2 + vec2(3.1, 0.7));
-  float cloudShape = n * 0.72 + detail * 0.28;
-
-  // Cover a bit more than half of the sky.
-  float density = smoothstep(0.38, 0.62, cloudShape);
-  // Make them torn / patchy.
-  float tear = smoothstep(0.30, 0.55, noise(bent * 4.0 + 5.0));
-  density *= mix(0.55, 1.0, tear);
+  // Cover a bit more than half of the band; thin out only toward the horizon.
+  float density = smoothstep(0.38, 0.46, n);
+  density *= smoothstep(0.05, 0.3, h);
 
   // Thin rags pass over the moon, but at least two thirds stays free.
   float moonClear = smoothstep(0.0, 0.05, d);
   density *= mix(0.18, 1.0, moonClear);
 
-  // Fade clouds a bit near horizon and top edges for a natural look.
-  density *= smoothstep(0.0, 0.08, uv.y);
-  density *= 1.0 - smoothstep(0.88, 1.0, uv.y);
-
   if (density > 0.001) {
     vec3 cloudDark = vec3(0.05, 0.07, 0.11);
-    vec3 cloudThin = vec3(0.19, 0.24, 0.32);
-    // Thin parts where noise is lower within the cloud.
-    float thin = 1.0 - smoothstep(0.45, 0.72, cloudShape);
-    vec3 cloudCol = mix(cloudDark, cloudThin, thin * 0.85);
+    vec3 cloudLight = vec3(0.30, 0.36, 0.46);
+    float thin = 1.0 - smoothstep(0.47, 0.56, n);
+    vec3 cloudCol = mix(cloudDark, cloudLight, thin);
 
     // Edges near the moon catch its light.
     float moonLight = exp(-d / 0.12);
     vec3 lit = vec3(0.75, 0.62, 0.42);
-    // Stronger on thinner / edge bits.
     float edgeGlow = thin * 0.7 + (1.0 - abs(density - 0.5) * 2.0) * 0.3;
     cloudCol = mix(cloudCol, lit, clamp(moonLight * edgeGlow, 0.0, 1.0));
 
@@ -162,6 +153,7 @@ export function createSky(scene: THREE.Scene): Sky {
       uTime: { value: 0 },
       uMoon: { value: new THREE.Vector2(0.68, 0.9) },
       uMoonR: { value: 0.05 },
+      uHorizon: { value: 0.81 },
     },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
@@ -194,6 +186,7 @@ export function createSky(scene: THREE.Scene): Sky {
     material.uniforms.uAspect.value = aspect;
 
     const tall = seaFor(sea.width, sea.height) === "tall";
+    material.uniforms.uHorizon.value = tall ? 0.84 : 0.81;
     const down = tall ? 0.105 : 0.12;
     const radius = tall ? 0.045 : 0.06;
 
