@@ -105,15 +105,14 @@ function buildBarrelGeometry(): THREE.BufferGeometry {
   const color = new THREE.Color();
 
   const profileCount = points.length;
-  const quadsPerRow = segments;
   const totalQuads = Math.min(
-    (profileCount - 1) * quadsPerRow,
+    (profileCount - 1) * segments,
     Math.floor(pos.count / 6),
   );
 
   for (let quad = 0; quad < totalQuads; quad += 1) {
-    const row = Math.floor(quad / quadsPerRow);
-    const seg = quad % quadsPerRow;
+    const row = quad % (profileCount - 1);
+    const seg = Math.floor(quad / (profileCount - 1));
     const stave = Math.floor(seg / 2) % 14;
     const pair = seg % 2;
 
