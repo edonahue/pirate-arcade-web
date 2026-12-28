@@ -6,6 +6,8 @@ import {
   expectGamePhase,
 } from "./helpers/browserGame";
 
+const hasPythonGame = pygbagGameIds().length > 0;
+
 const DESKTOP_PROJECTS = ["chromium-desktop"];
 
 type LooseState = Record<string, unknown> | null;
@@ -99,25 +101,27 @@ test.describe("personal-best persistence", () => {
     });
   }
 
-  test("Kraken's Wake: seeded best restores into menu state", async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      !DESKTOP_PROJECTS.includes(testInfo.project.name),
-      `skipped on ${testInfo.project.name}`,
-    );
-
-    await page.addInitScript(() => {
-      localStorage.setItem(
-        "pa-kraken-scores",
-        JSON.stringify({ asteroids: { score: 1500 } }),
+  if (hasPythonGame) {
+    test("Kraken's Wake: seeded best restores into menu state", async ({
+      page,
+    }, testInfo) => {
+      test.skip(
+        !DESKTOP_PROJECTS.includes(testInfo.project.name),
+        `skipped on ${testInfo.project.name}`,
       );
+
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          "pa-kraken-scores",
+          JSON.stringify({ asteroids: { score: 1500 } }),
+        );
+      });
+      await page.goto("/play/krakens-wake/");
+      await waitForPygbagRuntime(page);
+      await expectGamePhase(page, "menu");
+      expect(await readBest(page, "bestScore")).toBe(1500);
     });
-    await page.goto("/play/krakens-wake/");
-    await waitForPygbagRuntime(page);
-    await expectGamePhase(page, "menu");
-    expect(await readBest(page, "bestScore")).toBe(1500);
-  });
+  }
 
   if (pygbagGameIds().includes("cannonball-clash")) {
     test("Cannonball Clash: seeded rally restores into menu state", async ({

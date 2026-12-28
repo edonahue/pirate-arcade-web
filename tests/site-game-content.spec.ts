@@ -2,6 +2,9 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pygbagGameIds } from "./helpers/gameRegistry";
+
+const hasPythonGame = pygbagGameIds().length > 0;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const games: any[] = JSON.parse(
@@ -908,9 +911,11 @@ test.describe("Site Game Content", () => {
     await expect(
       page.locator(".game-card__load-badge--instant").first(),
     ).toBeVisible();
-    await expect(
-      page.locator(".game-card__load-badge--runtime").first(),
-    ).toBeVisible();
+    if (hasPythonGame) {
+      await expect(
+        page.locator(".game-card__load-badge--runtime").first(),
+      ).toBeVisible();
+    }
 
     // Game-selection inner padding does not force overflow
     const inner = page.locator(".game-selection__inner");

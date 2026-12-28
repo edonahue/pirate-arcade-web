@@ -2,6 +2,9 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pygbagGameIds } from "./helpers/gameRegistry";
+
+const hasPythonGame = pygbagGameIds().length > 0;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -33,58 +36,60 @@ test.describe("Game catalog", () => {
 test.describe("Game Prewarm", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("prewarm installer is active and repeated hover does not duplicate URLs", async ({
-    page,
-  }) => {
-    await page.goto("/play/");
+  if (hasPythonGame) {
+    test("prewarm installer is active and repeated hover does not duplicate URLs", async ({
+      page,
+    }) => {
+      await page.goto("/play/");
 
-    // Verify the prewarm installer flag is set
-    const installed = await page.evaluate(
-      () => !!(window as any).__paGamePrewarmInstalled,
-    );
-    expect(installed).toBe(true);
+      // Verify the prewarm installer flag is set
+      const installed = await page.evaluate(
+        () => !!(window as any).__paGamePrewarmInstalled,
+      );
+      expect(installed).toBe(true);
 
-    // Verify Kraken's Wake is a Pygbag game
-    const krakensWakeGame = BROWSER_PLAYABLE.find(
-      (g) => g.id === "krakens-wake",
-    );
-    expect(krakensWakeGame).toBeDefined();
-    expect(krakensWakeGame!.engine).toBe("pygbag");
+      // Verify Kraken's Wake is a Pygbag game
+      const krakensWakeGame = BROWSER_PLAYABLE.find(
+        (g) => g.id === "krakens-wake",
+      );
+      expect(krakensWakeGame).toBeDefined();
+      expect(krakensWakeGame!.engine).toBe("pygbag");
 
-    // Trigger pointerenter
-    const krakenCta = page
-      .locator('a[data-game-id="krakens-wake"][data-browser-playable="true"]')
-      .last();
+      // Trigger pointerenter
+      const krakenCta = page
+        .locator('a[data-game-id="krakens-wake"][data-browser-playable="true"]')
+        .last();
 
-    await krakenCta.dispatchEvent("pointerenter");
-    await page.waitForTimeout(300);
+      await krakenCta.dispatchEvent("pointerenter");
+      await page.waitForTimeout(300);
 
-    // First intent creates exactly one prefetch for page and one for archive
-    const prefetchUrls = await page.evaluate(() => {
-      return Array.from(document.querySelectorAll('link[rel="prefetch"]'))
-        .filter((l) => (l as HTMLLinkElement).href?.includes("krakens-wake"))
-        .map((l) => (l as HTMLLinkElement).href);
+      // First intent creates exactly one prefetch for page and one for archive
+      const prefetchUrls = await page.evaluate(() => {
+        return Array.from(document.querySelectorAll('link[rel="prefetch"]'))
+          .filter((l) => (l as HTMLLinkElement).href?.includes("krakens-wake"))
+          .map((l) => (l as HTMLLinkElement).href);
+      });
+      expect(prefetchUrls).toHaveLength(2);
+      const pageUrl = prefetchUrls.find(
+        (u) => u.includes("/play/krakens-wake/") && !u.includes(".tar.gz"),
+      );
+      const archiveUrl = prefetchUrls.find((u) => u.includes(".tar.gz"));
+      expect(pageUrl).toBeDefined();
+      expect(archiveUrl).toBeDefined();
+      expect(archiveUrl).toMatch(/krakens-wake\.tar\.gz\?h=[a-f0-9]{64}$/);
+
+      // Repeated pointerenter creates no additional copies
+      await krakenCta.dispatchEvent("pointerenter");
+      await page.waitForTimeout(300);
+
+      const prefetchUrlsAfterRepeat = await page.evaluate(() => {
+        return Array.from(document.querySelectorAll('link[rel="prefetch"]'))
+          .filter((l) => (l as HTMLLinkElement).href?.includes("krakens-wake"))
+          .map((l) => (l as HTMLLinkElement).href);
+      });
+      expect(prefetchUrlsAfterRepeat).toEqual(prefetchUrls);
     });
-    expect(prefetchUrls).toHaveLength(2);
-    const pageUrl = prefetchUrls.find(
-      (u) => u.includes("/play/krakens-wake/") && !u.includes(".tar.gz"),
-    );
-    const archiveUrl = prefetchUrls.find((u) => u.includes(".tar.gz"));
-    expect(pageUrl).toBeDefined();
-    expect(archiveUrl).toBeDefined();
-    expect(archiveUrl).toMatch(/krakens-wake\.tar\.gz\?h=[a-f0-9]{64}$/);
-
-    // Repeated pointerenter creates no additional copies
-    await krakenCta.dispatchEvent("pointerenter");
-    await page.waitForTimeout(300);
-
-    const prefetchUrlsAfterRepeat = await page.evaluate(() => {
-      return Array.from(document.querySelectorAll('link[rel="prefetch"]'))
-        .filter((l) => (l as HTMLLinkElement).href?.includes("krakens-wake"))
-        .map((l) => (l as HTMLLinkElement).href);
-    });
-    expect(prefetchUrlsAfterRepeat).toEqual(prefetchUrls);
-  });
+  }
 
   test("browser-playable CTAs have versioned data attributes", async ({
     page,
@@ -198,59 +203,61 @@ test.describe("Game Prewarm", () => {
     });
   }
 
-  test("WARM_CACHE payload includes page and versioned archive URLs (Pygbag)", async ({
-    page,
-  }) => {
-    await mockServiceWorkerController(page);
-    await page.goto("/play/");
+  if (hasPythonGame) {
+    test("WARM_CACHE payload includes page and versioned archive URLs (Pygbag)", async ({
+      page,
+    }) => {
+      await mockServiceWorkerController(page);
+      await page.goto("/play/");
 
-    // Trigger prewarm on a browser-playable CTA (Kraken's Wake - Pygbag)
-    const krakenCta = page
-      .locator('a[data-game-id="krakens-wake"][data-browser-playable="true"]')
-      .last();
-    await krakenCta.dispatchEvent("pointerenter");
-    await page.waitForTimeout(300);
+      // Trigger prewarm on a browser-playable CTA (Kraken's Wake - Pygbag)
+      const krakenCta = page
+        .locator('a[data-game-id="krakens-wake"][data-browser-playable="true"]')
+        .last();
+      await krakenCta.dispatchEvent("pointerenter");
+      await page.waitForTimeout(300);
 
-    // Verify the WARM_CACHE message was captured
-    const messages = await page.evaluate(
-      () => (window as any).__paWarmCacheMessages || [],
-    );
-    expect(messages).not.toBeNull();
-    expect(messages).toHaveLength(1);
+      // Verify the WARM_CACHE message was captured
+      const messages = await page.evaluate(
+        () => (window as any).__paWarmCacheMessages || [],
+      );
+      expect(messages).not.toBeNull();
+      expect(messages).toHaveLength(1);
 
-    const msg = messages[0];
-    expect(msg.type).toBe("WARM_CACHE");
-    expect(msg.urls).toHaveLength(2);
+      const msg = messages[0];
+      expect(msg.type).toBe("WARM_CACHE");
+      expect(msg.urls).toHaveLength(2);
 
-    // Extract page URL and archive URL. The archive hash changes on every
-    // repack, so derive the expected versioned URL from the served shell
-    // instead of pinning bytes here.
-    const urls = new Set(msg.urls);
-    const gamePageUrl = `/play/krakens-wake/`;
-    const shellHtml = await page.evaluate(() =>
-      fetch("/play/krakens-wake/").then((r) => r.text()),
-    );
-    const archiveMatch = shellHtml.match(
-      /\/play\/krakens-wake\/krakens-wake\.tar\.gz\?[hv]=[0-9a-f]+/,
-    );
-    expect(archiveMatch).not.toBeNull();
-    const archiveUrl = archiveMatch![0];
+      // Extract page URL and archive URL. The archive hash changes on every
+      // repack, so derive the expected versioned URL from the served shell
+      // instead of pinning bytes here.
+      const urls = new Set(msg.urls);
+      const gamePageUrl = `/play/krakens-wake/`;
+      const shellHtml = await page.evaluate(() =>
+        fetch("/play/krakens-wake/").then((r) => r.text()),
+      );
+      const archiveMatch = shellHtml.match(
+        /\/play\/krakens-wake\/krakens-wake\.tar\.gz\?[hv]=[0-9a-f]+/,
+      );
+      expect(archiveMatch).not.toBeNull();
+      const archiveUrl = archiveMatch![0];
 
-    expect(urls.has(gamePageUrl)).toBe(true);
-    expect(urls.has(archiveUrl)).toBe(true);
+      expect(urls.has(gamePageUrl)).toBe(true);
+      expect(urls.has(archiveUrl)).toBe(true);
 
-    // No empty URL, no unrelated game URLs
-    expect(msg.urls.some((u: string) => u === "")).toBe(false);
-    expect(
-      msg.urls.some((u: string) => u.includes("race-to-treasure-island")),
-    ).toBe(false);
-    expect(msg.urls.some((u: string) => u.includes("cannonball-clash"))).toBe(
-      false,
-    );
-    expect(msg.urls.some((u: string) => u.includes("treasure-cove"))).toBe(
-      false,
-    );
-  });
+      // No empty URL, no unrelated game URLs
+      expect(msg.urls.some((u: string) => u === "")).toBe(false);
+      expect(
+        msg.urls.some((u: string) => u.includes("race-to-treasure-island")),
+      ).toBe(false);
+      expect(msg.urls.some((u: string) => u.includes("cannonball-clash"))).toBe(
+        false,
+      );
+      expect(msg.urls.some((u: string) => u.includes("treasure-cove"))).toBe(
+        false,
+      );
+    });
+  }
 
   test("WARM_CACHE payload includes page only (Phaser)", async ({ page }) => {
     await mockServiceWorkerController(page);
