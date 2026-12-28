@@ -1,0 +1,371 @@
+import * as THREE from "three";
+import type { Course, Gate } from "../core/course";
+import type { RaceState } from "../core/race";
+import { TUNING } from "../core/tuning";
+import { chaseCamera } from "./camera";
+
+export interface Stage {
+  readonly works: boolean;
+  render(state: RaceState): void;
+  resize(width: number, height: number, pixelRatio: number): void;
+  // Draw a new course (for example when a new race begins). Everything drawn
+  // for the previous course is removed and disposed; the renderer itself is
+  // kept alive so the canvas keeps rendering across races.
+  setCourse(course: Course): void;
+  dispose(): void;
+}
+
+const SKY = 0xc9cdd0;
+const WATER = 0x6d7880;
+const MARK = 0xffffff;
+const ROCK = 0x3c4246;
+const FAST_POST = 0xd9a23a;
+const CLEAN_POST = 0xf4f1e6;
+const GUST = 0xe8eef0;
+const PLAYER = 0xf2efe6;
+const RIVAL = 0xa8432a;
+
+const DEG = Math.PI / 180;
+
+function disposeMaterial(material: THREE.Material | THREE.Material[]): void {
+  if (Array.isArray(material)) {
+    for (const m of material) {
+      m.dispose();
+    }
+  } else {
+    material.dispose();
+  }
+}
+
+type Tracked = {
+  geometries: THREE.BufferGeometry[];
+  materials: THREE.Material[];
+};
+
+function trackBox(
+  tracked: Tracked,
+  w: number,
+  h: number,
+  d: number,
+  color: number,
+): THREE.Mesh {
+  const geometry = new THREE.BoxGeometry(w, h, d);
+  const material = new THREE.MeshBasicMaterial({ color });
+  tracked.geometries.push(geometry);
+  tracked.materials.push(material);
+  return new THREE.Mesh(geometry, material);
+}
+
+function trackPlane(
+  tracked: Tracked,
+  w: number,
+  d: number,
+  color: number,
+): THREE.Mesh {
+  const geometry = new THREE.PlaneGeometry(w, d);
+  const material = new THREE.MeshBasicMaterial({ color });
+  tracked.geometries.push(geometry);
+  tracked.materials.push(material);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.rotation.x = -Math.PI / 2;
+  return mesh;
+}
+
+function makeBox(
+  tracked: Tracked,
+  w: number,
+  h: number,
+  d: number,
+  color: number,
+  x: number,
+  y: number,
+  z: number,
+): THREE.Mesh {
+  const mesh = trackBox(tracked, w, h, d, color);
+  mesh.position.set(x, y, z);
+  return mesh;
+}
+
+type BoatRig = {
+  group: THREE.Group;
+  sail: THREE.Mesh;
+};
+
+function createBoatRig(
+  scene: THREE.Scene,
+  tracked: Tracked,
+  color: number,
+): BoatRig {
+  const group = new THREE.Group();
+
+  const hull = trackBox(tracked, 2.4, 1.6, 5.5, color);
+  hull.position.set(0, 0.8, 0);
+  group.add(hull);
+
+  // Mast: thin box standing on the hull.
+  const mast = trackBox(tracked, 0.18, 3.2, 0.18, color);
+  mast.position.set(0, 1.6 + 1.6, -0.2);
+  group.add(mast);
+
+  // Sail: small flat panel, pivoted near the mast top.
+  const sail = trackBox(tracked, 1.8, 1.4, 0.08, color);
+  // Position sail so its top edge is near mast top; pivot via group-like offset.
+  // We'll position by center and rotate around z at its base.
+  sail.position.set(0, 1.6 + 2.6, -0.2);
+  group.add(sail);
+
+  scene.add(group);
+  return { group, sail };
+}
+
+function placeBoat(
+  rig: BoatRig,
+  x: number,
+  s: number,
+  meS: number,
+  vx: number,
+): void {
+  rig.group.position.set(x, 0, -(s - meS));
+  // Lean sail to the side the boat steers to (vx), at most 20 degrees.
+  const lean = Math.max(-20, Math.min(20, (vx / TUNING.side) * 20));
+  // Rotate around Z so the sail tilts sideways; also a slight yaw keeps it readable.
+  rig.sail.rotation.z = -lean * DEG;
+  rig.sail.rotation.x = 0;
+}
+
+function gateSegments(gate: Gate): Array<{ x: number; width: number }> {
+  const halfFast = TUNING.gapFast / 2;
+  const halfClean = TUNING.gapClean / 2;
+  const gaps = [
+    { left: gate.fast - halfFast, right: gate.fast + halfFast },
+    { left: gate.clean - halfClean, right: gate.clean + halfClean },
+  ].sort((a, b) => a.left - b.left);
+
+  const segments: Array<{ x: number; width: number }> = [];
+  let cursor = -TUNING.half;
+  for (const gap of gaps) {
+    const left = Math.max(-TUNING.half, gap.left);
+    const right = Math.min(TUNING.half, gap.right);
+    if (left > cursor) {
+      const width = left - cursor;
+      segments.push({ x: cursor + width / 2, width });
+    }
+    if (right > cursor) {
+      cursor = right;
+    }
+  }
+  if (cursor < TUNING.half) {
+    const width = TUNING.half - cursor;
+    segments.push({ x: cursor + width / 2, width });
+  }
+  return segments;
+}
+
+export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+    });
+  } catch {
+    // No WebGL available (for example, a headless test environment).
+    return {
+      works: false,
+      render(): void {},
+      resize(): void {},
+      setCourse(): void {},
+      dispose(): void {},
+    };
+  }
+
+  // Render colours as written (sRGB output).
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+
+  const tracked: Tracked = { geometries: [], materials: [] };
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(SKY);
+  scene.fog = new THREE.Fog(SKY, 200, 700);
+
+  const courseGroup = new THREE.Group();
+  scene.add(courseGroup);
+
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1200);
+  let width = 1;
+  let height = 1;
+
+  // Course content (water, marks, gates, gusts, finish): rebuilt and disposed
+  // for every new race. Boat rigs live below and are only repositioned.
+  const courseMeshes: THREE.Mesh[] = [];
+
+  const playerRig = createBoatRig(scene, tracked, PLAYER);
+  const rivalRig = createBoatRig(scene, tracked, RIVAL);
+
+  let disposed = false;
+
+  function removeCourseMesh(mesh: THREE.Mesh): void {
+    mesh.removeFromParent();
+    const g = tracked.geometries.indexOf(mesh.geometry);
+    if (g >= 0) {
+      tracked.geometries.splice(g, 1);
+    }
+    const m = tracked.materials.indexOf(mesh.material as THREE.Material);
+    if (m >= 0) {
+      tracked.materials.splice(m, 1);
+    }
+    mesh.geometry.dispose();
+    disposeMaterial(mesh.material);
+  }
+
+  function buildCourse(course: Course): void {
+    for (const mesh of courseMeshes) {
+      removeCourseMesh(mesh);
+    }
+    courseMeshes.length = 0;
+
+    const add = (mesh: THREE.Mesh, toScene = false): void => {
+      (toScene ? scene : courseGroup).add(mesh);
+      courseMeshes.push(mesh);
+    };
+
+    // Water: at least 600 wide and always reaching the horizon.
+    {
+      const water = trackPlane(tracked, 1200, 4000, WATER);
+      water.position.set(0, -0.02, -1000);
+      add(water, true);
+    }
+
+    // Edge marks: low white marks (1 x 1.5 x 6) along both edges, x = -22 and
+    // 22, every 20 m.
+    for (let d = 0; d <= course.length + 40; d += 20) {
+      for (const edgeX of [-TUNING.half, TUNING.half]) {
+        add(makeBox(tracked, 1, 1.5, 6, MARK, edgeX, 0.75, -d));
+      }
+    }
+
+    // Gusts: pale strips flat on the water, as wide and long as they are.
+    for (const gust of course.gusts) {
+      const length = gust.to - gust.from;
+      const strip = trackPlane(tracked, gust.width, length, GUST);
+      strip.position.set(gust.x, 0.01, -(gust.from + length / 2));
+      add(strip);
+    }
+
+    // Gates: rocks, posts and the gold approach strip.
+    for (const gate of course.gates) {
+      addGate(tracked, gate, add);
+    }
+
+    // Finish line: a white line across the finish.
+    {
+      const finish = trackPlane(tracked, TUNING.half * 2, 3, 0xffffff);
+      finish.position.set(0, 0.02, -course.length);
+      add(finish);
+    }
+  }
+
+  function addGate(
+    tracked: Tracked,
+    gate: Gate,
+    add: (mesh: THREE.Mesh) => void,
+  ): void {
+    const z = -gate.at;
+
+    // Rocks: 5 high and 3 deep, fill the whole channel from -22 to 22 except
+    // the two gaps.
+    for (const seg of gateSegments(gate)) {
+      add(makeBox(tracked, seg.width, 5, 3, ROCK, seg.x, 2.5, z));
+    }
+
+    // Posts at both sides of each gap. 0.8 thick and 9 high.
+    const postOffsets = (center: number, gap: number): [number, number] => [
+      center - gap / 2 - 0.4,
+      center + gap / 2 + 0.4,
+    ];
+
+    for (const px of postOffsets(gate.fast, TUNING.gapFast)) {
+      add(makeBox(tracked, 0.8, 9, 0.8, FAST_POST, px, 4.5, z));
+    }
+    for (const px of postOffsets(gate.clean, TUNING.gapClean)) {
+      add(makeBox(tracked, 0.8, 9, 0.8, CLEAN_POST, px, 4.5, z));
+    }
+
+    // Gold strip as wide as the fast gap on the water for the 30 m before it.
+    const strip = trackPlane(tracked, TUNING.gapFast, 30, FAST_POST);
+    strip.position.set(gate.fast, 0.015, -(gate.at - 15));
+    add(strip);
+  }
+
+  function setCourse(nextCourse: Course): void {
+    if (disposed) {
+      return;
+    }
+    buildCourse(nextCourse);
+  }
+
+  function render(state: RaceState): void {
+    if (disposed) {
+      return;
+    }
+    const me = state.me;
+    const rival = state.rival;
+
+    courseGroup.position.z = me.s;
+
+    placeBoat(playerRig, me.x, me.s, me.s, me.vx);
+    placeBoat(rivalRig, rival.x, rival.s, me.s, rival.vx);
+
+    const spec = chaseCamera(width, height, me.x);
+    camera.fov = spec.fov;
+    camera.aspect = width / height;
+    camera.near = 0.1;
+    camera.far = 1200;
+    camera.position.set(spec.position[0], spec.position[1], spec.position[2]);
+    camera.lookAt(spec.target[0], spec.target[1], spec.target[2]);
+    camera.updateProjectionMatrix();
+
+    renderer.render(scene, camera);
+  }
+
+  function resize(w: number, h: number, pixelRatio: number): void {
+    width = Math.max(1, Math.floor(w));
+    height = Math.max(1, Math.floor(h));
+    const dpr = Math.max(1, Math.min(2, pixelRatio || 1));
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(width, height, false);
+  }
+
+  function dispose(): void {
+    if (disposed) {
+      return;
+    }
+    disposed = true;
+    for (const mesh of courseMeshes) {
+      removeCourseMesh(mesh);
+    }
+    courseMeshes.length = 0;
+    for (const geometry of tracked.geometries) {
+      geometry.dispose();
+    }
+    for (const material of tracked.materials) {
+      disposeMaterial(material);
+    }
+    renderer.dispose();
+    try {
+      renderer.forceContextLoss();
+    } catch {
+      // Ignore cleanup failures for an already-lost context.
+    }
+  }
+
+  buildCourse(course);
+
+  resize(
+    canvas.clientWidth || canvas.width || 640,
+    canvas.clientHeight || canvas.height || 360,
+    typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
+  );
+
+  return { works: true, render, resize, setCourse, dispose };
+}
