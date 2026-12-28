@@ -6,6 +6,7 @@ export interface Sky {
   readonly moon: THREE.Vector3;
   resize(camera: THREE.PerspectiveCamera, sea: Sea): void;
   update(time: number): void;
+  setFlash(value: number): void;
   dispose(): void;
 }
 
@@ -53,6 +54,7 @@ uniform float uTime;
 uniform vec2 uMoon;
 uniform float uMoonR;
 uniform float uHorizon;
+uniform float uFlash;
 
 varying vec2 vScreen;
 
@@ -137,8 +139,14 @@ void main() {
     float edgeGlow = thin * 0.7 + (1.0 - abs(density - 0.5) * 2.0) * 0.3;
     cloudCol = mix(cloudCol, lit, clamp(moonLight * edgeGlow, 0.0, 1.0));
 
+    // Lightning lights clouds from inside.
+    cloudCol += vec3(0.42, 0.48, 0.58) * uFlash * (0.4 + n);
+
     col = mix(col, cloudCol, clamp(density, 0.0, 1.0));
   }
+
+  // Whole sky flash on top.
+  col += vec3(0.10, 0.12, 0.16) * uFlash;
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -154,6 +162,7 @@ export function createSky(scene: THREE.Scene): Sky {
       uMoon: { value: new THREE.Vector2(0.68, 0.9) },
       uMoonR: { value: 0.05 },
       uHorizon: { value: 0.81 },
+      uFlash: { value: 0 },
     },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
@@ -227,6 +236,10 @@ export function createSky(scene: THREE.Scene): Sky {
     material.uniforms.uTime.value = reducedMotion ? 0 : time;
   }
 
+  function setFlash(value: number): void {
+    material.uniforms.uFlash.value = value;
+  }
+
   function dispose(): void {
     stopMotionListen();
     scene.remove(mesh);
@@ -234,5 +247,5 @@ export function createSky(scene: THREE.Scene): Sky {
     material.dispose();
   }
 
-  return { moon, resize, update, dispose };
+  return { moon, resize, update, setFlash, dispose };
 }

@@ -18,6 +18,7 @@ export interface KrakenWake {
 export interface Sea {
   resize(sea: GameSea, moon: THREE.Vector3): void;
   update(time: number, ship: ShipWake | null, kraken: KrakenWake | null): void;
+  setFlash(value: number): void;
   dispose(): void;
 }
 
@@ -55,6 +56,7 @@ uniform float uShipSpeed;
 uniform float uShipOn;
 uniform vec2 uKrakenPos;
 uniform float uKrakenOn;
+uniform float uFlash;
 
 varying vec3 vWorld;
 varying float vH;
@@ -236,6 +238,9 @@ void main() {
   // Moon road stays visible in haze.
   col += roadColor * roadAmount * (1.0 - haze * 0.35);
 
+  // Lightning on water: everywhere, crests and foam most.
+  col += vec3(0.12, 0.14, 0.18) * uFlash * max(0.45 + crest * 0.55, totalFoam);
+
   // Final blue guard outside strong road highlights.
   float roadDom = clamp(roadAmount * 1.5, 0.0, 1.0);
   float safeG = col.b - 6.0 / 255.0;
@@ -302,6 +307,7 @@ export function createSea(scene: THREE.Scene): Sea {
       uShipOn: { value: 0 },
       uKrakenPos: { value: new THREE.Vector2(0, 0) },
       uKrakenOn: { value: 0 },
+      uFlash: { value: 0 },
     },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
@@ -340,11 +346,15 @@ export function createSea(scene: THREE.Scene): Sea {
     }
   }
 
+  function setFlash(value: number): void {
+    material.uniforms.uFlash.value = value;
+  }
+
   function dispose(): void {
     scene.remove(mesh);
     geometry.dispose();
     material.dispose();
   }
 
-  return { resize, update, dispose };
+  return { resize, update, setFlash, dispose };
 }

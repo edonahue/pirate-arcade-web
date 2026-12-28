@@ -8,6 +8,7 @@ import { createKraken } from "./kraken";
 import { createSky } from "./sky";
 import { createSea } from "./sea";
 import { createShip } from "./ship";
+import { createStorm } from "./storm";
 import { waveAt } from "./waves";
 
 export interface Stage {
@@ -82,6 +83,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   const seaView = createSea(scene);
   const flotsam = createFlotsam(scene);
   const effects = createEffects(scene);
+  const storm = createStorm(scene);
   let viewWidth = 1;
   let viewHeight = 1;
   let currentSea: Sea | null = null;
@@ -272,6 +274,11 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       shakeTimeLeft = Math.max(0, shakeTimeLeft - safeDt);
     }
 
+    storm.update(time, dt);
+    const flash = storm.flash;
+    sky.setFlash(flash);
+    seaView.setFlash(flash);
+
     sky.update(time);
     const waveTime = reducedMotion ? 3 : time;
 
@@ -400,6 +407,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
         motionQuery.removeListener(onMotionChange);
       }
     }
+    storm.dispose();
     seaView.dispose();
     sky.dispose();
     flotsam.dispose();
