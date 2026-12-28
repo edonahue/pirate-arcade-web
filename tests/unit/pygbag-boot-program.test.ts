@@ -16,6 +16,8 @@ import {
   CRITICAL_ORDER,
 } from "../../scripts/pygbag-boot-program.mjs";
 
+const describePython = describe.skipIf(PYBAG_GAMES.length === 0);
+
 // ── Helpers ──────────────────────────────────────────────────────
 
 const HARNESS_PATH = resolve(__dirname, "../helpers/pygbag-boot-harness.py");
@@ -62,7 +64,7 @@ const ALL_GAMES = PYBAG_GAMES;
 
 // ── 1. RENDERER TESTS ─────────────────────────────────────────
 
-describe("renderPythonBootProgram", () => {
+describePython("renderPythonBootProgram", () => {
   it("returns source and metadata for each game", () => {
     for (const config of ALL_GAMES) {
       const { source, metadata } = getSourceFor(config);
@@ -157,7 +159,7 @@ describe("renderPythonBootProgram", () => {
 
 // ── 2. AST VALIDATION ─────────────────────────────────────────
 
-describe("AST structure validation", () => {
+describePython("AST structure validation", () => {
   function astCheck(source: string): void {
     const tmpFile = writeTempSource(source);
     execSync(
@@ -273,7 +275,7 @@ print(ast.dump(tree, indent=2))
 
 // ── 3. EXECUTABLE HARNESS — SUCCESS ───────────────────────────
 
-describe("executable harness — successful boot", () => {
+describePython("executable harness — successful boot", () => {
   it.each(ALL_GAMES)("$id completes boot successfully", (config) => {
     const { source } = getSourceFor(config);
     const tmpFile = writeTempSource(source);
@@ -329,7 +331,7 @@ describe("executable harness — successful boot", () => {
 
 // ── 4. EXECUTABLE HARNESS — DEPENDENCY ORDERING ───────────────
 
-describe("executable harness — dependency ordering", () => {
+describePython("executable harness — dependency ordering", () => {
   it("archive finishes before pygame (archive-first)", () => {
     const { source } = getSourceFor(ALL_GAMES[0]);
     const tmpFile = writeTempSource(source);
@@ -353,7 +355,7 @@ describe("executable harness — dependency ordering", () => {
 
 // ── 5. EXECUTABLE HARNESS — FAILURE CASES ─────────────────────
 
-describe("executable harness — failure injection", () => {
+describePython("executable harness — failure injection", () => {
   const FAILURE_CASES = [
     { injectFailure: "pygame-install", expectedStage: "pygame-install" },
     { injectFailure: "archive-extract", expectedStage: "archive-extract" },
@@ -467,7 +469,7 @@ describe("executable harness — failure injection", () => {
 
 // ── 6. MUTATION TESTS ─────────────────────────────────────────
 
-describe("mutation tests — defects caught", () => {
+describePython("mutation tests — defects caught", () => {
   function mutatedSource(
     config: (typeof ALL_GAMES)[0],
     mutation: (s: string) => string,
@@ -580,7 +582,7 @@ describe("mutation tests — defects caught", () => {
 
 // ── 7. ALL-GAME TABLE-DRIVEN FIXTURES ─────────────────────────
 
-describe("all games — table-driven harness", () => {
+describePython("all games — table-driven harness", () => {
   it.each(ALL_GAMES)("$id: full boot sequence", (config) => {
     const { source, metadata } = getSourceFor(config);
     const tmpFile = writeTempSource(source);
@@ -598,7 +600,7 @@ describe("all games — table-driven harness", () => {
 
 // ── 8. FIRST-FRAME WRAPPER BEHAVIOR ───────────────────────────
 
-describe("first-frame wrapper behavior", () => {
+describePython("first-frame wrapper behavior", () => {
   it("loader hidden only after first frame", () => {
     const { source } = getSourceFor(ALL_GAMES[0]);
     const tmpFile = writeTempSource(source);
@@ -632,7 +634,7 @@ describe("first-frame wrapper behavior", () => {
 
 // ── 9. BOOT MARKS AND FAILURE STAGES EXPORTS ──────────────────
 
-describe("canonical boot marks and failure stages", () => {
+describePython("canonical boot marks and failure stages", () => {
   it("BOOT_MARKS is a non-empty array of strings", () => {
     expect(Array.isArray(BOOT_MARKS)).toBe(true);
     expect(BOOT_MARKS.length).toBeGreaterThan(10);

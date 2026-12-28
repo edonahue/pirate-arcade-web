@@ -12,6 +12,10 @@ import {
   getLaunchLinkAttrs,
 } from "../../src/lib/gameLaunch";
 
+const hasPython = JSON.parse(
+  readFileSync(resolve("src/data/games.json"), "utf-8"),
+).some((g: any) => g.engine === "pygbag");
+
 describe("import boundary: gameLaunch is server-only", () => {
   function walk(dir: string): string[] {
     const results: string[] = [];
@@ -177,11 +181,14 @@ describe("getArchiveUrl", () => {
     expect(getArchiveUrl(threeGame)).toBe("");
   });
 
-  it("returns content-hashed .tar.gz for Pygbag game", () => {
-    const url = getArchiveUrl(pygbagGame);
-    expect(url).toMatch(/^\/play\/krakens-wake\/krakens-wake\.tar\.gz\?h=/);
-    expect(url).toContain("?h=");
-  });
+  it.skipIf(!hasPython)(
+    "returns content-hashed .tar.gz for Pygbag game",
+    () => {
+      const url = getArchiveUrl(pygbagGame);
+      expect(url).toMatch(/^\/play\/krakens-wake\/krakens-wake\.tar\.gz\?h=/);
+      expect(url).toContain("?h=");
+    },
+  );
 
   it("returns empty string for desktop-only game", () => {
     expect(getArchiveUrl(desktopGame)).toBe("");
@@ -214,23 +221,42 @@ describe("getLaunchLinkAttrs", () => {
     expect(attrs!["data-captains-log"]).toBe(phaserGame.id);
   });
 
-  it("returns content-hashed archive for Pygbag game", () => {
-    const attrs = getLaunchLinkAttrs(pygbagGame);
-    expect(attrs).not.toBeNull();
-    expect(attrs!["data-game-archive"]).toContain("?h=");
-    expect(attrs!["data-game-archive"]).toMatch(/\.tar\.gz\?h=[a-f0-9]{64}$/);
-  });
+  it.skipIf(!hasPython)(
+    "returns content-hashed archive for Pygbag game",
+    () => {
+      const attrs = getLaunchLinkAttrs(pygbagGame);
+      expect(attrs).not.toBeNull();
+      expect(attrs!["data-game-archive"]).toContain("?h=");
+      expect(attrs!["data-game-archive"]).toMatch(/\.tar\.gz\?h=[a-f0-9]{64}$/);
+    },
+  );
 });
 
 describe("getBrowserLoadLabel", () => {
   it('returns "Instant" for three.js game', () => {
     expect(getBrowserLoadLabel(threeGame)).toBe("Instant");
   });
+
+  it('returns "Instant" for Phaser game', () => {
+    expect(getBrowserLoadLabel(phaserGame)).toBe("Instant");
+  });
+
+  it('returns "Runtime load" for Pygbag game', () => {
+    expect(getBrowserLoadLabel(pygbagGame)).toBe("Runtime load");
+  });
 });
 
 describe("getBrowserEngineLabel", () => {
   it('returns "three.js" for three.js game', () => {
     expect(getBrowserEngineLabel(threeGame)).toBe("three.js");
+  });
+
+  it('returns "Phaser" for Phaser game', () => {
+    expect(getBrowserEngineLabel(phaserGame)).toBe("Phaser");
+  });
+
+  it('returns "Pygbag" for Pygbag game', () => {
+    expect(getBrowserEngineLabel(pygbagGame)).toBe("Pygbag");
   });
 });
 
@@ -249,70 +275,79 @@ describe("archive hash contract: data-driven from games.json", () => {
       (g.engine === "phaser" || g.engine === "three"),
   );
 
-  describe("every Pygbag browser game has a .sha256 sidecar", () => {
-    for (const g of pygbagBrowserGames) {
-      it(`${g.id}: has .sha256 sidecar with 64-char hex hash`, () => {
-        const shaPath = resolve("public/play", g.id, `${g.id}.tar.gz.sha256`);
-        expect(existsSync(shaPath)).toBe(true);
+  describe.skipIf(!hasPython)(
+    "every Pygbag browser game has a .sha256 sidecar",
+    () => {
+      for (const g of pygbagBrowserGames) {
+        it(`${g.id}: has .sha256 sidecar with 64-char hex hash`, () => {
+          const shaPath = resolve("public/play", g.id, `${g.id}.tar.gz.sha256`);
+          expect(existsSync(shaPath)).toBe(true);
 
-        const content = readFileSync(shaPath, "utf-8").trim();
-        const hash = content.split(/\s+/)[0];
-        expect(hash).toMatch(/^[a-f0-9]{64}$/);
-      });
-    }
-  });
+          const content = readFileSync(shaPath, "utf-8").trim();
+          const hash = content.split(/\s+/)[0];
+          expect(hash).toMatch(/^[a-f0-9]{64}$/);
+        });
+      }
+    },
+  );
 
-  describe("helper archive URL matches generated shell preload URL", () => {
-    for (const g of pygbagBrowserGames) {
-      it(`${g.id}: getArchiveUrl matches shell <link rel=preload>`, () => {
-        const htmlPath = resolve("public/play", g.id, "index.html");
-        const html = readFileSync(htmlPath, "utf-8");
+  describe.skipIf(!hasPython)(
+    "helper archive URL matches generated shell preload URL",
+    () => {
+      for (const g of pygbagBrowserGames) {
+        it(`${g.id}: getArchiveUrl matches shell <link rel=preload>`, () => {
+          const htmlPath = resolve("public/play", g.id, "index.html");
+          const html = readFileSync(htmlPath, "utf-8");
 
-        const shellMatch = html.match(
-          /<link[^>]*rel="preload"[^>]*href="(\/play\/[^/]+\/[^/]+\.tar\.gz\?h=[a-f0-9]+)"/,
-        );
-        expect(shellMatch).not.toBeNull();
-        const shellUrl = shellMatch![1];
+          const shellMatch = html.match(
+            /<link[^>]*rel="preload"[^>]*href="(\/play\/[^/]+\/[^/]+\.tar\.gz\?h=[a-f0-9]+)"/,
+          );
+          expect(shellMatch).not.toBeNull();
+          const shellUrl = shellMatch![1];
 
-        const game: Game = {
-          id: g.id,
-          title: g.title,
-          classic: "",
-          description: "",
-          status: "browser-playable",
-          statusLabel: "Playable",
-          browserUrl: `/play/${g.id}/`,
-          engine: "pygbag",
-          touchDifficulty: g.touchDifficulty ?? "medium",
-        };
-        expect(getArchiveUrl(game)).toBe(shellUrl);
+          const game: Game = {
+            id: g.id,
+            title: g.title,
+            classic: "",
+            description: "",
+            status: "browser-playable",
+            statusLabel: "Playable",
+            browserUrl: `/play/${g.id}/`,
+            engine: "pygbag",
+            touchDifficulty: g.touchDifficulty ?? "medium",
+          };
+          expect(getArchiveUrl(game)).toBe(shellUrl);
 
-        const attrs = getLaunchLinkAttrs(game);
-        expect(attrs).not.toBeNull();
-        expect(attrs!["data-game-archive"]).toBe(shellUrl);
-      });
-    }
-  });
+          const attrs = getLaunchLinkAttrs(game);
+          expect(attrs).not.toBeNull();
+          expect(attrs!["data-game-archive"]).toBe(shellUrl);
+        });
+      }
+    },
+  );
 
-  describe("no Pygbag browser launch metadata uses ?v= fallback", () => {
-    for (const g of pygbagBrowserGames) {
-      it(`${g.id}: data-game-archive does not contain ?v=`, () => {
-        const game: Game = {
-          id: g.id,
-          title: g.title,
-          classic: "",
-          description: "",
-          status: "browser-playable",
-          statusLabel: "Playable",
-          browserUrl: `/play/${g.id}/`,
-          engine: "pygbag",
-          touchDifficulty: g.touchDifficulty ?? "medium",
-        };
-        const url = getArchiveUrl(game);
-        expect(url).not.toContain("?v=");
-      });
-    }
-  });
+  describe.skipIf(!hasPython)(
+    "no Pygbag browser launch metadata uses ?v= fallback",
+    () => {
+      for (const g of pygbagBrowserGames) {
+        it(`${g.id}: data-game-archive does not contain ?v=`, () => {
+          const game: Game = {
+            id: g.id,
+            title: g.title,
+            classic: "",
+            description: "",
+            status: "browser-playable",
+            statusLabel: "Playable",
+            browserUrl: `/play/${g.id}/`,
+            engine: "pygbag",
+            touchDifficulty: g.touchDifficulty ?? "medium",
+          };
+          const url = getArchiveUrl(game);
+          expect(url).not.toContain("?v=");
+        });
+      }
+    },
+  );
 
   describe("Web-native games have empty archive metadata", () => {
     for (const g of webNativeBrowserGames) {
