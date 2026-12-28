@@ -1,12 +1,14 @@
 export interface PlayOptions {
   after?: number;
   vary?: boolean;
+  volume?: number;
 }
 
 interface PendingPlay {
   name: string;
   after: number;
   vary: boolean;
+  volume: number;
   contextTime: number;
   realTime: number;
 }
@@ -89,6 +91,7 @@ export function createSound(
     buffer: AudioBuffer,
     after: number,
     vary: boolean,
+    volume: number,
   ): void => {
     if (isMuted || !context || !compressor) {
       return;
@@ -97,7 +100,14 @@ export function createSound(
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.playbackRate.value = vary ? 0.95 + Math.random() * 0.1 : 1;
-      source.connect(compressor);
+      if (volume !== 1) {
+        const gain = context.createGain();
+        gain.gain.value = volume;
+        source.connect(gain);
+        gain.connect(compressor);
+      } else {
+        source.connect(compressor);
+      }
       sources.add(source);
       source.onended = (): void => {
         sources.delete(source);
@@ -125,7 +135,7 @@ export function createSound(
       const stale =
         nowContext - item.contextTime > 0.3 || nowReal - item.realTime > 300;
       if (!stale) {
-        startSource(buffer, item.after, item.vary);
+        startSource(buffer, item.after, item.vary, item.volume);
       }
     }
     pending.splice(0, pending.length, ...remaining);
@@ -328,9 +338,10 @@ export function createSound(
       }
       const after = options.after ?? 0;
       const vary = options.vary ?? true;
+      const volume = options.volume ?? 1;
       const buffer = buffers.get(name);
       if (buffer) {
-        startSource(buffer, after, vary);
+        startSource(buffer, after, vary, volume);
         return;
       }
       if (failed.has(name)) {
@@ -344,6 +355,7 @@ export function createSound(
         name,
         after,
         vary,
+        volume,
         contextTime: context.currentTime,
         realTime: Date.now(),
       });

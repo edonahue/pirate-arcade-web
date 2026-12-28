@@ -572,17 +572,17 @@ export function setupKrakensWake(): void {
 
   const playFrameEvents = (events: MatchEvent[]): void => {
     const played = new Set<string>();
-    const playOnce = (name: string): void => {
+    const playOnce = (name: string, options?: { volume?: number }): void => {
       if (played.has(name)) {
         return;
       }
       played.add(name);
-      sound.play(name);
+      sound.play(name, options);
     };
     for (const event of events) {
       switch (event.type) {
         case "fire":
-          playOnce("cannon");
+          playOnce("cannon", { volume: 0.55 });
           break;
         case "barrel":
           playOnce("rail");
