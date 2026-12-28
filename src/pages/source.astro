@@ -10,19 +10,18 @@ import { isWebNative } from "../lib/gameLaunch";
 import { publicDomainArt } from "../data/publicDomainArt";
 
 const browserGames = games.filter((g) => g.status === "browser-playable");
-const pygbagGames = browserGames.filter((g) => g.engine === "pygbag");
 const webNativeGames = browserGames.filter((g) => isWebNative(g));
 ---
 
 <BaseLayout
   title="Source"
-  description="Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, Pygbag, three.js, and Phaser 4 engines, screenshot validation, and deterministic test hooks."
+  description="Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, three.js and Phaser 4 engines, screenshot validation, and deterministic test hooks."
   current="source"
   jsonLd={[
     webPageNode(
       "/source/",
       "Source Code and Releases — Pirate Arcade",
-      "Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, Pygbag, three.js, and Phaser 4 engines, screenshot validation, and deterministic test hooks.",
+      "Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, three.js and Phaser 4 engines, screenshot validation, and deterministic test hooks.",
       "WebPage",
     ),
   ]}
@@ -173,13 +172,11 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
         </p>
       </div>
       <div class="engineering-proof__card">
-        <h3 class="engineering-proof__title">Three Browser Engines</h3>
+        <h3 class="engineering-proof__title">Two Browser Engines</h3>
         <p class="engineering-proof__desc">
           {webNativeGames.length} web-native{" "}
           {webNativeGames.length === 1 ? "game" : "games"} (three.js or Phaser
-          4, no runtime download) and {pygbagGames.length} Pygbag/WebAssembly{" "}
-          {pygbagGames.length === 1 ? "port" : "ports"} (Python runtime, cached
-          after first visit).
+          4, no runtime download).
         </p>
       </div>
       <div class="engineering-proof__card">
@@ -238,7 +235,7 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
         frameworks, free-tier cloud services, and local hardware. No paid AI
         models, no cloud compute, no subscriptions. The {browserGames.length}{" "}
         browser {browserGames.length === 1 ? "game runs" : "games run"} on
-        three.js, Phaser 4, or Pygbag/WebAssembly.
+        three.js or Phaser 4.
       </p>
     </div>
 

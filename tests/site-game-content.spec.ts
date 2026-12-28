@@ -549,7 +549,7 @@ test.describe("Site Game Content", () => {
     await expect(page.locator("text=Engineering Discipline")).toBeVisible();
     await expect(page.locator("text=Two Repositories")).toBeVisible();
     await expect(page.locator("text=Static Site").first()).toBeVisible();
-    await expect(page.locator("text=Three Browser Engines")).toBeVisible();
+    await expect(page.locator("text=Two Browser Engines")).toBeVisible();
     await expect(page.locator("text=Deterministic Test Hooks")).toBeVisible();
     await expect(page.locator("text=Screenshot Capture")).toBeVisible();
     await expect(page.locator("text=Game Registry Validation")).toBeVisible();
@@ -582,7 +582,7 @@ test.describe("Site Game Content", () => {
     // Hidden meta description — assert via attribute, not visibility
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      `Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, Pygbag, three.js, and Phaser ${phaserMajor} engines, screenshot validation, and deterministic test hooks.`,
+      `Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, three.js and Phaser 4 engines, screenshot validation, and deterministic test hooks.`,
     );
 
     // JSON-LD — assert content without requiring script element to be visible
@@ -601,9 +601,9 @@ test.describe("Site Game Content", () => {
       .locator(".engineering-proof__desc");
     await expect(staticSiteCard).toContainText(`Astro ${astroMajor}`);
 
-    // 2. Three Browser Engines card
+    // 2. Two Browser Engines card
     const threeEnginesCard = page
-      .locator(".engineering-proof__card:has-text('Three Browser Engines')")
+      .locator(".engineering-proof__card:has-text('Two Browser Engines')")
       .locator(".engineering-proof__desc");
     await expect(threeEnginesCard).toContainText(`Phaser ${phaserMajor}`);
 
@@ -612,7 +612,7 @@ test.describe("Site Game Content", () => {
       "section:has-text('AI Development Stack')",
     );
     await expect(aiStackSection).toContainText(
-      `three.js, Phaser ${phaserMajor}, or Pygbag/WebAssembly`,
+      `The ${browserGames.length} browser games run on three.js or Phaser 4.`,
     );
   });
 
