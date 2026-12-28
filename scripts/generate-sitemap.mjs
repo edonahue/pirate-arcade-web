@@ -42,6 +42,25 @@ function pathFromHtmlFile(file) {
   return `/${rel.replace(/\/index\.html$/, "/")}`;
 }
 
+function hasNoindexRobots(file) {
+  const html = readFileSync(file, "utf8");
+  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
+    const attrs = {};
+    for (const match of tag.matchAll(
+      /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g,
+    )) {
+      attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? "";
+    }
+    if (
+      attrs.name?.toLowerCase() === "robots" &&
+      /\bnoindex\b/i.test(attrs.content ?? "")
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function frontmatterDate(source) {
   const match = source.match(/^pubDate:\s*"?([^"\n]+)"?\s*$/m);
   if (!match) return undefined;
@@ -84,7 +103,11 @@ const paths = new Set(EXTRA_STATIC_PATHS);
 for (const file of walk(DIST).filter(
   (f) => f.endsWith("index.html") || f.endsWith("feed.xml"),
 )) {
-  paths.add(file.endsWith("feed.xml") ? "/feed.xml" : pathFromHtmlFile(file));
+  if (file.endsWith("feed.xml")) {
+    paths.add("/feed.xml");
+  } else if (!hasNoindexRobots(file)) {
+    paths.add(pathFromHtmlFile(file));
+  }
 }
 
 const urls = [...paths]
