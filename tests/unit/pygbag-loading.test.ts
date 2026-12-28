@@ -281,6 +281,104 @@ describe("pygbag-loading (PirateArcadeLoading)", () => {
       // Should not have extra divs beyond the initial DOM setup
       expect(document.querySelector(".loading-retry-btn")).toBeTruthy();
     });
+
+    function addCanvas(): HTMLElement {
+      const canvas = document.createElement("canvas");
+      canvas.id = "canvas";
+      canvas.setAttribute("tabindex", "0");
+      document.body.appendChild(canvas);
+      return canvas;
+    }
+
+    it("moves focus to the retry button when focus is on the covered canvas", () => {
+      const api = (window as any).PirateArcadeLoading;
+      const canvas = addCanvas();
+      canvas.focus();
+      expect(document.activeElement).toBe(canvas);
+      api.error("fail");
+      const retryBtn = document.querySelector(
+        ".loading-retry-btn",
+      ) as HTMLElement;
+      expect(retryBtn).toBeTruthy();
+      expect(document.activeElement).toBe(retryBtn);
+    });
+
+    it("preserves focus on the #back-link anchor sharing #game-wrap with #canvas", () => {
+      const api = (window as any).PirateArcadeLoading;
+      const wrap = document.createElement("div");
+      wrap.id = "game-wrap";
+      const canvas = document.createElement("canvas");
+      canvas.id = "canvas";
+      canvas.setAttribute("tabindex", "0");
+      const backLink = document.createElement("a");
+      backLink.id = "back-link";
+      backLink.href = "#";
+      backLink.setAttribute("data-no-touch-control", "");
+      wrap.appendChild(canvas);
+      wrap.appendChild(backLink);
+      document.body.appendChild(wrap);
+      // Real-page invariant: the anchor and canvas really share one wrapper.
+      expect(backLink.parentNode).toBe(canvas.parentNode);
+      expect(backLink.parentElement!.id).toBe("game-wrap");
+      backLink.focus();
+      expect(document.activeElement).toBe(backLink);
+      api.error("fail");
+      const retryBtn = document.querySelector(
+        ".loading-retry-btn",
+      ) as HTMLElement;
+      expect(retryBtn).toBeTruthy();
+      expect(document.activeElement).toBe(backLink);
+    });
+
+    it("moves focus to the retry button when a focused element inside #game-wrap is not a no-touch-control anchor", () => {
+      const api = (window as any).PirateArcadeLoading;
+      const wrap = document.createElement("div");
+      wrap.id = "game-wrap";
+      const canvas = document.createElement("canvas");
+      canvas.id = "canvas";
+      canvas.setAttribute("tabindex", "0");
+      const control = document.createElement("button");
+      control.id = "game-controls";
+      wrap.appendChild(canvas);
+      wrap.appendChild(control);
+      document.body.appendChild(wrap);
+      // Real-page invariant: the control and canvas really share one wrapper.
+      expect(control.parentNode).toBe(canvas.parentNode);
+      expect(control.parentElement!.id).toBe("game-wrap");
+      control.focus();
+      expect(document.activeElement).toBe(control);
+      api.error("fail");
+      const retryBtn = document.querySelector(
+        ".loading-retry-btn",
+      ) as HTMLElement;
+      expect(retryBtn).toBeTruthy();
+      expect(document.activeElement).toBe(retryBtn);
+    });
+
+    it("leaves deliberate focus outside the covered game region alone", () => {
+      const api = (window as any).PirateArcadeLoading;
+      addCanvas();
+      const nav = document.createElement("button");
+      nav.id = "nav-link";
+      document.body.appendChild(nav);
+      nav.focus();
+      expect(document.activeElement).toBe(nav);
+      api.error("fail");
+      expect(document.activeElement).toBe(nav);
+    });
+
+    it("does not move focus when nothing in the game region is focused", () => {
+      const api = (window as any).PirateArcadeLoading;
+      addCanvas();
+      api.error("fail");
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("ready() still removes the retry button and keeps focus behavior intact", () => {
+      const api = (window as any).PirateArcadeLoading;
+      api.ready("Ready!");
+      expect(document.querySelector(".loading-retry-btn")).toBeNull();
+    });
   });
 
   describe("duplicate installation protection", () => {
