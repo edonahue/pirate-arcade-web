@@ -13,7 +13,7 @@ export interface Flotsam {
   dispose(): void;
 }
 
-const MAX_BARRELS = 40;
+const FIRST_BARREL_ROOM = 40;
 const MAX_TREASURES = 8;
 
 const BARREL_REFERENCE_RADIUS = 80;
@@ -323,10 +323,11 @@ export function createFlotsam(scene: THREE.Scene): Flotsam {
     }),
     tracked,
   );
-  const barrels = new THREE.InstancedMesh(
+  let barrelRoom = FIRST_BARREL_ROOM;
+  let barrels = new THREE.InstancedMesh(
     barrelGeometry,
     barrelMaterial,
-    MAX_BARRELS,
+    barrelRoom,
   );
   barrels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   barrels.count = 0;
@@ -338,10 +339,10 @@ export function createFlotsam(scene: THREE.Scene): Flotsam {
     buildRingGeometry(0.45, 1.35, 32, 4),
     tracked,
   );
-  const barrelFoam = new THREE.InstancedMesh(
+  let barrelFoam = new THREE.InstancedMesh(
     barrelFoamGeometry,
     foamMaterial,
-    MAX_BARRELS,
+    barrelRoom,
   );
   barrelFoam.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   barrelFoam.count = 0;
@@ -484,7 +485,34 @@ export function createFlotsam(scene: THREE.Scene): Flotsam {
     foamMaterial.uniforms.uTime.value = t;
 
     // Barrels
-    const barrelCount = Math.min(state.barrels.length, MAX_BARRELS);
+    const barrelCount = state.barrels.length;
+    if (barrelCount > barrelRoom) {
+      const nextRoom = barrelCount * 2;
+      scene.remove(barrels);
+      barrels.dispose();
+      barrels = new THREE.InstancedMesh(
+        barrelGeometry,
+        barrelMaterial,
+        nextRoom,
+      );
+      barrels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      barrels.count = 0;
+      barrels.frustumCulled = false;
+      scene.add(barrels);
+
+      scene.remove(barrelFoam);
+      barrelFoam.dispose();
+      barrelFoam = new THREE.InstancedMesh(
+        barrelFoamGeometry,
+        foamMaterial,
+        nextRoom,
+      );
+      barrelFoam.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      barrelFoam.count = 0;
+      barrelFoam.frustumCulled = false;
+      scene.add(barrelFoam);
+      barrelRoom = nextRoom;
+    }
     barrels.count = barrelCount;
     barrelFoam.count = barrelCount;
     for (let i = 0; i < barrelCount; i += 1) {
@@ -552,7 +580,9 @@ export function createFlotsam(scene: THREE.Scene): Flotsam {
     }
     disposeRocks();
     scene.remove(barrels);
+    barrels.dispose();
     scene.remove(barrelFoam);
+    barrelFoam.dispose();
     for (const slot of treasureSlots) {
       scene.remove(slot.group);
     }
