@@ -117,7 +117,7 @@ test.describe("Site Game Content", () => {
     await expect(section).toContainText(
       "start at once with no runtime download",
     );
-    await expect(section).toContainText("cached");
+    await expect(section).not.toContainText("cached");
     await expect(section).not.toContainText("12 MB");
 
     for (const game of browserGames) {
@@ -878,8 +878,8 @@ test.describe("Site Game Content", () => {
         // Treasure Cove: Medium on touch
         expect(touchText).toContain("Medium on touch");
       } else if (i === 2) {
-        // Kraken's Wake: Harder on touch
-        expect(touchText).toContain("Harder on touch");
+        // Kraken's Wake: Medium on touch
+        expect(touchText).toContain("Medium on touch");
       } else if (i === 3) {
         // Race to Treasure Island: Medium on touch
         expect(touchText).toContain("Medium on touch");
@@ -1133,7 +1133,7 @@ test.describe("Site Game Content", () => {
           } else if (game.id === "treasure-cove") {
             await expect(touchText).toContain("Medium on touch");
           } else if (game.id === "krakens-wake") {
-            await expect(touchText).toContain("Harder on touch");
+            await expect(touchText).toContain("Medium on touch");
           }
         }
         // Phaser game: "Medium on touch"
