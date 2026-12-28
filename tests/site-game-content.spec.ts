@@ -2,6 +2,9 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pygbagGameIds } from "./helpers/gameRegistry";
+
+const hasPythonGame = pygbagGameIds().length > 0;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const games: any[] = JSON.parse(
@@ -114,7 +117,7 @@ test.describe("Site Game Content", () => {
     await expect(section).toContainText(
       "start at once with no runtime download",
     );
-    await expect(section).toContainText("cached");
+    await expect(section).not.toContainText("cached");
     await expect(section).not.toContainText("12 MB");
 
     for (const game of browserGames) {
@@ -546,7 +549,7 @@ test.describe("Site Game Content", () => {
     await expect(page.locator("text=Engineering Discipline")).toBeVisible();
     await expect(page.locator("text=Two Repositories")).toBeVisible();
     await expect(page.locator("text=Static Site").first()).toBeVisible();
-    await expect(page.locator("text=Three Browser Engines")).toBeVisible();
+    await expect(page.locator("text=Two Browser Engines")).toBeVisible();
     await expect(page.locator("text=Deterministic Test Hooks")).toBeVisible();
     await expect(page.locator("text=Screenshot Capture")).toBeVisible();
     await expect(page.locator("text=Game Registry Validation")).toBeVisible();
@@ -579,7 +582,7 @@ test.describe("Site Game Content", () => {
     // Hidden meta description — assert via attribute, not visibility
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      `Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, Pygbag, three.js, and Phaser ${phaserMajor} engines, screenshot validation, and deterministic test hooks.`,
+      `Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, three.js and Phaser 4 engines, screenshot validation, and deterministic test hooks.`,
     );
 
     // JSON-LD — assert content without requiring script element to be visible
@@ -598,9 +601,9 @@ test.describe("Site Game Content", () => {
       .locator(".engineering-proof__desc");
     await expect(staticSiteCard).toContainText(`Astro ${astroMajor}`);
 
-    // 2. Three Browser Engines card
+    // 2. Two Browser Engines card
     const threeEnginesCard = page
-      .locator(".engineering-proof__card:has-text('Three Browser Engines')")
+      .locator(".engineering-proof__card:has-text('Two Browser Engines')")
       .locator(".engineering-proof__desc");
     await expect(threeEnginesCard).toContainText(`Phaser ${phaserMajor}`);
 
@@ -609,7 +612,7 @@ test.describe("Site Game Content", () => {
       "section:has-text('AI Development Stack')",
     );
     await expect(aiStackSection).toContainText(
-      `three.js, Phaser ${phaserMajor}, or Pygbag/WebAssembly`,
+      `The ${browserGames.length} browser games run on three.js or Phaser 4.`,
     );
   });
 
@@ -875,8 +878,8 @@ test.describe("Site Game Content", () => {
         // Treasure Cove: Medium on touch
         expect(touchText).toContain("Medium on touch");
       } else if (i === 2) {
-        // Kraken's Wake: Harder on touch
-        expect(touchText).toContain("Harder on touch");
+        // Kraken's Wake: Medium on touch
+        expect(touchText).toContain("Medium on touch");
       } else if (i === 3) {
         // Race to Treasure Island: Medium on touch
         expect(touchText).toContain("Medium on touch");
@@ -908,9 +911,11 @@ test.describe("Site Game Content", () => {
     await expect(
       page.locator(".game-card__load-badge--instant").first(),
     ).toBeVisible();
-    await expect(
-      page.locator(".game-card__load-badge--runtime").first(),
-    ).toBeVisible();
+    if (hasPythonGame) {
+      await expect(
+        page.locator(".game-card__load-badge--runtime").first(),
+      ).toBeVisible();
+    }
 
     // Game-selection inner padding does not force overflow
     const inner = page.locator(".game-selection__inner");
@@ -1128,7 +1133,7 @@ test.describe("Site Game Content", () => {
           } else if (game.id === "treasure-cove") {
             await expect(touchText).toContain("Medium on touch");
           } else if (game.id === "krakens-wake") {
-            await expect(touchText).toContain("Harder on touch");
+            await expect(touchText).toContain("Medium on touch");
           }
         }
         // Phaser game: "Medium on touch"

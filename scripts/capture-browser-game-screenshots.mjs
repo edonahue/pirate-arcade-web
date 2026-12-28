@@ -78,10 +78,6 @@ const OUT_H = 720;
 const CAPTURE_STATE = {
   "krakens-wake": {
     preSeed: { key: "pa-kraken-test-wave", value: "2" },
-    waitForState:
-      "state && state.bossActive === true && (state.bossPhase === 'tracking' || state.bossPhase === 'telegraph')",
-    stateTimeoutMs: 90_000,
-    postStateDelayMs: 500,
   },
 };
 const PREVIEW_PORT = Number(process.env.PA_CAPTURE_PORT || 4321);
@@ -307,9 +303,42 @@ const THREE_GAMES = {
       return null;
     },
   },
+  "krakens-wake": {
+    ready(state) {
+      return (
+        state.phase === "playing" &&
+        state.kraken !== null &&
+        state.kraken !== undefined &&
+        (state.kraken.phase === "tracking" ||
+          state.kraken.phase === "telegraph") &&
+        state.lives === 3 &&
+        state.safe === 0
+      );
+    },
+    async steer(state, { tap }) {
+      if (state.phase === "game-over") {
+        await tap("Enter");
+      }
+      return null;
+    },
+  },
 };
 
 async function captureThreeGame(page, game) {
+  const captureState = CAPTURE_STATE[game.id];
+  if (captureState?.preSeed) {
+    const { key: k, value: v } = captureState.preSeed;
+    await page.addInitScript(
+      ({ k, v }) => {
+        try {
+          localStorage.setItem(k, v);
+        } catch {
+          // localStorage may be blocked.
+        }
+      },
+      { k, v },
+    );
+  }
   const url = `${PREVIEW_URL}/play/${game.id}/?seed=1`;
   await page.goto(url, {
     waitUntil: "domcontentloaded",
@@ -413,13 +442,6 @@ async function captureGame(browser, game) {
   });
 
   const captureState = CAPTURE_STATE[game.id];
-  if (captureState?.preSeed) {
-    const { key: k, value: v } = captureState.preSeed;
-    await page.addInitScript(({ k, v }) => localStorage.setItem(k, v), {
-      k,
-      v,
-    });
-  }
 
   try {
     if (game.engine === "three") {

@@ -16,23 +16,7 @@ export interface BrowserGameSpec {
   status: BrowserGameStatus;
 }
 
-const CDN = "0.9.3";
-
-export const browserGames: BrowserGameSpec[] = [
-  {
-    id: "krakens-wake",
-    title: "Kraken's Wake",
-    route: "/play/krakens-wake/",
-    archivePath: "/play/krakens-wake/krakens-wake.tar.gz",
-    controlMode: "asteroids",
-    canvasWidth: 1600,
-    canvasHeight: 900,
-    loadingTitle: "Loading Kraken's Wake",
-    touchHint: "Touch: turn left/right  •  THRUST  •  FIRE  •  ❚❚ pause",
-    cdnVersion: CDN,
-    status: "browser-playable",
-  },
-];
+export const browserGames: BrowserGameSpec[] = [];
 
 export function getBrowserGame(id: string): BrowserGameSpec | undefined {
   return browserGames.find((g) => g.id === id);

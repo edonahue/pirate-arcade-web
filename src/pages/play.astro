@@ -11,7 +11,6 @@ import GameFinder from "../components/GameFinder.astro";
 import { webPageNode } from "../lib/schema";
 import { isWebNative, isDesktopAvailable } from "../lib/gameLaunch";
 const browserGames = games.filter((g) => g.status === "browser-playable");
-const pygbagGames = browserGames.filter((g) => g.engine === "pygbag");
 const webNativeGames = browserGames.filter((g) => isWebNative(g));
 const desktopGames = games.filter((g) => isDesktopAvailable(g));
 const noDesktopGames = browserGames.filter((g) => !isDesktopAvailable(g));
@@ -21,34 +20,17 @@ const instantGame = webNativeGames[0];
 
 <BaseLayout
   title="Play"
-  description={`Play ${browserGames.length} pirate-themed arcade games in your browser now, including ${webNativeGames.length} web-native ${webNativeGames.length === 1 ? "game" : "games"} and ${pygbagGames.length} Pygbag/WebAssembly ${pygbagGames.length === 1 ? "port" : "ports"}. No install required.`}
+  description={`Play ${browserGames.length} pirate-themed arcade games in your browser now, made with three.js or Phaser. No install required.`}
   current="play"
   jsonLd={[
     webPageNode(
       "/play/",
       "Play Pirate Arcade",
-      `Play ${browserGames.length} pirate-themed arcade games in your browser now, including ${webNativeGames.length} web-native ${webNativeGames.length === 1 ? "game" : "games"} and ${pygbagGames.length} Pygbag/WebAssembly ${pygbagGames.length === 1 ? "port" : "ports"}. No install required.`,
+      `Play ${browserGames.length} pirate-themed arcade games in your browser now, made with three.js or Phaser. No install required.`,
       "CollectionPage",
     ),
   ]}
 >
-  {/* Warm the two Pygbag CDN origins so the first game launch after the
-      hub skips DNS/TCP/TLS setup. CORS anonymous matches the runtime and
-      dependency fetches; no payload is prefetched. */}
-  <link
-    slot="head"
-    rel="preconnect"
-    href="https://pygame-web.github.io"
-    crossorigin="anonymous"
-  />
-  <link slot="head" rel="dns-prefetch" href="https://pygame-web.github.io" />
-  <link
-    slot="head"
-    rel="preconnect"
-    href="https://cdn.pygame.org"
-    crossorigin="anonymous"
-  />
-  <link slot="head" rel="dns-prefetch" href="https://cdn.pygame.org" />
   <Hero
     title="THE ARCADE"
     subtitle={`Pirate-themed arcade games. ${browserGames.length} ${browserGames.length === 1 ? "game is" : "games are"} playable in your browser now.`}
@@ -96,11 +78,7 @@ const instantGame = webNativeGames[0];
       <p class="section__description">
         {webNativeGames.map((g) => g.title).join(" and ")}{" "}
         {webNativeGames.length === 1 ? "starts" : "start"} at once with no
-        runtime download.
-        {pygbagGames.map((g) => g.title).join(" and ")}{" "}
-        {pygbagGames.length === 1 ? "loads" : "load"} the Python game runtime on
-        first visit; repeat visits use the cache. All {browserGames.length} are
-        playable right now.
+        runtime download. All {browserGames.length} are playable right now.
       </p>
     </div>
 
@@ -108,10 +86,6 @@ const instantGame = webNativeGames[0];
       <div class="before-launch__inner">
         <p class="before-launch__heading">Good to know</p>
         <ul class="before-launch__list">
-          <li>
-            <strong>First launch:</strong> Python games load the game runtime
-            once, then it is cached.
-          </li>
           <li>
             <strong>Instant start:</strong>{" "}
             {webNativeGames.map((g) => g.title).join(" and ")}{" "}

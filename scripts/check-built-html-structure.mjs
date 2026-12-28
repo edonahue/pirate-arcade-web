@@ -217,31 +217,41 @@ for (const file of files) {
 }
 
 function checkHubResourceHints() {
-  // /play/ warms both Pygbag CDN origins in <head>; the hints must not
-  // leak onto unrelated pages.
+  // Pygbag CDN origins belong in /play/ <head> only while a Pygbag game
+  // exists; they must not leak onto unrelated pages.
   const errors = [];
   const hubPath = resolve(DIST, "play", "index.html");
+  const hasPygbag = games.some((game) => game.engine === "pygbag");
   if (!existsSync(hubPath)) {
     errors.push("dist/play/index.html missing; cannot check hub hints");
   } else {
     const hub = new JSDOM(readFileSync(hubPath, "utf-8")).window.document;
     const head = hub.querySelector("head");
-    for (const origin of [
-      "https://pygame-web.github.io",
-      "https://cdn.pygame.org",
-    ]) {
-      const preconnect = head?.querySelector(
-        `link[rel="preconnect"][href="${origin}"]`,
-      );
-      if (!preconnect) {
-        errors.push(`/play/ <head> missing preconnect ${origin}`);
-      } else if (preconnect.getAttribute("crossorigin") !== "anonymous") {
-        errors.push(
-          `/play/ preconnect ${origin} must use crossorigin="anonymous"`,
+    if (hasPygbag) {
+      for (const origin of [
+        "https://pygame-web.github.io",
+        "https://cdn.pygame.org",
+      ]) {
+        const preconnect = head?.querySelector(
+          `link[rel="preconnect"][href="${origin}"]`,
         );
+        if (!preconnect) {
+          errors.push(`/play/ <head> missing preconnect ${origin}`);
+        } else if (preconnect.getAttribute("crossorigin") !== "anonymous") {
+          errors.push(
+            `/play/ preconnect ${origin} must use crossorigin="anonymous"`,
+          );
+        }
+        if (
+          !head?.querySelector(`link[rel="dns-prefetch"][href="${origin}"]`)
+        ) {
+          errors.push(`/play/ <head> missing dns-prefetch ${origin}`);
+        }
       }
-      if (!head?.querySelector(`link[rel="dns-prefetch"][href="${origin}"]`)) {
-        errors.push(`/play/ <head> missing dns-prefetch ${origin}`);
+    } else {
+      const headHtml = head?.innerHTML || "";
+      if (/pygame-web\.github\.io|cdn\.pygame\.org/.test(headHtml)) {
+        errors.push("/play/ <head> must not contain Pygbag CDN hints");
       }
     }
   }

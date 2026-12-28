@@ -1,272 +1,407 @@
-import { test, expect } from "./helpers/browserGame";
-import {
-  waitForPygbagRuntime,
-  readGameState,
-  startGameFromMenu,
-  pressKeyDownUp,
-  holdKeyUntilState,
-  expectNoRuntimeErrors,
-} from "./helpers/browserGame";
+import { test, expect, type Page } from "@playwright/test";
 
 const GAME_PATH = "/play/krakens-wake/";
 
-test.describe("Kraken's Wake match gameplay", () => {
-  test("start from menu produces playing phase with defined shipAngle", async ({
+type GameState = {
+  phase?: string;
+  score?: number;
+  lives?: number;
+  wave?: number;
+  shipX?: number;
+  shipY?: number;
+  shipAngle?: number;
+  balls?: number;
+  barrels?: number;
+  barrelX?: number | null;
+};
+
+async function readState(page: Page): Promise<GameState | null> {
+  return page.evaluate(() => {
+    const raw = (window as unknown as { __pa_game_state_json?: string })
+      .__pa_game_state_json;
+    if (typeof raw !== "string") return null;
+    try {
+      return JSON.parse(raw) as GameState;
+    } catch {
+      return null;
+    }
+  });
+}
+
+async function waitForMenu(page: Page): Promise<void> {
+  await expect.poll(async () => (await readState(page))?.phase).toBe("menu");
+}
+
+async function startGame(page: Page): Promise<void> {
+  await page.locator("#start").click();
+  await expect.poll(async () => (await readState(page))?.phase).toBe("playing");
+}
+
+test.describe("Kraken's Wake (three.js)", () => {
+  test("page loads without python requests, no page errors, and shows title before start but hides it after", async ({
     page,
-  }, testInfo) => {
-    test.setTimeout(120000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
+  }) => {
+    const badRequests: string[] = [];
+    const pageErrors: string[] = [];
 
-    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startGameFromMenu(page, "Space");
-
-    const state = await readGameState(page);
-    expect(state?.phase).toBe("playing");
-    expect(typeof state?.shipAngle).toBe("number");
-    expect(state?.lives).toBeGreaterThan(0);
-    // recoveredErrorCount should be 0 after clean startup
-    expect(state?.recoveredErrorCount).toBe(0);
-    await expectNoRuntimeErrors(page);
-  });
-
-  test("ArrowRight changes shipAngle positive (starboard)", async ({
-    page,
-  }, testInfo) => {
-    test.setTimeout(120000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
-
-    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startGameFromMenu(page, "Space");
-
-    const angleBefore = (await readGameState(page))?.shipAngle ?? 0;
-    // Hold ArrowRight to turn starboard (positive direction)
-    await pressKeyDownUp(page, "ArrowRight", 400);
-    await page.waitForTimeout(50);
-    const angleAfter = (await readGameState(page))?.shipAngle ?? angleBefore;
-    expect(angleAfter).toBeGreaterThan(angleBefore);
-    // Error count should remain 0
-    const state = await readGameState(page);
-    expect(state?.recoveredErrorCount).toBe(0);
-  });
-
-  test("ArrowLeft changes shipAngle negative (port)", async ({
-    page,
-  }, testInfo) => {
-    test.setTimeout(120000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
-
-    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startGameFromMenu(page, "Space");
-
-    // First establish baseline
-    await pressKeyDownUp(page, "ArrowLeft", 300);
-    await page.waitForTimeout(50);
-    const angleAfterLeft = (await readGameState(page))?.shipAngle ?? 0;
-
-    // Now turn right from that position - should increase angle
-    await pressKeyDownUp(page, "ArrowRight", 300);
-    await page.waitForTimeout(50);
-    const angleAfterRight =
-      (await readGameState(page))?.shipAngle ?? angleAfterLeft;
-
-    // Turning right should increase angle from left-turned position
-    expect(angleAfterRight).toBeGreaterThan(angleAfterLeft);
-    // Error count should remain 0
-    const state = await readGameState(page);
-    expect(state?.recoveredErrorCount).toBe(0);
-  });
-
-  test("Space fire increases projectileCount", async ({ page }, testInfo) => {
-    test.setTimeout(120000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
-
-    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    // Start with Enter so firing key isn't consumed during menu transition
-    await startGameFromMenu(page, "Enter");
-
-    // Hold Space while waiting for projectile to appear
-    await holdKeyUntilState(
-      page,
-      "Space",
-      "state => state && state.projectileCount > 0",
-      5000,
-    );
-    // Error count should remain 0 after firing
-    const state = await readGameState(page);
-    expect(state?.recoveredErrorCount).toBe(0);
-  });
-
-  test("expect no runtime errors", async ({ page }, testInfo) => {
-    test.setTimeout(120000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
-
-    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startGameFromMenu(page, "Space");
-    await expectNoRuntimeErrors(page);
-  });
-});
-
-test.describe("Kraken boss encounter", () => {
-  test("fresh load without seed plays ordinary Wave 1", async ({
-    page,
-  }, testInfo) => {
-    test.setTimeout(120000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
-
-    // No addInitScript: clean storage must mean ordinary behavior.
-    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startGameFromMenu(page, "Space");
-    await page.waitForTimeout(15000);
-
-    const state = await readGameState(page);
-    expect(state?.phase).toBe("playing");
-    expect(state?.wave).toBe(0);
-    expect(state?.bossActive).toBe(false);
-    const seedLeft = await page.evaluate(() =>
-      localStorage.getItem("pa-kraken-test-wave"),
-    );
-    expect(seedLeft).toBeNull();
-  });
-
-  test("debug wave reaches boss, damages, defeats, wave resumes", async ({
-    page,
-  }, testInfo) => {
-    test.setTimeout(480000);
-    test.skip(
-      !["chromium-desktop"].includes(testInfo.project.name),
-      `Skipped on ${testInfo.project.name}`,
-    );
-
-    // Test seam: localStorage key set before load (proven pa_store
-    // transport). Ordinary players never carry it; test mode suppresses
-    // best-score submission, so no record contamination.
-    await page.addInitScript(() => {
-      localStorage.setItem("pa-kraken-test-wave", "2");
+    page.on("request", (request) => {
+      const url = request.url().toLowerCase();
+      if (
+        url.includes("pygame") ||
+        url.includes("pygbag") ||
+        url.includes(".tar.gz") ||
+        url.includes(".apk")
+      ) {
+        badRequests.push(request.url());
+      }
     });
+    page.on("pageerror", (error) => {
+      pageErrors.push(String(error));
+    });
+
     await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
-    await waitForPygbagRuntime(page);
-    await startGameFromMenu(page, "Space");
+    await waitForMenu(page);
+
+    const title = page.locator("#title");
+    await expect(title).toBeVisible();
+    await expect(title).toContainText("Kraken's Wake");
+
+    await page.locator("#start").click();
+    await expect
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("playing");
+    await expect(title).toBeHidden();
+
+    expect(badRequests).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("Start button starts the game", async ({ page }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    await startGame(page);
 
     await expect
-      .poll(async () => (await readGameState(page))?.bossActive, {
-        timeout: 120000,
-      })
-      .toBe(true);
-    // One-shot: the seed is consumed at boot, never lingering in storage.
-    const seedLeft = await page.evaluate(() =>
-      localStorage.getItem("pa-kraken-test-wave"),
-    );
-    expect(seedLeft).toBeNull();
-    const maxHp = ((await readGameState(page))?.bossMaxHp as number) ?? 0;
-    expect(maxHp).toBeGreaterThan(0);
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("playing");
+  });
 
-    // Closed-loop aim: face the maw, hold fire, orbit-dodge telegraphs.
-    // Restart-tolerant: a death re-parks the debug wave, so keep fighting.
-    let damaged = false;
-    let defeated = false;
-    const deadline = Date.now() + 420000;
+  test("Enter starts a game with 3 lives at wave 1", async ({ page }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    await page.keyboard.press("Enter");
+
+    await expect
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("playing");
+    await expect.poll(async () => (await readState(page))?.lives).toBe(3);
+    await expect.poll(async () => (await readState(page))?.wave).toBe(1);
+  });
+
+  test("a new game starts with score 0", async ({ page }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    await expect.poll(async () => (await readState(page))?.score).toBe(0);
+  });
+
+  test("holding ArrowRight changes shipAngle, and holding ArrowUp then moves the ship", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    const beforeTurn = await readState(page);
+    const angleBefore = beforeTurn?.shipAngle ?? 0;
+
+    await page.keyboard.down("ArrowRight");
+    try {
+      await expect
+        .poll(async () => (await readState(page))?.shipAngle ?? 0)
+        .not.toBe(angleBefore);
+    } finally {
+      await page.keyboard.up("ArrowRight");
+    }
+
+    const afterTurn = await readState(page);
+    const xBefore = afterTurn?.shipX ?? 0;
+    const yBefore = afterTurn?.shipY ?? 0;
+
+    await page.keyboard.down("ArrowUp");
+    try {
+      await expect
+        .poll(async () => {
+          const state = await readState(page);
+          const dx = Math.abs((state?.shipX ?? 0) - xBefore);
+          const dy = Math.abs((state?.shipY ?? 0) - yBefore);
+          return Math.max(dx, dy);
+        })
+        .toBeGreaterThan(5);
+    } finally {
+      await page.keyboard.up("ArrowUp");
+    }
+  });
+
+  test("holding Space fires: balls becomes more than 0", async ({ page }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
     await page.keyboard.down("Space");
     try {
-      for (let attempt = 0; attempt < 4 && !defeated; attempt++) {
-        const s0 = await readGameState(page);
-        if (s0?.phase === "game-over" || s0?.phase === "menu") {
-          await page.keyboard.up("Space");
-          await page
-            .locator("canvas#canvas")
-            .click({ position: { x: 10, y: 10 } });
-          await page.locator("canvas#canvas").focus();
-          await page.waitForTimeout(200);
-          await pressKeyDownUp(page, "Space", 300);
-          await expect
-            .poll(async () => (await readGameState(page))?.phase, {
-              timeout: 30000,
-            })
-            .toBe("playing");
-          await page.keyboard.down("Space");
-        }
-        await expect
-          .poll(async () => (await readGameState(page))?.bossActive, {
-            timeout: 60000,
-          })
-          .toBe(true);
-        const t0 = Date.now();
-        while (Date.now() - t0 < 120000 && Date.now() < deadline) {
-          const s = await readGameState(page);
-          if (!s?.bossActive) {
-            defeated = true;
-            break;
-          }
-          if (s.phase === "game-over") break;
-          if (((s.bossHp as number) ?? maxHp) < maxHp) damaged = true;
-          const dx =
-            ((s.bossX as number) ?? 0) - ((s.secondaryPosition as number) ?? 0);
-          const dy =
-            ((s.bossY as number) ?? 0) - ((s.playerPosition as number) ?? 0);
-          const dist = Math.hypot(dx, dy);
-          const ang = ((((s.shipAngle as number) ?? 0) % 360) + 360) % 360;
-          // Firing direction is (cos(a-90°), sin(a-90°)). During telegraph
-          // or lunge, orbit (face 90° off + thrust) instead of aiming.
-          // Otherwise hold a 180–260px band: close aims better and
-          // starves lunges of travel room.
-          const evade = s.bossPhase === "telegraph" || s.bossPhase === "lunge";
-          const bearing = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-          const face = evade
-            ? bearing + 90
-            : dist > 260
-              ? bearing
-              : dist < 180
-                ? bearing + 180
-                : bearing;
-          const want = ((face % 360) + 360) % 360;
-          const diff = ((((want - ang) % 360) + 540) % 360) - 180;
-          if (Math.abs(diff) > 8) {
-            const key = diff > 0 ? "ArrowRight" : "ArrowLeft";
-            await page.keyboard.down(key);
-            await page.waitForTimeout(120);
-            await page.keyboard.up(key);
-          }
-          if (evade || dist < 180 || dist > 260) {
-            await page.keyboard.down("ArrowUp");
-            await page.waitForTimeout(250);
-            await page.keyboard.up("ArrowUp");
-          } else {
-            await page.waitForTimeout(150);
-          }
-        }
-      }
-      expect(damaged).toBe(true);
-      expect(defeated).toBe(true);
+      await expect
+        .poll(async () => (await readState(page))?.balls ?? 0)
+        .toBeGreaterThan(0);
     } finally {
       await page.keyboard.up("Space");
     }
+  });
 
-    // Defeat advances the single wave funnel past the boss wave.
-    const after = await readGameState(page);
-    expect((after?.score as number) ?? 0).toBeGreaterThan(0);
-    expect(after?.recoveredErrorCount).toBe(0);
+  test("a finger that goes down on the canvas and slides 80 pixels to the right turns the ship toward 90 degrees and moves it", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    const box = await page.locator("#game-canvas").boundingBox();
+    if (!box) throw new Error("canvas has no bounding box");
+
+    const before = await readState(page);
+    const xBefore = before?.shipX ?? 0;
+    const angleBefore = before?.shipAngle ?? 0;
+
+    const startX = box.x + box.width * 0.5;
+    const startY = box.y + box.height * 0.5;
+    const endX = startX + 80;
+
+    await page.locator("#game-canvas").dispatchEvent("pointerdown", {
+      pointerId: 1,
+      pointerType: "touch",
+      isPrimary: true,
+      clientX: startX,
+      clientY: startY,
+      button: 0,
+      buttons: 1,
+      bubbles: true,
+    });
+
+    await page.evaluate(
+      ({ x, y }) => {
+        window.dispatchEvent(
+          new PointerEvent("pointermove", {
+            pointerId: 1,
+            pointerType: "touch",
+            isPrimary: true,
+            clientX: x,
+            clientY: y,
+            button: 0,
+            buttons: 1,
+            bubbles: true,
+          }),
+        );
+      },
+      { x: endX, y: startY },
+    );
+
+    try {
+      await expect
+        .poll(async () => {
+          const state = await readState(page);
+          const angle = state?.shipAngle ?? 0;
+          const turnedTowardRight = angle > angleBefore;
+          const movedRight = (state?.shipX ?? 0) > xBefore + 10;
+          return turnedTowardRight && movedRight;
+        })
+        .toBe(true);
+    } finally {
+      await page.evaluate(
+        ({ x, y }) => {
+          window.dispatchEvent(
+            new PointerEvent("pointerup", {
+              pointerId: 1,
+              pointerType: "touch",
+              isPrimary: true,
+              clientX: x,
+              clientY: y,
+              button: 0,
+              buttons: 0,
+              bubbles: true,
+            }),
+          );
+        },
+        { x: endX, y: startY },
+      );
+    }
+  });
+
+  test("pause button opens the pause menu", async ({ page }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    await page.locator("#pause").click();
+
+    await expect
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("paused");
+    await expect(page.locator("#menu")).toBeVisible();
+  });
+
+  test("Escape pauses a running game, barrelX stays the same for half a second, Continue resumes", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    await expect
+      .poll(async () => (await readState(page))?.barrelX)
+      .not.toBeNull();
+
+    await page.keyboard.press("Escape");
+
+    await expect
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("paused");
+    await expect(page.locator("#menu")).toBeVisible();
+
+    const paused = await readState(page);
+    const pausedBarrelX = paused?.barrelX;
+
+    await page.waitForTimeout(500);
+
+    const still = await readState(page);
+    expect(still?.barrelX).toBe(pausedBarrelX);
+
+    await page.locator("#continue").click();
+
+    await expect
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("playing");
+    await expect(page.locator("#menu")).toBeHidden();
+  });
+
+  test("Start over from the pause menu returns to the title screen", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#menu")).toBeVisible();
+
+    await page.locator("#restart").click();
+
+    await expect.poll(async () => (await readState(page))?.phase).toBe("menu");
+    await expect(page.locator("#menu")).toBeHidden();
+    await expect(page.locator("#start")).toBeVisible();
+    await expect(page.locator("#title")).toBeVisible();
+  });
+
+  test("pause menu shows Continue, Start over, Sound, and Back to the arcade", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#menu")).toBeVisible();
+
+    await expect(page.locator("#continue")).toBeVisible();
+    await expect(page.locator("#continue")).toHaveText("Continue");
+    await expect(page.locator("#restart")).toBeVisible();
+    await expect(page.locator("#restart")).toHaveText("Start over");
+    await expect(page.locator("#sound")).toBeVisible();
+    await expect(page.locator("#leave")).toBeVisible();
+    await expect(page.locator("#leave")).toHaveText("Back to the arcade");
+  });
+
+  test("Back link on the title screen points to /play/", async ({ page }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    await expect(page.locator("#back")).toHaveAttribute("href", "/play/");
+  });
+
+  test("a best score saved by the old game is shown in #best", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "pa-kraken-scores",
+        JSON.stringify({ asteroids: { score: 8585, date: "2026-01-02" } }),
+      );
+    });
+
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    const best = page.locator("#best");
+    await expect(best).toBeVisible();
+    await expect(best).toContainText("8585");
+  });
+
+  test("sound switched off in pause menu stays off after reload and #back leads to /play/", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#menu")).toBeVisible();
+
+    await page.locator("#sound").click();
+    await expect(page.locator("#sound")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    await expect(page.locator("#back")).toHaveAttribute("href", "/play/");
+
+    await startGame(page);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#menu")).toBeVisible();
+    await expect(page.locator("#sound")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  test("continue resumes the game after pausing with the pause button", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await startGame(page);
+
+    await page.locator("#pause").click();
+    await expect
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("paused");
+
+    await page.locator("#continue").click();
+
+    await expect
+      .poll(async () => (await readState(page))?.phase)
+      .toBe("playing");
+    await expect(page.locator("#menu")).toBeHidden();
+  });
+
+  test("starting a game hides the back link and the title and shows the pause button", async ({
+    page,
+  }) => {
+    await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
+    await waitForMenu(page);
+
+    await expect(page.locator("#back")).toBeVisible();
+    await expect(page.locator("#title")).toBeVisible();
+    await expect(page.locator("#pause")).toBeHidden();
+
+    await startGame(page);
+
+    await expect(page.locator("#back")).toBeHidden();
+    await expect(page.locator("#title")).toBeHidden();
+    await expect(page.locator("#pause")).toBeVisible();
   });
 });

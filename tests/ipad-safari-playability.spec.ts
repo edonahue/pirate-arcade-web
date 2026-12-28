@@ -14,6 +14,8 @@ import {
 } from "./helpers/diagnostics";
 import { pygbagGameIds } from "./helpers/gameRegistry";
 
+const hasPythonGame = pygbagGameIds().length > 0;
+
 const IPAD_PROJECT = "ipad-landscape";
 const PYGAR_TIMEOUT = 180000;
 const ACTION_TIMEOUT = 30000;
@@ -170,82 +172,84 @@ test.describe("iPad Safari Playability", () => {
 
   // ─── Kraken's Wake (Asteroids / touch) ──────────────────────
 
-  test.describe("Kraken's Wake", () => {
-    test("touch buttons dispatch THRUST and FIRE", async ({
-      page,
-    }, testInfo) => {
-      const collector = createDiagnosticCollector();
-      collector.start(page);
-      await page.goto("/play/krakens-wake/");
-      const canBoot = await page
-        .waitForFunction(
-          () => {
-            const m = (window as any).__paBootMetrics;
-            const loading = document.getElementById("game-loading");
-            return m?.["game-ready"] && loading?.classList.contains("hidden");
-          },
-          { timeout: PYGAR_TIMEOUT, polling: 500 },
-        )
-        .then(() => true)
-        .catch(() => false);
-      test.skip(!canBoot, "krakens wake did not boot on ipad");
+  if (hasPythonGame)
+    test.describe("Kraken's Wake", () => {
+      test("touch buttons dispatch THRUST and FIRE", async ({
+        page,
+      }, testInfo) => {
+        const collector = createDiagnosticCollector();
+        collector.start(page);
+        await page.goto("/play/krakens-wake/");
+        const canBoot = await page
+          .waitForFunction(
+            () => {
+              const m = (window as any).__paBootMetrics;
+              const loading = document.getElementById("game-loading");
+              return m?.["game-ready"] && loading?.classList.contains("hidden");
+            },
+            { timeout: PYGAR_TIMEOUT, polling: 500 },
+          )
+          .then(() => true)
+          .catch(() => false);
+        test.skip(!canBoot, "krakens wake did not boot on ipad");
 
-      await tapButtonBySelector(page, '.btn-thrust[data-dir="thrust"]');
-      await tapButtonBySelector(page, '.btn-fire[data-dir="fire"]');
+        await tapButtonBySelector(page, '.btn-thrust[data-dir="thrust"]');
+        await tapButtonBySelector(page, '.btn-fire[data-dir="fire"]');
 
-      const debug = await readPirateInputDebug(page);
-      const calls = debug?.bridgeCalls || [];
-      expect(
-        calls.some(
-          (c: { key: string; down: boolean }) => c.key === "ArrowUp" && c.down,
-        ),
-      ).toBe(true);
-      expect(
-        calls.some(
-          (c: { key: string; down: boolean }) => c.key === "Space" && c.down,
-        ),
-      ).toBe(true);
+        const debug = await readPirateInputDebug(page);
+        const calls = debug?.bridgeCalls || [];
+        expect(
+          calls.some(
+            (c: { key: string; down: boolean }) =>
+              c.key === "ArrowUp" && c.down,
+          ),
+        ).toBe(true);
+        expect(
+          calls.some(
+            (c: { key: string; down: boolean }) => c.key === "Space" && c.down,
+          ),
+        ).toBe(true);
 
-      const hasPixels = await canvasHasNonBgPixels(page);
-      expect(hasPixels).toBe(true);
+        const hasPixels = await canvasHasNonBgPixels(page);
+        expect(hasPixels).toBe(true);
 
-      const snapshot = await collector.snapshot(testInfo);
-      await collector.attach(testInfo, "scenario", snapshot);
-      expect(blockingErrors(snapshot)).toEqual([]);
+        const snapshot = await collector.snapshot(testInfo);
+        await collector.attach(testInfo, "scenario", snapshot);
+        expect(blockingErrors(snapshot)).toEqual([]);
+      });
+
+      test("pause dispatches Escape via bridge", async ({ page }, testInfo) => {
+        const collector = createDiagnosticCollector();
+        collector.start(page);
+        await page.goto("/play/krakens-wake/");
+        const canBoot = await page
+          .waitForFunction(
+            () => {
+              const m = (window as any).__paBootMetrics;
+              const loading = document.getElementById("game-loading");
+              return m?.["game-ready"] && loading?.classList.contains("hidden");
+            },
+            { timeout: PYGAR_TIMEOUT, polling: 500 },
+          )
+          .then(() => true)
+          .catch(() => false);
+        test.skip(!canBoot, "krakens wake did not boot on ipad");
+
+        await tapButtonBySelector(page, '.btn-pause[data-dir="pause"]');
+
+        const debug = await readPirateInputDebug(page);
+        const calls = debug?.bridgeCalls || [];
+        expect(
+          calls.some(
+            (c: { key: string; down: boolean }) => c.key === "Escape" && c.down,
+          ),
+        ).toBe(true);
+
+        const snapshot = await collector.snapshot(testInfo);
+        await collector.attach(testInfo, "scenario", snapshot);
+        expect(blockingErrors(snapshot)).toEqual([]);
+      });
     });
-
-    test("pause dispatches Escape via bridge", async ({ page }, testInfo) => {
-      const collector = createDiagnosticCollector();
-      collector.start(page);
-      await page.goto("/play/krakens-wake/");
-      const canBoot = await page
-        .waitForFunction(
-          () => {
-            const m = (window as any).__paBootMetrics;
-            const loading = document.getElementById("game-loading");
-            return m?.["game-ready"] && loading?.classList.contains("hidden");
-          },
-          { timeout: PYGAR_TIMEOUT, polling: 500 },
-        )
-        .then(() => true)
-        .catch(() => false);
-      test.skip(!canBoot, "krakens wake did not boot on ipad");
-
-      await tapButtonBySelector(page, '.btn-pause[data-dir="pause"]');
-
-      const debug = await readPirateInputDebug(page);
-      const calls = debug?.bridgeCalls || [];
-      expect(
-        calls.some(
-          (c: { key: string; down: boolean }) => c.key === "Escape" && c.down,
-        ),
-      ).toBe(true);
-
-      const snapshot = await collector.snapshot(testInfo);
-      await collector.attach(testInfo, "scenario", snapshot);
-      expect(blockingErrors(snapshot)).toEqual([]);
-    });
-  });
 
   // ─── Gameplay Outcome Tests ────────────────────────────
   // These tests use the shared gameplay-state contract to verify
@@ -331,34 +335,35 @@ test.describe("iPad Safari Playability", () => {
         });
       });
 
-    test.describe("Kraken's Wake", () => {
-      test("START transitions from menu to playing", async ({
-        page,
-      }, testInfo) => {
-        test.skip(
-          testInfo.project.name !== IPAD_PROJECT,
-          `only runs on ${IPAD_PROJECT}`,
-        );
-        const collector = createDiagnosticCollector();
-        collector.start(page);
-        await page.goto("/play/krakens-wake/");
-        await waitForPygbagCanvas(page);
+    if (hasPythonGame)
+      test.describe("Kraken's Wake", () => {
+        test("START transitions from menu to playing", async ({
+          page,
+        }, testInfo) => {
+          test.skip(
+            testInfo.project.name !== IPAD_PROJECT,
+            `only runs on ${IPAD_PROJECT}`,
+          );
+          const collector = createDiagnosticCollector();
+          collector.start(page);
+          await page.goto("/play/krakens-wake/");
+          await waitForPygbagCanvas(page);
 
-        expect(await readGameState(page)).toBeTruthy();
-        await expectGamePhase(page, "menu");
+          expect(await readGameState(page)).toBeTruthy();
+          await expectGamePhase(page, "menu");
 
-        // Asteroids mode hides action button; use primary key (Space)
-        await page.keyboard.press("Space");
+          // Asteroids mode hides action button; use primary key (Space)
+          await page.keyboard.press("Space");
 
-        await expectGamePhase(page, "playing");
-        const state = await readGameState(page);
-        expect(state?.score).toBe(0);
+          await expectGamePhase(page, "playing");
+          const state = await readGameState(page);
+          expect(state?.score).toBe(0);
 
-        const snapshot = await collector.snapshot(testInfo);
-        await collector.attach(testInfo, "scenario", snapshot);
-        expect(blockingErrors(snapshot)).toEqual([]);
+          const snapshot = await collector.snapshot(testInfo);
+          await collector.attach(testInfo, "scenario", snapshot);
+          expect(blockingErrors(snapshot)).toEqual([]);
+        });
       });
-    });
   });
 
   // ─── Race to Treasure Island (Phaser / touch) ───────────────

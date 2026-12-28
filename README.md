@@ -7,7 +7,7 @@ A pirate-themed arcade collection and a public build experiment exploring zero-c
 
 ## What this demonstrates
 
-- **Product judgment**: Choosing Pygbag for arcade ports, three.js for a 3D browser game, and Phaser for a web-native racer
+- **Product judgment**: Choosing three.js for 3D browser games and Phaser for a web-native racer
 - **Design competence**: Dark-first pirate arcade aesthetic, mobile-responsive, accessible
 - **Engineering discipline**: Playwright test suite, multi-step automated release gate, screenshot validation
 - **AI workflow**: OpenCode + free models (DeepSeek V4, Nemotron) on local hardware, no paid subscriptions
@@ -15,12 +15,12 @@ A pirate-themed arcade collection and a public build experiment exploring zero-c
 
 ## The Games
 
-| Game                        | Engine                      | Platform          | Key Tech                                              |
-| --------------------------- | --------------------------- | ----------------- | ----------------------------------------------------- |
-| Cannonball Clash            | three.js (web-native)       | Browser + Desktop | 3D scene, steer with one thumb                        |
-| Treasure Cove               | three.js (web-native)       | Browser + Desktop | A 3D fortress, and steering and firing with one thumb |
-| Kraken's Wake               | Pygbag / WebAssembly        | Browser + Desktop | Momentum-based controls, survival loop                |
-| **Race to Treasure Island** | **Phaser 4.3 (web-native)** | **Browser only**  | **Seeded RNG, wind boost, AI rival**                  |
+| Game                        | Engine                      | Platform          | Key Tech                                                            |
+| --------------------------- | --------------------------- | ----------------- | ------------------------------------------------------------------- |
+| Cannonball Clash            | three.js (web-native)       | Browser + Desktop | 3D scene, steer with one thumb                                      |
+| Treasure Cove               | three.js (web-native)       | Browser + Desktop | A 3D fortress, and steering and firing with one thumb               |
+| Kraken's Wake               | three.js (web-native)       | Browser + Desktop | A stormy sea with real waves, and sailing and firing with one thumb |
+| **Race to Treasure Island** | **Phaser 4.3 (web-native)** | **Browser only**  | **Seeded RNG, wind boost, AI rival**                                |
 
 ## Stack
 

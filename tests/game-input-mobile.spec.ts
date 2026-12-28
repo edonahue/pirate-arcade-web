@@ -34,7 +34,9 @@ import {
   createDiagnosticCollector,
   blockingErrors,
 } from "./helpers/diagnostics";
-import { pygbagOnly } from "./helpers/gameRegistry";
+import { pygbagOnly, pygbagGameIds } from "./helpers/gameRegistry";
+
+const hasPythonGame = pygbagGameIds().length > 0;
 
 interface TouchTest {
   desc: string;
@@ -397,71 +399,76 @@ for (const game of GAMES) {
 // the WASM runtime) rather than waiting for full runtime startup.
 // The runtime is exercised on real devices per
 // `tests/TESTING_CHECKLIST.md`.
-test.describe(`${ASTEROIDS_GAME.name} - mobile input`, () => {
-  test("touch overlay reports asteroids mode", async ({ page }) => {
-    await page.goto(ASTEROIDS_GAME.path, { waitUntil: "domcontentloaded" });
+if (hasPythonGame)
+  test.describe(`${ASTEROIDS_GAME.name} - mobile input`, () => {
+    test("touch overlay reports asteroids mode", async ({ page }) => {
+      await page.goto(ASTEROIDS_GAME.path, { waitUntil: "domcontentloaded" });
 
-    // The overlay should have data-controls="asteroids" set by
-    // the page's inline script (see public/play/krakens-wake/index.html)
-    // — this runs before WASM startup, so we don't wait for runtime.
-    const mode = await page
-      .locator("#touch-overlay")
-      .getAttribute("data-controls");
-    expect(
-      mode,
-      "touch overlay data-controls attribute should be 'asteroids'",
-    ).toBe("asteroids");
-
-    // The asteroids-specific buttons should exist in the DOM
-    await expect(page.locator('.btn-thrust[data-dir="thrust"]')).toHaveCount(1);
-    await expect(page.locator('.btn-fire[data-dir="fire"]')).toHaveCount(1);
-
-    // The standard action button should also exist in DOM (just
-    // hidden via CSS) — confirm data-dir is present.
-    await expect(page.locator('.btn-action[data-dir="action"]')).toHaveCount(1);
-  });
-
-  test("asteroids-mode tap sequence does not cause JS errors", async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      !MOBILE_PROJECTS.includes(testInfo.project.name),
-      `Asteroids mobile test skipped on ${testInfo.project.name}`,
-    );
-
-    const collector = createDiagnosticCollector();
-    collector.start(page);
-
-    await page.goto(ASTEROIDS_GAME.path, { waitUntil: "domcontentloaded" });
-    // Skipping waitForPygbagRuntime: see comment at the top of
-    // this describe. The tap sequence is dispatched against the
-    // touch overlay's pointer handlers, which are wired before
-    // WASM startup.
-
-    const overlayBox = await page.locator("#touch-overlay").boundingBox();
-    if (!overlayBox) {
-      // Portrait mode — skip the rest of the test (not a failure)
-      test.skip(true, "Touch overlay not laid out (portrait mode?)");
-    }
-
-    for (const test of ASTEROIDS_GAME.touchTests) {
-      const px = test.x * overlayBox!.width;
-      const py = test.y * overlayBox!.height;
-      await dispatchTouchSequence(
-        page,
-        [{ x: px, y: py, durationMs: test.durationMs ?? 200 }],
-        test.durationMs ?? 200,
-      );
-      await page.waitForTimeout(100);
-
-      const snapshot = await collector.snapshot(testInfo);
-      const blocking = blockingErrors(snapshot);
+      // The overlay should have data-controls="asteroids" set by
+      // the page's inline script (see public/play/krakens-wake/index.html)
+      // — this runs before WASM startup, so we don't wait for runtime.
+      const mode = await page
+        .locator("#touch-overlay")
+        .getAttribute("data-controls");
       expect(
-        blocking,
-        `Blocking errors after "${test.desc}": ${blocking.join(", ")}`,
-      ).toEqual([]);
-    }
+        mode,
+        "touch overlay data-controls attribute should be 'asteroids'",
+      ).toBe("asteroids");
 
-    await collector.captureAndAttach(testInfo, "asteroids-tap");
+      // The asteroids-specific buttons should exist in the DOM
+      await expect(page.locator('.btn-thrust[data-dir="thrust"]')).toHaveCount(
+        1,
+      );
+      await expect(page.locator('.btn-fire[data-dir="fire"]')).toHaveCount(1);
+
+      // The standard action button should also exist in DOM (just
+      // hidden via CSS) — confirm data-dir is present.
+      await expect(page.locator('.btn-action[data-dir="action"]')).toHaveCount(
+        1,
+      );
+    });
+
+    test("asteroids-mode tap sequence does not cause JS errors", async ({
+      page,
+    }, testInfo) => {
+      test.skip(
+        !MOBILE_PROJECTS.includes(testInfo.project.name),
+        `Asteroids mobile test skipped on ${testInfo.project.name}`,
+      );
+
+      const collector = createDiagnosticCollector();
+      collector.start(page);
+
+      await page.goto(ASTEROIDS_GAME.path, { waitUntil: "domcontentloaded" });
+      // Skipping waitForPygbagRuntime: see comment at the top of
+      // this describe. The tap sequence is dispatched against the
+      // touch overlay's pointer handlers, which are wired before
+      // WASM startup.
+
+      const overlayBox = await page.locator("#touch-overlay").boundingBox();
+      if (!overlayBox) {
+        // Portrait mode — skip the rest of the test (not a failure)
+        test.skip(true, "Touch overlay not laid out (portrait mode?)");
+      }
+
+      for (const test of ASTEROIDS_GAME.touchTests) {
+        const px = test.x * overlayBox!.width;
+        const py = test.y * overlayBox!.height;
+        await dispatchTouchSequence(
+          page,
+          [{ x: px, y: py, durationMs: test.durationMs ?? 200 }],
+          test.durationMs ?? 200,
+        );
+        await page.waitForTimeout(100);
+
+        const snapshot = await collector.snapshot(testInfo);
+        const blocking = blockingErrors(snapshot);
+        expect(
+          blocking,
+          `Blocking errors after "${test.desc}": ${blocking.join(", ")}`,
+        ).toEqual([]);
+      }
+
+      await collector.captureAndAttach(testInfo, "asteroids-tap");
+    });
   });
-});
