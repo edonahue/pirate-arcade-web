@@ -73,8 +73,8 @@ function buildHeadGeometry(): THREE.BufferGeometry {
     const y = pos.getY(i);
     const z = pos.getZ(i);
 
-    // Stretch to 1.5 in height.
-    let ny = y * 1.5;
+    // Stretch to 1.5 in height, and reach deeper under water.
+    let ny = y < 0 ? y * 2.2 : y * 1.5;
 
     // Taper toward top: narrower there.
     const topT = smoothstep(0.2, 1.6, ny);
@@ -95,6 +95,13 @@ function buildHeadGeometry(): THREE.BufferGeometry {
     nx += (nx / len) * bump;
     ny += (ny / len) * bump * 0.5;
     nz += (nz / len) * bump;
+
+    // Cut the lower edge straight and keep it deep under water.
+    if (ny < -2.3) {
+      ny = -2.3;
+      nx = x * taper;
+      nz = z * taper - lean;
+    }
 
     pos.setXYZ(i, nx, ny, nz);
 
@@ -120,7 +127,7 @@ function buildHeadGeometry(): THREE.BufferGeometry {
 }
 
 function makeArmGeometry(): THREE.BufferGeometry {
-  const vertexCount = RINGS * RADIAL;
+  const vertexCount = RINGS * RADIAL + 1;
   const positions = new Float32Array(vertexCount * 3);
   const uvs = new Float32Array(vertexCount * 2);
   const indices: number[] = [];
@@ -133,6 +140,10 @@ function makeArmGeometry(): THREE.BufferGeometry {
       uvs[idx + 1] = v;
     }
   }
+  // Cap center uv.
+  const capUv = RINGS * RADIAL * 2;
+  uvs[capUv] = 0.5;
+  uvs[capUv + 1] = 0;
 
   for (let ring = 0; ring < RINGS - 1; ring += 1) {
     for (let r = 0; r < RADIAL; r += 1) {
@@ -140,8 +151,16 @@ function makeArmGeometry(): THREE.BufferGeometry {
       const b = ring * RADIAL + ((r + 1) % RADIAL);
       const c = (ring + 1) * RADIAL + r;
       const d = (ring + 1) * RADIAL + ((r + 1) % RADIAL);
-      indices.push(a, c, b, b, c, d);
+      indices.push(a, b, c, b, d, c);
     }
+  }
+
+  // Close the thick root end with a cap.
+  const capCenter = RINGS * RADIAL;
+  for (let r = 0; r < RADIAL; r += 1) {
+    const cur = r;
+    const next = (r + 1) % RADIAL;
+    indices.push(capCenter, next, cur);
   }
 
   const geo = new THREE.BufferGeometry();
@@ -178,7 +197,7 @@ function computeArmPoints(
 
   // Base: 1.4 from middle under water.
   let px = out.x * 1.4;
-  let py = -0.6;
+  let py = -1.1;
   let pz = out.z * 1.4;
 
   // Initial direction: outward and upward.
@@ -325,6 +344,10 @@ function fillArmGeometry(
     }
   }
 
+  // Cap center at the thick root end.
+  const root = centers[0];
+  pos.setXYZ(RINGS * RADIAL, root.x, root.y, root.z);
+
   pos.needsUpdate = true;
   arm.geometry.computeVertexNormals();
   return { centers, tangents };
@@ -455,7 +478,7 @@ export function createKraken(scene: THREE.Scene): KrakenView {
       geometry,
       mesh,
       phaseOffset: i * 1.37,
-      length: ARM_LENGTHS[i % ARM_LENGTHS.length],
+      length: ARM_LENGTHS[i % ARM_LENGTHS.length] * 1.15,
       baseAngle,
       side,
       out,
@@ -533,10 +556,23 @@ export function createKraken(scene: THREE.Scene): KrakenView {
     centers: THREE.Vector3[],
     tangents: THREE.Vector3[],
   ): void {
+    // First suckers begin where the arm leaves the water (local y ~ 0).
+    let startT = 0.18;
+    for (let i = 0; i < RINGS - 1; i += 1) {
+      const y0 = centers[i].y;
+      const y1 = centers[i + 1].y;
+      if (y0 <= 0 && y1 >= 0) {
+        const f = y1 === y0 ? 0 : clamp((0 - y0) / (y1 - y0), 0, 1);
+        startT = clamp((i + f) / (RINGS - 1), 0.05, 0.82);
+        break;
+      }
+    }
+
     for (let row = 0; row < 2; row += 1) {
       const rowSide = row === 0 ? -1 : 1;
       for (let j = 0; j < SUCKERS_PER_ROW; j += 1) {
-        const t = 0.18 + (j / (SUCKERS_PER_ROW - 1)) * 0.68;
+        const p = j / (SUCKERS_PER_ROW - 1);
+        const t = startT + p * (0.86 - startT);
         const ringF = t * (RINGS - 1);
         const i0 = Math.floor(ringF);
         const i1 = Math.min(RINGS - 1, i0 + 1);
@@ -572,12 +608,13 @@ export function createKraken(scene: THREE.Scene): KrakenView {
         const rb = db / dLen;
 
         const radius = ringRadius(t) + 0.03;
+        const suckerScale = lerp(1.15, 0.5, p);
         dummy.position.set(
           c.x + (tmpNormal.x * rn + tmpBinormal.x * rb) * radius,
           c.y + (tmpNormal.y * rn + tmpBinormal.y * rb) * radius,
           c.z + (tmpNormal.z * rn + tmpBinormal.z * rb) * radius,
         );
-        dummy.scale.set(1, 1, 1);
+        dummy.scale.set(suckerScale, suckerScale, suckerScale);
         dummy.lookAt(
           dummy.position.x + dir.x,
           dummy.position.y + dir.y,
