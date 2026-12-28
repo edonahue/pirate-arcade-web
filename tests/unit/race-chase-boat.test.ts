@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBoat, stepBoat } from "../../src/games/race-chase/core/boat";
-import { createCourse } from "../../src/games/race-chase/core/course";
+import { bend, createCourse } from "../../src/games/race-chase/core/course";
 import { TUNING } from "../../src/games/race-chase/core/tuning";
 import type { Course } from "../../src/games/race-chase/core/course";
 import type { Boat } from "../../src/games/race-chase/core/boat";
@@ -53,24 +53,39 @@ describe("race chase course", () => {
     }
   });
 
-  it("has the three gates, three gusts and the course length", () => {
+  it("has the six gates, five gusts and the course length", () => {
     const c = createCourse(3);
     expect(c.length).toBe(TUNING.length);
 
-    expect(c.gates.map((gate) => gate.at)).toEqual([380, 740, 1080]);
+    expect(c.gates.map((gate) => gate.at)).toEqual([
+      380, 760, 1140, 1500, 1860, 2240,
+    ]);
     for (const gate of c.gates) {
       expect(Math.abs(gate.fast)).toBe(5);
       expect(Math.abs(gate.clean)).toBe(9);
       expect(gate.fast * gate.clean).toBe(-45);
     }
 
-    expect(c.gusts.map((gust) => gust.from)).toEqual([160, 520, 860]);
+    expect(c.gusts.map((gust) => gust.from)).toEqual([
+      160, 540, 920, 1640, 2020,
+    ]);
     for (const gust of c.gusts) {
       expect(gust.to - gust.from).toBe(120);
       expect(gust.width).toBe(11);
       expect(gust.x).toBeGreaterThanOrEqual(-11);
       expect(gust.x).toBeLessThanOrEqual(11);
     }
+  });
+
+  it("bends the channel smoothly and then holds", () => {
+    expect(bend(0)).toBe(0);
+    expect(bend(780)).toBe(0);
+    expect(bend(950)).toBeCloseTo(30, 9);
+    expect(bend(1120)).toBe(60);
+    expect(bend(1400)).toBe(60);
+    expect(bend(1750)).toBeCloseTo(5, 9);
+    expect(bend(1980)).toBe(-50);
+    expect(bend(2600)).toBe(-50);
   });
 });
 
@@ -113,6 +128,18 @@ describe("race chase speed", () => {
     stepBoat(boat, { x: 0, boost: true }, course(), 1 / 60, other);
     expect(boat.wind).toBeCloseTo(
       TUNING.wind - (TUNING.drain * TUNING.draftDrain) / 60,
+      9,
+    );
+  });
+
+  it("refills wind faster in the wake of another boat", () => {
+    const boat = createBoat(100, 0);
+    const other = createBoat(100 + 10, 0);
+    boat.wind = 50;
+    stepBoat(boat, { x: 0, boost: false }, course(), 1 / 60, other);
+    expect(boat.drafting).toBe(true);
+    expect(boat.wind).toBeCloseTo(
+      50 + (TUNING.refill * TUNING.draftRefill) / 60,
       9,
     );
   });
@@ -213,6 +240,37 @@ describe("race chase steering", () => {
     boat.vx = 100;
     stepBoat(boat, { x: 5, boost: false }, course(), 0.5);
     expect(boat.x).toBe(5);
+  });
+
+  it("lets a knocked boat be pushed without steering", () => {
+    const boat = createBoat(0, 0);
+    boat.vx = 10;
+    boat.knock = 0.4;
+    stepBoat(boat, { x: -5, boost: false }, course(), 1 / 60);
+    expect(boat.x).toBeCloseTo(10 / 60, 9);
+    expect(boat.vx).toBe(10);
+    expect(boat.knock).toBeCloseTo(0.4 - 1 / 60, 9);
+  });
+
+  it("keeps a knocked boat inside the edges", () => {
+    const boat = createBoat(0, TUNING.half - halfHull - 0.1);
+    boat.vx = 100;
+    boat.knock = 0.4;
+    stepBoat(boat, { x: 0, boost: false }, course(), 1 / 60);
+    expect(boat.x).toBe(TUNING.half - halfHull);
+    expect(boat.vx).toBe(100);
+  });
+
+  it("steers again once the knock has passed", () => {
+    const boat = createBoat(0, 0);
+    boat.vx = 10;
+    boat.knock = 0.01;
+    stepBoat(boat, { x: 5, boost: false }, course(), 1 / 60);
+    expect(boat.knock).toBe(0);
+    const x = boat.x;
+    stepBoat(boat, { x: 5, boost: false }, course(), 1 / 60);
+    expect(boat.x).toBeGreaterThan(x);
+    expect(boat.vx).not.toBe(10);
   });
 
   it("keeps the hull middle within the half minus half hull", () => {

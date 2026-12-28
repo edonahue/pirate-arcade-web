@@ -16,6 +16,8 @@ export type Boat = {
   stun: number;
   fast: number;
   hits: number;
+  knock: number;
+  drafting: boolean;
 };
 
 export type BoatInput = { x: number; boost: boolean };
@@ -31,6 +33,8 @@ export function createBoat(s: number, x: number): Boat {
     stun: 0,
     fast: 0,
     hits: 0,
+    knock: 0,
+    drafting: false,
   };
 }
 
@@ -48,18 +52,24 @@ export function stepBoat(
   const maxX = TUNING.half - TUNING.hullWidth / 2;
 
   // 1. Steering: the middle of the hull stays within half - hullWidth / 2.
-  const limit = TUNING.side * (boat.stun > 0 ? TUNING.stunSteer : 1);
-  const target = clamp(input.x, -maxX, maxX);
-  const wanted = clamp((target - boat.x) / TUNING.smooth, -limit, limit);
-  boat.vx += (wanted - boat.vx) * Math.min(1, (2 * dt) / TUNING.smooth);
-  const oldX = boat.x;
-  boat.x = clamp(boat.x + boat.vx * dt, -maxX, maxX);
-  // The boat must not shoot past the place it steers for.
-  if (
-    (oldX < target && boat.x > target) ||
-    (oldX > target && boat.x < target)
-  ) {
-    boat.x = target;
+  const knocked = boat.knock > 0;
+  boat.knock = Math.max(0, boat.knock - dt);
+  if (!knocked) {
+    const limit = TUNING.side * (boat.stun > 0 ? TUNING.stunSteer : 1);
+    const target = clamp(input.x, -maxX, maxX);
+    const wanted = clamp((target - boat.x) / TUNING.smooth, -limit, limit);
+    boat.vx += (wanted - boat.vx) * Math.min(1, (2 * dt) / TUNING.smooth);
+    const oldX = boat.x;
+    boat.x = clamp(boat.x + boat.vx * dt, -maxX, maxX);
+    // The boat must not shoot past the place it steers for.
+    if (
+      (oldX < target && boat.x > target) ||
+      (oldX > target && boat.x < target)
+    ) {
+      boat.x = target;
+    }
+  } else {
+    boat.x = clamp(boat.x + boat.vx * dt, -maxX, maxX);
   }
 
   // 2. Wind: gusts, drafting and the boost lock.
@@ -74,6 +84,7 @@ export function stepBoat(
     other.s - boat.s > TUNING.hullLength / 2 &&
     other.s - boat.s < TUNING.draftLength + TUNING.hullLength &&
     Math.abs(other.x - boat.x) < TUNING.draftSide;
+  boat.drafting = drafting;
 
   boat.boosting =
     input.boost && !boat.locked && boat.stun <= 0 && boat.wind > 0;
@@ -85,7 +96,11 @@ export function stepBoat(
       (drafting ? TUNING.draftDrain : 1);
     boat.wind = clamp(boat.wind - drain * dt, 0, TUNING.wind);
   } else {
-    boat.wind = clamp(boat.wind + TUNING.refill * dt, 0, TUNING.wind);
+    boat.wind = clamp(
+      boat.wind + TUNING.refill * (drafting ? TUNING.draftRefill : 1) * dt,
+      0,
+      TUNING.wind,
+    );
   }
 
   // 3. Speed: boost or base, times gust, fast and stun factors.

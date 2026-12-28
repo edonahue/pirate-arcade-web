@@ -1,8 +1,9 @@
 // Race Chase: the course the boat sailed across.
 //
-// Three gates (the rocks) at 380, 740 and 1080, each with a fast
-// gap and a clean gap, and three gusts from 160, 520 and 860.
-// Everything that depends on a seed comes from chance(seed).
+// Six gates (the rocks) at 380, 760, 1140, 1500, 1860 and 2240,
+// each with a fast gap and a clean gap, and five gusts from 160,
+// 540, 920, 1640 and 2020. Everything that depends on a seed comes
+// from chance(seed).
 
 import { chance } from "../../cannonball-clash/core/chance";
 import { TUNING } from "./tuning";
@@ -17,12 +18,12 @@ export function createCourse(seed: number): Course {
   // must hand out different courses.
   for (let i = 0; i < 3; i += 1) c.random();
 
-  const gates = [380, 740, 1080].map((at) => {
+  const gates = [380, 760, 1140, 1500, 1860, 2240].map((at) => {
     const side = c.choice([-1, 1]);
     return { at, fast: 5 * side, clean: -9 * side };
   });
 
-  const gusts = [160, 520, 860].map((from) => ({
+  const gusts = [160, 540, 920, 1640, 2020].map((from) => ({
     from,
     to: from + 120,
     x: c.uniform(-11, 11),
@@ -30,4 +31,14 @@ export function createCourse(seed: number): Course {
   }));
 
   return { length: TUNING.length, gates, gusts };
+}
+
+// How far the middle of the channel has turned to the side at s.
+// Only the drawing uses it, the rules sail a straight course.
+export function bend(s: number): number {
+  const turn = (from: number, to: number, by: number): number => {
+    const t = Math.min(1, Math.max(0, (s - from) / (to - from)));
+    return by * t * t * (3 - 2 * t);
+  };
+  return turn(780, 1120, 60) + turn(1520, 1980, -110);
 }
