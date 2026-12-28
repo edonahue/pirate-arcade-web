@@ -92,7 +92,7 @@
     "desktopUrl": "https://github.com/edonahue/pirate-arcade/releases",
     "screenshot": "/images/screenshot-krakens-wake.png",
     "controlMode": "asteroids",
-    "engine": "pygbag",
+    "engine": "three",
     "touchDifficulty": "harder",
     "touchDifficultyLabel": "Harder on touch",
     "challenge": "harder",
