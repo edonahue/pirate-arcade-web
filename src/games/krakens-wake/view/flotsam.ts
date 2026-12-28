@@ -15,7 +15,7 @@ const MAX_BARRELS = 40;
 const MAX_TREASURES = 8;
 
 const BARREL_REFERENCE_RADIUS = 80;
-const BARREL_MID_RADIUS = 0.63;
+const BARREL_MID_RADIUS = 0.66;
 const FOAM_COLOR = 0xa9bccb;
 const ROCK_COLOR = 0x39424e;
 const TREASURE_LIFE_MAX = 6.0;
@@ -58,27 +58,44 @@ function buildBarrelGeometry(): THREE.BufferGeometry {
     points.push(new THREE.Vector2(radius, y));
   };
 
-  // Bottom lid center to edge, then stave profile with three iron hoops.
+  // Bottom lid, recessed 0.04 inside the rim, then a round belly with three hoops.
   push(0, -0.8);
-  push(0.44, -0.8);
-  push(0.46, -0.76);
-  push(0.56, -0.66);
-  push(0.66, -0.62);
-  push(0.66, -0.56);
-  push(0.56, -0.52);
-  push(0.63, -0.18);
-  push(0.66, -0.04);
-  push(0.66, 0.04);
-  push(0.63, 0.18);
-  push(0.56, 0.52);
-  push(0.66, 0.56);
-  push(0.66, 0.62);
-  push(0.56, 0.66);
-  push(0.46, 0.76);
-  push(0.44, 0.8);
+  push(0.48, -0.8);
+  push(0.5, -0.76);
+  // Stave end (radius 0.52), widening evenly to the middle (0.66).
+  push(0.52, -0.74);
+  push(0.535, -0.66);
+  // Bottom hoop (near end): 0.09 wide, 0.025 proud.
+  push(0.544, -0.615);
+  push(0.569, -0.615);
+  push(0.586, -0.525);
+  push(0.561, -0.525);
+  // Belly.
+  push(0.6, -0.32);
+  push(0.638, -0.12);
+  // Middle hoop: 0.09 wide, 0.025 proud.
+  push(0.652, -0.045);
+  push(0.677, -0.045);
+  push(0.677, 0.045);
+  push(0.652, 0.045);
+  // Belly.
+  push(0.638, 0.12);
+  push(0.6, 0.32);
+  // Top hoop (near end).
+  push(0.561, 0.525);
+  push(0.586, 0.525);
+  push(0.569, 0.615);
+  push(0.544, 0.615);
+  // Stave end.
+  push(0.535, 0.66);
+  push(0.52, 0.74);
+  // Top lid, recessed 0.04 inside the rim.
+  push(0.5, 0.76);
+  push(0.48, 0.8);
   push(0, 0.8);
 
-  const lathe = new THREE.LatheGeometry(points, 14);
+  const segments = 28;
+  const lathe = new THREE.LatheGeometry(points, segments);
   const geo = lathe.index ? lathe.toNonIndexed() : lathe;
   geo.deleteAttribute("uv");
 
@@ -86,50 +103,71 @@ function buildBarrelGeometry(): THREE.BufferGeometry {
   const colors = new Float32Array(pos.count * 3);
   const color = new THREE.Color();
 
-  for (let face = 0; face < pos.count; face += 3) {
-    const i0 = face;
-    const i1 = face + 1;
-    const i2 = face + 2;
-    const y = (pos.getY(i0) + pos.getY(i1) + pos.getY(i2)) / 3;
-    const r =
-      (Math.hypot(pos.getX(i0), pos.getZ(i0)) +
-        Math.hypot(pos.getX(i1), pos.getZ(i1)) +
-        Math.hypot(pos.getX(i2), pos.getZ(i2))) /
-      3;
-    const ax = (pos.getX(i0) + pos.getX(i1) + pos.getX(i2)) / 3;
-    const az = (pos.getZ(i0) + pos.getZ(i1) + pos.getZ(i2)) / 3;
-    const angle = Math.atan2(az, ax);
-    const stave = Math.floor(((angle + Math.PI) / (Math.PI * 2)) * 14);
+  const profileCount = points.length;
+  const quadsPerRow = segments;
+  const totalQuads = Math.min(
+    (profileCount - 1) * quadsPerRow,
+    Math.floor(pos.count / 6),
+  );
 
-    const isLid = Math.abs(y) > 0.74 && r < 0.45;
-    const isRim = Math.abs(y) > 0.74 && r >= 0.45 && r <= 0.52;
+  for (let quad = 0; quad < totalQuads; quad += 1) {
+    const row = Math.floor(quad / quadsPerRow);
+    const seg = quad % quadsPerRow;
+    const stave = Math.floor(seg / 2) % 14;
+    const pair = seg % 2;
+
+    const y0 = points[row].y;
+    const y1 = points[row + 1].y;
+    const midY = (y0 + y1) / 2;
+    const r0 = points[row].x;
+    const r1 = points[row + 1].x;
+    const midR = (r0 + r1) / 2;
+
+    const isLid = Math.abs(midY) > 0.78;
+    const isRim = !isLid && Math.abs(midY) > 0.72 && midR < 0.56;
     const isHoop =
-      r > 0.645 &&
-      (Math.abs(y + 0.59) < 0.085 ||
-        Math.abs(y) < 0.085 ||
-        Math.abs(y - 0.59) < 0.085);
+      !isLid &&
+      !isRim &&
+      ((midY >= -0.62 && midY <= -0.52) ||
+        (midY >= -0.05 && midY <= 0.05) ||
+        (midY >= 0.52 && midY <= 0.62));
 
     let hex = 0xa8652c;
+    let factor = 1;
+
     if (isHoop) {
       hex = 0x565c66;
+      factor = 1 + ((stave % 3) - 1) * 0.02;
     } else if (isLid) {
       hex = 0xc98d4e;
+      // A few plank lines across the lid.
+      factor = stave % 5 === 0 && pair === 0 ? 0.84 : 1;
     } else if (isRim) {
       hex = 0x8a5a32;
+      factor = 1 + ((stave % 3) - 1) * 0.02;
     } else {
-      hex = ((stave % 2) + 2) % 2 === 0 ? 0xa8652c : 0x8f5222;
+      hex = stave % 2 === 0 ? 0xa8652c : 0x8f5222;
+      // Small difference from stave to stave, and a thin darker line between staves.
+      const staveVar = (((stave * 3) % 5) - 2) * 0.012;
+      const seam = pair === 0 ? 0.8 : 1;
+      factor = (1 + staveVar) * seam;
     }
 
     color.setHex(hex);
-    for (const vi of [i0, i1, i2]) {
-      colors[vi * 3] = color.r;
-      colors[vi * 3 + 1] = color.g;
-      colors[vi * 3 + 2] = color.b;
+    const r = color.r * factor;
+    const g = color.g * factor;
+    const b = color.b * factor;
+
+    const base = quad * 6;
+    for (let v = 0; v < 6; v += 1) {
+      const vi = base + v;
+      colors[vi * 3] = r;
+      colors[vi * 3 + 1] = g;
+      colors[vi * 3 + 2] = b;
     }
   }
 
   geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
   return geo;
 }
 
