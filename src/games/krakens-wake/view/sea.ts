@@ -136,6 +136,8 @@ void main() {
 
   float bars = noise(vec2(p.x * 0.9, p.y * 3.2 + uTime * 0.55));
   float barMask = smoothstep(0.50, 0.62, bars);
+  float glit = 0.7 * noise(vec2(p.x * 2.6, p.y * 11.0 + uTime * 0.55)) + 0.3 * noise(vec2(p.x * 6.0, p.y * 23.0 - uTime * 0.4));
+  barMask = mix(smoothstep(0.62, 0.72, glit), barMask, smoothstep(10.0, 30.0, d));
   float roadStrength = mix(0.45, 0.85, smoothstep(12.0, 80.0, d));
   float upperGate = mix(smoothstep(-0.05, 0.25, h), 1.0, smoothstep(12.0, 60.0, d));
   float roadAmount = inRoad * barMask * roadStrength * upperGate;
@@ -205,16 +207,18 @@ void main() {
   if (uKrakenOn > 0.5) {
     vec2 dk = p - uKrakenPos;
     float krakenDist = length(dk);
-    if (krakenDist < 2.2) {
-      float k = 1.0 - krakenDist / 2.2;
+    if (krakenDist < 3.2) {
+      float k = 1.0 - krakenDist / 3.2;
       k = k * k;
       krakenDark = k * 0.55;
+      float band = smoothstep(1.0, 1.4, krakenDist) * (1.0 - smoothstep(2.4, 3.1, krakenDist));
       float ang = atan(dk.y, dk.x);
       float swirl = noise(vec2(ang * 2.5 + uTime * 1.8, krakenDist * 3.0 - uTime * 0.6));
-      float ring = smoothstep(0.45, 0.75, swirl) * k;
+      float ring = smoothstep(0.45, 0.75, swirl) * band;
       float churn = noise(vec2(krakenDist * 4.0 - uTime * 1.2, ang * 1.5 + uTime * 0.7));
-      ring = max(ring, smoothstep(0.55, 0.78, churn) * k * 0.8);
-      krakenFoam = ring * 0.7;
+      ring = max(ring, smoothstep(0.55, 0.78, churn) * band * 0.8);
+      float threads = smoothstep(0.34, 0.62, laceN);
+      krakenFoam = ring * threads * 0.9;
     }
   }
 
