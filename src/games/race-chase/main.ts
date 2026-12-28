@@ -37,6 +37,11 @@ function menuState(): RaceState {
     rival: createBoat(TUNING.lead, 4),
     time: 0,
     over: null,
+    barrels: [],
+    warn: 0,
+    rams: 0,
+    rammed: 0,
+    barrelHits: 0,
   };
 }
 

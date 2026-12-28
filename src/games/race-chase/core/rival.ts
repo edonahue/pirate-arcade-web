@@ -16,9 +16,9 @@ type Mood = {
 };
 
 const MOODS: { pressed: Mood; even: Mood; easy: Mood } = {
-  pressed: { gust: 0.8, fast: 0.5, keep: 15, from: 60 },
-  even: { gust: 0.4, fast: 0.3, keep: 40, from: 90 },
-  easy: { gust: 0, fast: 0, keep: 75, from: 100 },
+  pressed: { gust: 1, fast: 0.7, keep: 5, from: 45 },
+  even: { gust: 0.35, fast: 0.25, keep: 45, from: 90 },
+  easy: { gust: 0.1, fast: 0.1, keep: 70, from: 100 },
 };
 
 function moodOf(lead: number): Mood {
@@ -35,6 +35,7 @@ export function createRival(seed: number, course: Course) {
   const c = chance(seed);
   const gateNumbers = course.gates.map(() => c.random());
   const gustNumbers = course.gusts.map(() => c.random());
+  const hunts = c.random() < 0.3;
   const gatePicked = course.gates.map(() => false);
   const gateFast = course.gates.map(() => false);
   const gustDecided = course.gusts.map(() => false);
@@ -73,6 +74,17 @@ export function createRival(seed: number, course: Course) {
           if (gustTake[gi]) {
             x = gust.x;
           }
+        }
+      }
+    }
+
+    if (hunts && nextGate === undefined) {
+      x = boat.x;
+      const behind = player.s - boat.s;
+      if (behind > 0 && behind < 45) {
+        x = player.x;
+        if (behind < 8 && boat.wind > 50) {
+          x = player.x > 0 ? player.x - 4 : player.x + 4;
         }
       }
     }

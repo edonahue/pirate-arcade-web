@@ -89,4 +89,56 @@ describe("race chase race", () => {
       expect(gateIndex).toBe(gates.length);
     }
   });
+
+  it("bumps from the side", () => {
+    const race = createRace(1);
+    const { me, rival } = race.state;
+    me.s = 100;
+    rival.s = 100;
+    me.x = 0;
+    rival.x = 1.5;
+    me.vx = 8;
+    rival.vx = 0;
+    race.step(dt, { x: 0, boost: false });
+    expect(race.state.rams).toBe(1);
+    expect(race.state.rammed).toBe(0);
+    expect(race.state.rival.knock).toBeGreaterThan(0);
+    expect(race.state.rival.stun).toBeGreaterThan(0);
+  });
+
+  it("stays behind instead of sailing through", () => {
+    const race = createRace(1);
+    const { me, rival } = race.state;
+    me.s = 100;
+    rival.s = 104.2;
+    me.x = 0;
+    rival.x = 0;
+    me.vx = 0;
+    rival.vx = 0;
+    race.step(dt, { x: 0, boost: false });
+    expect(race.state.rival.s - race.state.me.s).toBeCloseTo(
+      TUNING.hullLength,
+      1,
+    );
+  });
+
+  it("drops a barrel that can hit the player", () => {
+    const race = createRace(1);
+    const { me, rival } = race.state;
+    me.s = 100;
+    rival.s = 120;
+    let hit = false;
+    for (let i = 0; i < 600 && race.state.over === null; i++) {
+      me.x = 0;
+      rival.x = 0;
+      me.vx = 0;
+      rival.vx = 0;
+      race.step(dt, { x: 0, boost: false });
+      if (race.state.barrelHits > 0) {
+        hit = true;
+        break;
+      }
+    }
+    expect(hit).toBe(true);
+  });
 });
