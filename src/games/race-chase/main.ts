@@ -63,8 +63,10 @@ export function setupRaceChase(): void {
   activeSetup = true;
 
   const gapEl = document.querySelector<HTMLElement>("#gap");
+  const beachEl = document.querySelector<HTMLElement>("#beach");
   const windBar = document.querySelector<HTMLElement>("#wind");
   const windFill = document.querySelector<HTMLElement>("#wind-fill");
+  const hintEl = document.querySelector<HTMLElement>("#hint");
   const resultEl = document.querySelector<HTMLElement>("#result");
 
   let race: Race | null = null;
@@ -143,6 +145,9 @@ export function setupRaceChase(): void {
 
   const setStartVisible = (visible: boolean): void => {
     startButton.hidden = !visible;
+    if (hintEl) {
+      hintEl.hidden = !visible;
+    }
   };
 
   const ensureStage = (course: typeof menuCourse): void => {
@@ -165,23 +170,40 @@ export function setupRaceChase(): void {
     const gap = Math.abs(state.me.s - state.rival.s);
     const meters = Math.round(gap);
     const title = state.over === "won" ? "You won" : "You lost";
-    resultEl.textContent = `${title} by ${meters} m. Rocks hit: ${state.me.hits}`;
+    resultEl.textContent = `${title} by ${meters} m. Rocks hit: ${state.me.hits}. Barrels hit: ${state.barrelHits}. Good bumps: ${state.rams}.`;
     resultEl.hidden = false;
   };
 
   const updateHud = (): void => {
     if (gapEl) {
       if (running) {
-        const diff = state.rival.s - state.me.s;
-        const meters = Math.abs(Math.round(diff));
-        if (diff >= 0) {
-          gapEl.textContent = `Long John ${meters} m ahead`;
+        if (state.warn > 0) {
+          gapEl.textContent = "Barrel! Steer aside";
         } else {
-          gapEl.textContent = `Long John ${meters} m behind`;
+          const diff = state.rival.s - state.me.s;
+          const meters = Math.abs(Math.round(diff));
+          if (state.rival.drafting) {
+            gapEl.textContent = `Long John is in your wake, ${meters} m behind`;
+          } else if (state.me.drafting) {
+            gapEl.textContent = `In his wake, ${meters} m behind`;
+          } else if (diff >= 0) {
+            gapEl.textContent = `Long John ${meters} m ahead`;
+          } else {
+            gapEl.textContent = `Long John ${meters} m behind`;
+          }
         }
+      } else if (state.over) {
+        gapEl.textContent = "Race over";
       } else {
         gapEl.textContent = "Long John 8 m ahead";
       }
+    }
+
+    if (beachEl) {
+      beachEl.hidden = state.over !== null;
+      const left = Math.max(0, TUNING.length - state.me.s);
+      const rounded = Math.round(left / 10) * 10;
+      beachEl.textContent = `Beach ${rounded} m`;
     }
 
     if (windFill) {
@@ -190,6 +212,7 @@ export function setupRaceChase(): void {
     }
     if (windBar) {
       windBar.classList.toggle("locked", state.me.locked);
+      windBar.classList.toggle("wake", state.me.drafting);
       windBar.setAttribute("aria-valuenow", String(Math.round(state.me.wind)));
       windBar.setAttribute(
         "aria-label",
