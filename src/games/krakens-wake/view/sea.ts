@@ -142,13 +142,33 @@ void main() {
   // Foam caps.
   float capNoise = noise(p * 3.5 + vec2(uTime * 0.2, -uTime * 0.1));
   float cap = smoothstep(0.27, 0.46, h + (capNoise - 0.5) * 0.28);
-  float lace = noise(p * 8.0 + vec2(-uTime * 0.3, uTime * 0.15));
-  cap *= smoothstep(0.25, 0.55, lace);
+
+  // Lace near the player: bend the place with a second noise, then layer three octaves.
+  vec2 warp = vec2(
+    noise(p * 1.7 + vec2(uTime * 0.10, -uTime * 0.06)),
+    noise(p * 1.7 + vec2(-uTime * 0.08, uTime * 0.11) + 4.2)
+  );
+  vec2 lp = p + (warp - 0.5) * 0.65;
+  float laceN = 0.50 * noise(lp * 2.3 + vec2(-uTime * 0.24, uTime * 0.12));
+  laceN += 0.30 * noise(lp * 5.5 + vec2(uTime * 0.16, -uTime * 0.20));
+  laceN += 0.20 * noise(lp * 11.0 + vec2(-uTime * 0.12, uTime * 0.26));
+
+  // Thin out toward the lee side of a crest so it ends in fine threads.
+  float lee = smoothstep(-0.18, 0.18, sx * 0.25 + sz * 0.55);
+  float laceWide = smoothstep(0.30, 0.62, laceN);
+  float laceFine = smoothstep(0.48, 0.72, laceN);
+  float laceNear = mix(laceFine, laceWide, lee);
+
+  float laceFar = smoothstep(0.25, 0.55, noise(p * 8.0 + vec2(-uTime * 0.3, uTime * 0.15)));
+  cap *= mix(laceFar, laceNear, nearFactor);
   cap = min(cap, 0.75);
 
   // Long thin streaks blown by the wind.
   float streakN = noise(vec2(p.x * 0.7 + uTime * 0.8, p.y * 5.5));
-  float streak = smoothstep(0.72, 0.82, streakN) * 0.2;
+  float streakFar = smoothstep(0.72, 0.82, streakN) * 0.2;
+  float streakNNear = noise(vec2(p.x * 0.7 + uTime * 0.8, p.y * 16.0));
+  float streakNear = smoothstep(0.76, 0.82, streakNNear) * 0.07;
+  float streak = mix(streakFar, streakNear, nearFactor);
   float streakBreak = noise(vec2(p.x * 2.5 - uTime * 0.2, p.y * 0.8));
   streak *= smoothstep(0.3, 0.6, streakBreak);
 
