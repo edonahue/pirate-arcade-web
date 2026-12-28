@@ -42,6 +42,7 @@ const title = "Kraken's Wake";
     <div id="title">
       <h1>{title}</h1>
       <p>Something moves beneath the storm</p>
+      <p id="best" hidden></p>
     </div>
 
     <p id="hint">
@@ -198,6 +199,13 @@ const title = "Kraken's Wake";
     text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75);
   }
 
+  #title #best {
+    margin: 0.7rem 0 0;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: #ffd49a;
+  }
+
   #hint {
     position: fixed;
     left: 50%;
@@ -276,6 +284,27 @@ const title = "Kraken's Wake";
     pointer-events: none;
   }
 
+  #result span {
+    display: block;
+  }
+
+  #result-title {
+    font-size: 1.35em;
+    font-weight: 700;
+  }
+
+  #result-score {
+    margin-top: 0.4rem;
+    color: #ffd49a;
+    font-weight: 700;
+  }
+
+  #result-best {
+    margin-top: 0.2rem;
+    font-size: 0.8em;
+    color: #d7dce6;
+  }
+
   @media (max-width: 440px) {
     .hud {
       gap: 0.5rem;
@@ -307,11 +336,16 @@ const title = "Kraken's Wake";
 
   @media (orientation: landscape) and (max-height: 500px) {
     #title {
-      top: 30%;
+      top: 36%;
+    }
+
+    #title h1 {
+      font-size: 3.2rem;
+      white-space: nowrap;
     }
 
     #hint {
-      bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 3.8rem);
+      bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 3.4rem);
     }
 
     #result {

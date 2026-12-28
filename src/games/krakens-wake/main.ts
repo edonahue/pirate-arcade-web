@@ -4,6 +4,7 @@ import { seaFor } from "./view/camera";
 import { createStage, type Stage } from "./view/stage";
 import { setupMenu } from "../shared/menu";
 import { publishState } from "../shared/state";
+import { bestScore, keepScore } from "./record";
 import { SEAS, type Sea, type SeaName } from "./core/constants";
 
 const FIXED_STEP = 1 / 60;
@@ -118,6 +119,7 @@ export function setupKrakensWake(): void {
   const krakenBarEl = document.querySelector<HTMLElement>("#kraken-bar");
   const resultEl = document.querySelector<HTMLElement>("#result");
   const titleEl = document.querySelector<HTMLElement>("#title");
+  const bestEl = document.querySelector<HTMLElement>("#best");
   const hintEl = document.querySelector<HTMLElement>("#hint");
   const hudEl = document.querySelector<HTMLElement>(".hud");
   const no3d = document.querySelector<HTMLElement>("#no-3d");
@@ -247,16 +249,57 @@ export function setupKrakensWake(): void {
 
   const isPlaying = (): boolean => running && match.state.ship.alive;
 
+  const showBest = (): void => {
+    if (!bestEl) {
+      return;
+    }
+    const best = bestScore();
+    if (best > 0) {
+      bestEl.textContent = `Best score: ${best}`;
+      bestEl.hidden = false;
+    } else {
+      bestEl.textContent = "";
+      bestEl.hidden = true;
+    }
+  };
+
   const showResult = (): void => {
     if (!resultEl) {
       return;
     }
     if (!match.state.ship.alive && running) {
-      resultEl.textContent = `Your ship is lost. Score ${match.state.score}.`;
+      const score = match.state.score;
+      const isNewBest = keepScore(score);
+      const best = bestScore();
+
+      resultEl.replaceChildren();
+
+      const title = document.createElement("span");
+      title.id = "result-title";
+      title.textContent = "Your ship is lost";
+      resultEl.appendChild(title);
+
+      const scoreLine = document.createElement("span");
+      scoreLine.id = "result-score";
+      scoreLine.textContent = `Score ${score}`;
+      resultEl.appendChild(scoreLine);
+
+      if (isNewBest) {
+        const bestLine = document.createElement("span");
+        bestLine.id = "result-best";
+        bestLine.textContent = "A new best!";
+        resultEl.appendChild(bestLine);
+      } else if (best > 0) {
+        const bestLine = document.createElement("span");
+        bestLine.id = "result-best";
+        bestLine.textContent = `Best score: ${best}`;
+        resultEl.appendChild(bestLine);
+      }
+
       resultEl.hidden = false;
     } else {
       resultEl.hidden = true;
-      resultEl.textContent = "";
+      resultEl.replaceChildren();
     }
   };
 
@@ -417,6 +460,9 @@ export function setupKrakensWake(): void {
   };
 
   const restartMatch = (): void => {
+    if (running) {
+      keepScore(match.state.score);
+    }
     running = false;
     paused = false;
     activeSeaName = currentSeaName();
@@ -428,10 +474,11 @@ export function setupKrakensWake(): void {
     releaseAllInputs();
     if (resultEl) {
       resultEl.hidden = true;
-      resultEl.textContent = "";
+      resultEl.replaceChildren();
     }
     startButton.textContent = "Set sail";
     menuApi.close();
+    showBest();
     showChrome();
     updateHud();
     resize();
@@ -456,7 +503,7 @@ export function setupKrakensWake(): void {
     releaseAllInputs();
     if (resultEl) {
       resultEl.hidden = true;
-      resultEl.textContent = "";
+      resultEl.replaceChildren();
     }
     startButton.textContent = "Set sail";
     menuApi.close();
@@ -474,6 +521,7 @@ export function setupKrakensWake(): void {
     startButton.textContent = "Sail again";
     startButton.hidden = false;
     showResult();
+    showBest();
     showChrome();
   };
 
@@ -708,6 +756,7 @@ export function setupKrakensWake(): void {
   }
 
   resize();
+  showBest();
   updateHud();
   showChrome();
   publish();
