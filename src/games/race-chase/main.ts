@@ -211,6 +211,11 @@ export function setupRaceChase(): void {
       wind: state.me.wind,
       boosting: state.me.boosting,
       hits: state.me.hits,
+      drafting: state.me.drafting,
+      barrels: state.barrels.length,
+      warn: state.warn,
+      rams: state.rams,
+      barrelHits: state.barrelHits,
       over: state.over,
     });
   };

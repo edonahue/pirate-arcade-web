@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Course, Gate } from "../core/course";
+import { bend, type Course, type Gate } from "../core/course";
 import type { RaceState } from "../core/race";
 import { TUNING } from "../core/tuning";
 import { chaseCamera } from "./camera";
@@ -24,6 +24,10 @@ const CLEAN_POST = 0xf4f1e6;
 const GUST = 0xe8eef0;
 const PLAYER = 0xf2efe6;
 const RIVAL = 0xa8432a;
+const BEACH = 0xcdbb8f;
+const HILL = 0x59664c;
+const WAKE = 0xb9c6cb;
+const BARREL = 0x6b4a2b;
 
 const DEG = Math.PI / 180;
 
@@ -202,6 +206,29 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   const playerRig = createBoatRig(scene, tracked, PLAYER);
   const rivalRig = createBoatRig(scene, tracked, RIVAL);
 
+  // Wake behind Long John, moved every render.
+  const wakeMeshes: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i += 1) {
+    const wake = trackPlane(tracked, TUNING.draftSide * 2, 3.6, WAKE);
+    wake.position.y = 0.03;
+    scene.add(wake);
+    wakeMeshes.push(wake);
+  }
+
+  // Barrels Long John drops, moved every render.
+  const barrelMeshes: THREE.Mesh[] = [];
+  for (let i = 0; i < TUNING.barrelMax; i += 1) {
+    const barrel = trackBox(tracked, TUNING.barrelWidth, 1.6, 2, BARREL);
+    barrel.position.y = 0.8;
+    scene.add(barrel);
+    barrelMeshes.push(barrel);
+  }
+
+  // Warning above Long John's mast while he is about to drop a barrel.
+  const warning = trackBox(tracked, 2.2, 2, 2, BARREL);
+  warning.position.y = 6.6;
+  scene.add(warning);
+
   let disposed = false;
 
   function removeCourseMesh(mesh: THREE.Mesh): void {
@@ -226,6 +253,9 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
 
     const add = (mesh: THREE.Mesh, toScene = false): void => {
       (toScene ? scene : courseGroup).add(mesh);
+      if (!toScene) {
+        mesh.userData = { s: -mesh.position.z, x: mesh.position.x };
+      }
       courseMeshes.push(mesh);
     };
 
@@ -238,18 +268,19 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
 
     // Edge marks: low white marks (1 x 1.5 x 6) along both edges, x = -22 and
     // 22, every 20 m.
-    for (let d = 0; d <= course.length + 40; d += 20) {
+    for (let d = 0; d <= course.length; d += 20) {
       for (const edgeX of [-TUNING.half, TUNING.half]) {
         add(makeBox(tracked, 1, 1.5, 6, MARK, edgeX, 0.75, -d));
       }
     }
 
-    // Gusts: pale strips flat on the water, as wide and long as they are.
+    // Gusts: pale strips flat on the water, in 10 m pieces so they follow the bend.
     for (const gust of course.gusts) {
-      const length = gust.to - gust.from;
-      const strip = trackPlane(tracked, gust.width, length, GUST);
-      strip.position.set(gust.x, 0.01, -(gust.from + length / 2));
-      add(strip);
+      for (let mid = gust.from + 5; mid < gust.to; mid += 10) {
+        const strip = trackPlane(tracked, gust.width, 10, GUST);
+        strip.position.set(gust.x, 0.01, -mid);
+        add(strip);
+      }
     }
 
     // Gates: rocks, posts and the gold approach strip.
@@ -263,6 +294,11 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       finish.position.set(0, 0.02, -course.length);
       add(finish);
     }
+
+    // Island behind the finish: beach and hills.
+    add(makeBox(tracked, 90, 1.2, 40, BEACH, 0, 0.6, -(course.length + 34)));
+    add(makeBox(tracked, 60, 26, 30, HILL, -14, 13, -(course.length + 70)));
+    add(makeBox(tracked, 34, 42, 24, HILL, 12, 21, -(course.length + 84)));
   }
 
   function addGate(
@@ -291,10 +327,13 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       add(makeBox(tracked, 0.8, 9, 0.8, CLEAN_POST, px, 4.5, z));
     }
 
-    // Gold strip as wide as the fast gap on the water for the 30 m before it.
-    const strip = trackPlane(tracked, TUNING.gapFast, 30, FAST_POST);
-    strip.position.set(gate.fast, 0.015, -(gate.at - 15));
-    add(strip);
+    // Gold strip as wide as the fast gap on the water for the 30 m before it,
+    // in three 10 m pieces so it follows the bend.
+    for (const back of [25, 15, 5]) {
+      const strip = trackPlane(tracked, TUNING.gapFast, 10, FAST_POST);
+      strip.position.set(gate.fast, 0.015, -(gate.at - back));
+      add(strip);
+    }
   }
 
   function setCourse(nextCourse: Course): void {
@@ -310,11 +349,43 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     }
     const me = state.me;
     const rival = state.rival;
+    const slope = (bend(me.s + 1) - bend(me.s - 1)) / 2;
+    const off = (s: number): number =>
+      bend(s) - bend(me.s) - slope * (s - me.s);
 
-    courseGroup.position.z = me.s;
+    courseGroup.position.z = 0;
+    for (const child of courseGroup.children) {
+      const place = child.userData as { s?: number; x?: number };
+      if (typeof place.s !== "number" || typeof place.x !== "number") {
+        continue;
+      }
+      const rel = place.s - me.s;
+      child.position.x = place.x + off(place.s);
+      child.position.z = -rel;
+      child.visible = rel > -40 && rel < 760;
+    }
 
     placeBoat(playerRig, me.x, me.s, me.s, me.vx);
-    placeBoat(rivalRig, rival.x, rival.s, me.s, rival.vx);
+    placeBoat(rivalRig, rival.x + off(rival.s), rival.s, me.s, rival.vx);
+
+    for (let i = 0; i < wakeMeshes.length; i += 1) {
+      const s = rival.s - TUNING.hullLength / 2 - 2 - i * 4;
+      wakeMeshes[i].position.set(rival.x + off(s), 0.03, -(s - me.s));
+    }
+
+    for (let i = 0; i < barrelMeshes.length; i += 1) {
+      const barrel = state.barrels[i];
+      const mesh = barrelMeshes[i];
+      if (!barrel) {
+        mesh.visible = false;
+        continue;
+      }
+      mesh.visible = true;
+      mesh.position.set(barrel.x + off(barrel.s), 0.8, -(barrel.s - me.s));
+    }
+
+    warning.position.set(rival.x + off(rival.s), 6.6, -(rival.s - me.s));
+    warning.visible = state.warn > 0;
 
     const spec = chaseCamera(width, height, me.x);
     camera.fov = spec.fov;
