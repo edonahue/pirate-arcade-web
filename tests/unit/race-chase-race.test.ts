@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { createRace } from "../../src/games/race-chase/core/race";
+import type { BoatInput } from "../../src/games/race-chase/core/boat";
+import type { Race, RaceState } from "../../src/games/race-chase/core/race";
+import { TUNING } from "../../src/games/race-chase/core/tuning";
+
+const dt = 1 / 60;
+const maxSteps = 10000;
+
+function drive(race: Race, input: BoatInput): RaceState["over"] {
+  let steps = 0;
+  while (race.state.over === null && steps < maxSteps) {
+    race.step(dt, input);
+    steps += 1;
+  }
+  expect(steps).toBeLessThan(maxSteps);
+  return race.state.over;
+}
+
+describe("race chase race", () => {
+  it("gives the same race for the same seed and inputs", () => {
+    const inputs: BoatInput[] = [
+      { x: 0, boost: false },
+      { x: 0, boost: true },
+      { x: -8, boost: true },
+      { x: 8, boost: false },
+    ];
+    for (const seed of [1, 7, 42, 100]) {
+      const a = createRace(seed);
+      const b = createRace(seed);
+      let steps = 0;
+      while (a.state.over === null && steps < maxSteps) {
+        const input = inputs[steps % inputs.length];
+        a.step(dt, input);
+        b.step(dt, input);
+        expect(a.state.me.s).toBeCloseTo(b.state.me.s, 9);
+        expect(a.state.me.x).toBeCloseTo(b.state.me.x, 9);
+        expect(a.state.rival.s).toBeCloseTo(b.state.rival.s, 9);
+        expect(a.state.rival.x).toBeCloseTo(b.state.rival.x, 9);
+        expect(a.state.time).toBe(b.state.time);
+        steps += 1;
+      }
+      expect(a.state.over).toBe(b.state.over);
+    }
+  });
+
+  it("always ends", () => {
+    for (const seed of [1, 2, 3, 42, 999]) {
+      expect(drive(createRace(seed), { x: 0, boost: true })).not.toBeNull();
+      expect(drive(createRace(seed), { x: 0, boost: false })).not.toBeNull();
+    }
+  });
+
+  it("never lets the rival sail faster than a boat can", () => {
+    const limit =
+      TUNING.boost * TUNING.gustSpeed * TUNING.fastSpeed * dt + 1e-9;
+    for (const seed of [3, 11, 42]) {
+      const race = createRace(seed);
+      let previous = race.state.rival.s;
+      while (race.state.over === null) {
+        race.step(dt, { x: 0, boost: true });
+        const sailed = race.state.rival.s - previous;
+        expect(sailed).toBeGreaterThanOrEqual(0);
+        expect(sailed).toBeLessThanOrEqual(limit);
+        previous = race.state.rival.s;
+      }
+    }
+  });
+
+  it("is lined up with a gap 20 m before every gate", () => {
+    const tolerance = TUNING.gapClean / 2 + TUNING.hullWidth / 2 + 1;
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+      const race = createRace(seed);
+      const gates = race.course.gates;
+      let gateIndex = 0;
+      let previous = race.state.rival.s;
+      while (gateIndex < gates.length && race.state.over === null) {
+        const gate = gates[gateIndex];
+        race.step(dt, { x: 0, boost: false });
+        const now = race.state.rival.s;
+        if (previous < gate.at - 20 && now >= gate.at - 20) {
+          const toFast = Math.abs(race.state.rival.x - gate.fast);
+          const toClean = Math.abs(race.state.rival.x - gate.clean);
+          expect(Math.min(toFast, toClean)).toBeLessThanOrEqual(tolerance);
+          gateIndex += 1;
+        }
+        previous = now;
+      }
+      expect(gateIndex).toBe(gates.length);
+    }
+  });
+});
