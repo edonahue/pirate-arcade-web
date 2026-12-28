@@ -8,34 +8,83 @@ import type { Boat, BoatInput } from "./boat";
 import type { Course } from "./course";
 import { TUNING } from "./tuning";
 
-type Mood = {
+export type Mood = {
   gust: number;
   fast: number;
   keep: number;
   from: number;
 };
 
-const MOODS: { pressed: Mood; even: Mood; easy: Mood } = {
-  pressed: { gust: 1, fast: 0.7, keep: 5, from: 45 },
-  even: { gust: 0.35, fast: 0.25, keep: 45, from: 90 },
-  easy: { gust: 0.1, fast: 0.1, keep: 70, from: 100 },
+export type Level = {
+  hunts: number;
+  huntFrom: number;
+  pressed: Mood;
+  even: Mood;
+  easy: Mood;
 };
 
-function moodOf(lead: number): Mood {
+export const LEVELS: readonly Level[] = [
+  {
+    hunts: 0.3,
+    huntFrom: 2240,
+    pressed: { gust: 1, fast: 0.7, keep: 5, from: 45 },
+    even: { gust: 0.35, fast: 0.25, keep: 45, from: 90 },
+    easy: { gust: 0.1, fast: 0.1, keep: 70, from: 100 },
+  },
+  {
+    hunts: 0.4,
+    huntFrom: 2240,
+    pressed: { gust: 1, fast: 0.7, keep: 5, from: 45 },
+    even: { gust: 0.5, fast: 0.4, keep: 35, from: 80 },
+    easy: { gust: 0.3, fast: 0.2, keep: 55, from: 95 },
+  },
+  {
+    hunts: 0.6,
+    huntFrom: 1880,
+    pressed: { gust: 1, fast: 0.7, keep: 5, from: 45 },
+    even: { gust: 0.65, fast: 0.5, keep: 30, from: 75 },
+    easy: { gust: 0.45, fast: 0.3, keep: 45, from: 90 },
+  },
+  {
+    hunts: 0.8,
+    huntFrom: 1140,
+    pressed: { gust: 1, fast: 0.7, keep: 5, from: 45 },
+    even: { gust: 0.8, fast: 0.6, keep: 25, from: 70 },
+    easy: { gust: 0.6, fast: 0.4, keep: 40, from: 80 },
+  },
+  {
+    hunts: 1,
+    huntFrom: 400,
+    pressed: { gust: 1, fast: 0.9, keep: 5, from: 40 },
+    even: { gust: 0.95, fast: 0.7, keep: 15, from: 55 },
+    easy: { gust: 0.8, fast: 0.6, keep: 25, from: 65 },
+  },
+  {
+    hunts: 1,
+    huntFrom: 400,
+    pressed: { gust: 1, fast: 0.9, keep: 5, from: 40 },
+    even: { gust: 1, fast: 0.9, keep: 5, from: 40 },
+    easy: { gust: 1, fast: 0.9, keep: 5, from: 40 },
+  },
+];
+
+function moodOf(lead: number, level: Level): Mood {
   if (lead < -8) {
-    return MOODS.pressed;
+    return level.pressed;
   }
   if (lead > 4) {
-    return MOODS.easy;
+    return level.easy;
   }
-  return MOODS.even;
+  return level.even;
 }
 
-export function createRival(seed: number, course: Course) {
+export function createRival(seed: number, course: Course, number = 1) {
+  const held = Math.min(LEVELS.length, Math.max(1, Math.round(number)));
+  const level = LEVELS[held - 1];
   const c = chance(seed);
   const gateNumbers = course.gates.map(() => c.random());
   const gustNumbers = course.gusts.map(() => c.random());
-  const hunts = c.random() < 0.3;
+  const hunts = c.random() < level.hunts;
   const gatePicked = course.gates.map(() => false);
   const gateFast = course.gates.map(() => false);
   const gustDecided = course.gusts.map(() => false);
@@ -43,7 +92,7 @@ export function createRival(seed: number, course: Course) {
   let boosting = false;
 
   function decide(boat: Boat, player: Boat): BoatInput {
-    const mood = moodOf(boat.s - player.s);
+    const mood = moodOf(boat.s - player.s, level);
 
     // Steer for a gate gap once close enough, or for a gust he took,
     // or keep his current x otherwise.
@@ -78,7 +127,12 @@ export function createRival(seed: number, course: Course) {
       }
     }
 
-    if (hunts && nextGate === undefined) {
+    if (
+      hunts &&
+      boat.s > level.huntFrom &&
+      x === boat.x &&
+      (nextGate === undefined || nextGate.at - boat.s >= TUNING.lean + 10)
+    ) {
       x = boat.x;
       const behind = player.s - boat.s;
       if (behind > 0 && behind < 45) {

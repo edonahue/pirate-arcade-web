@@ -44,6 +44,25 @@ describe("race chase race", () => {
     }
   });
 
+  it("runs alike with no level and level 1", () => {
+    for (const seed of [1, 7, 42, 100]) {
+      const a = createRace(seed);
+      const b = createRace(seed, 1);
+      let steps = 0;
+      while (a.state.over === null && steps < maxSteps) {
+        a.step(dt, { x: 0, boost: true });
+        b.step(dt, { x: 0, boost: true });
+        expect(a.state.me.s).toBeCloseTo(b.state.me.s, 9);
+        expect(a.state.me.x).toBeCloseTo(b.state.me.x, 9);
+        expect(a.state.rival.s).toBeCloseTo(b.state.rival.s, 9);
+        expect(a.state.rival.x).toBeCloseTo(b.state.rival.x, 9);
+        expect(a.state.time).toBe(b.state.time);
+        steps += 1;
+      }
+      expect(a.state.over).toBe(b.state.over);
+    }
+  });
+
   it("always ends", () => {
     for (const seed of [1, 2, 3, 42, 999]) {
       expect(drive(createRace(seed), { x: 0, boost: true })).not.toBeNull();

@@ -34,11 +34,11 @@ function clamp(value: number, low: number, high: number): number {
   return Math.min(high, Math.max(low, value));
 }
 
-export function createRace(seed: number): Race {
+export function createRace(seed: number, level = 1): Race {
   const course = createCourse(seed);
   const me = createBoat(0, -4);
   const rival = createBoat(TUNING.lead, 4);
-  const decideRival = createRival(seed, course);
+  const decideRival = createRival(seed, course, level);
   const state: RaceState = {
     me,
     rival,
