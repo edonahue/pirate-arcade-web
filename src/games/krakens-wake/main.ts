@@ -4,14 +4,26 @@ import { seaFor } from "./view/camera";
 import { createStage, type Stage } from "./view/stage";
 import { setupMenu } from "../shared/menu";
 import { publishState } from "../shared/state";
+import { createSound } from "../shared/sound";
+import { keepChoice, savedChoice } from "../shared/saved";
 import { bestScore, keepScore } from "./record";
 import { SEAS, type Sea, type SeaName } from "./core/constants";
 
 const FIXED_STEP = 1 / 60;
 const MAX_FRAME_SECONDS = 0.1;
 const TEST_WAVE_KEY = "pa-kraken-test-wave";
+const SOUND_KEY = "pa-kraken-sound";
 const DRAG_DEAD = 12;
 const DRAG_MAX = 60;
+const SOUNDS: Readonly<Record<string, string>> = {
+  cannon: "/sounds/cannonball-clash/cannon.mp3",
+  hull: "/sounds/cannonball-clash/hull.mp3",
+  rail: "/sounds/cannonball-clash/rail.mp3",
+  point: "/sounds/cannonball-clash/point.mp3",
+  bonus: "/sounds/cannonball-clash/bonus.mp3",
+  won: "/sounds/cannonball-clash/won.mp3",
+  lost: "/sounds/cannonball-clash/lost.mp3",
+};
 
 function createSeed(): number {
   try {
@@ -125,6 +137,28 @@ export function setupKrakensWake(): void {
   const no3d = document.querySelector<HTMLElement>("#no-3d");
   const backLink = document.querySelector<HTMLElement>("#back");
   const pauseButton = document.querySelector<HTMLElement>("#pause");
+
+  const soundButton = document.querySelector<HTMLButtonElement>("#sound");
+  const sound = createSound(
+    SOUNDS,
+    savedChoice(SOUND_KEY, ["on", "off"] as const, "on") === "off",
+  );
+  const syncSoundButton = (): void => {
+    if (!soundButton) {
+      return;
+    }
+    const on = !sound.muted;
+    soundButton.setAttribute("aria-pressed", on ? "true" : "false");
+    soundButton.textContent = on ? "Sound on" : "Sound off";
+  };
+  syncSoundButton();
+  if (soundButton) {
+    soundButton.addEventListener("click", (): void => {
+      sound.setMuted(!sound.muted);
+      keepChoice(SOUND_KEY, sound.muted ? "off" : "on");
+      syncSoundButton();
+    });
+  }
 
   const showNo3d = (): void => {
     if (no3d) {
@@ -432,6 +466,8 @@ export function setupKrakensWake(): void {
       return;
     }
     paused = true;
+    sound.hush();
+    sound.setSea(false);
     releaseAllInputs();
     accumulator = 0;
     lastTime = null;
@@ -440,10 +476,12 @@ export function setupKrakensWake(): void {
   };
 
   const resumeMatch = (): void => {
+    sound.unlock();
     if (!paused) {
       return;
     }
     paused = false;
+    sound.setSea(true);
     releaseAllInputs();
     accumulator = 0;
     lastTime = null;
@@ -460,6 +498,8 @@ export function setupKrakensWake(): void {
   };
 
   const restartMatch = (): void => {
+    sound.setSea(false);
+    sound.hush();
     if (running) {
       keepScore(match.state.score);
     }
@@ -492,6 +532,9 @@ export function setupKrakensWake(): void {
   });
 
   const startGame = (): void => {
+    sound.unlock();
+    sound.hush();
+    sound.setSea(true);
     activeSeaName = currentSeaName();
     match = newMatch(activeSeaName);
     running = true;
@@ -517,12 +560,49 @@ export function setupKrakensWake(): void {
     if (match.state.ship.alive) {
       return;
     }
+    sound.setSea(false);
+    sound.play("lost", { after: 0.4, vary: false });
     releaseAllInputs();
     startButton.textContent = "Sail again";
     startButton.hidden = false;
     showResult();
     showBest();
     showChrome();
+  };
+
+  const playFrameEvents = (events: MatchEvent[]): void => {
+    const played = new Set<string>();
+    const playOnce = (name: string): void => {
+      if (played.has(name)) {
+        return;
+      }
+      played.add(name);
+      sound.play(name);
+    };
+    for (const event of events) {
+      switch (event.type) {
+        case "fire":
+          playOnce("cannon");
+          break;
+        case "barrel":
+          playOnce("rail");
+          break;
+        case "treasure":
+          playOnce("point");
+          break;
+        case "ship-hit":
+          playOnce("hull");
+          break;
+        case "kraken-hit":
+          playOnce("rail");
+          break;
+        case "kraken-sunk":
+          playOnce("bonus");
+          break;
+        default:
+          break;
+      }
+    }
   };
 
   const stepFrame = (dt: number): void => {
@@ -556,6 +636,7 @@ export function setupKrakensWake(): void {
   };
 
   const renderNow = (timeSeconds: number, dt: number): void => {
+    playFrameEvents(frameEvents);
     stageView.render(match.state, frameEvents, timeSeconds, dt);
     frameEvents = [];
   };
