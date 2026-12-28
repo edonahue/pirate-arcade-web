@@ -1108,6 +1108,54 @@ for (const game of GAMES) {
 
     // ── Phase 14: Touch UI enhancements ──
 
+    test("touch hint survives sessionStorage write failure", async ({
+      page,
+    }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "maxTouchPoints", { value: 1 });
+        const orig = Storage.prototype.setItem;
+        Object.defineProperty(Storage.prototype, "setItem", {
+          writable: true,
+          configurable: true,
+          value(this: Storage, key: string, val: string) {
+            if (
+              this === window.sessionStorage &&
+              key === "pa-race-hint-shown"
+            ) {
+              (window as any).__paSetItemBlocked = true;
+              throw new DOMException("Storage blocked", "SecurityError");
+            }
+            orig.call(this, key, val);
+          },
+        });
+      });
+
+      await page.goto(`${game.path}?testTouch=1&forceHint=1`, {
+        waitUntil: "domcontentloaded",
+      });
+
+      await expect
+        .poll(() => page.evaluate(() => (window as any).__paSetItemBlocked))
+        .toBe(true);
+
+      await expect(page.locator("#touch-hint")).toBeVisible();
+
+      await page.locator("#touch-hint-dismiss").click();
+      await expect(page.locator("#touch-hint")).toBeHidden();
+
+      await page.locator("#touch-help-button").click();
+      await expect(page.locator("#touch-hint")).toBeVisible();
+
+      await page.locator("#touch-hint-dismiss").click();
+      await expect(page.locator("#touch-hint")).toBeHidden();
+
+      expect(errors).toHaveLength(0);
+    });
+
     test("touch hint overlay shown on first visit", async ({ page }) => {
       await page.goto(`${game.path}?testTouch=1`, {
         waitUntil: "domcontentloaded",
@@ -1122,6 +1170,9 @@ for (const game of GAMES) {
     });
 
     test("touch hint dismiss button clears hint", async ({ page }) => {
+      if (page.viewportSize()!.width < page.viewportSize()!.height) {
+        await page.setViewportSize({ width: 844, height: 390 });
+      }
       // Force hint visible regardless of pointer
       await page.goto(game.path, { waitUntil: "domcontentloaded" });
       await page.evaluate(() => {
@@ -1264,6 +1315,9 @@ for (const game of GAMES) {
     });
 
     test("help button reopens controls hint", async ({ page }) => {
+      if (page.viewportSize()!.width < page.viewportSize()!.height) {
+        await page.setViewportSize({ width: 844, height: 390 });
+      }
       await page.goto(`${game.path}?testTouch=1`, {
         waitUntil: "domcontentloaded",
       });
@@ -2543,6 +2597,9 @@ for (const game of GAMES) {
     test("first visit auto hint shows without help button", async ({
       page,
     }) => {
+      if (page.viewportSize()!.width < page.viewportSize()!.height) {
+        await page.setViewportSize({ width: 844, height: 390 });
+      }
       // Set up touch spoofing before navigation
       await page.addInitScript(() => {
         sessionStorage.removeItem("pa-race-hint-shown");
@@ -2578,7 +2635,6 @@ for (const game of GAMES) {
         "/play/race-to-treasure-island/?seed=first-visit-true&forceHint=1",
         { waitUntil: "domcontentloaded" },
       );
-      await waitForPhaserReady(page);
 
       // The auto hint should be visible without clicking help button
       await expect(page.locator("#touch-hint")).toBeVisible({ timeout: 5000 });
@@ -2602,6 +2658,7 @@ for (const game of GAMES) {
           (window as any).__paRaceToTreasureIslandState?.overlayHeld === false,
         { timeout: 5000 },
       );
+      await waitForPhaserReady(page);
 
       await expect(page.locator("#touch-hint")).toBeHidden();
       expect(pageErrors).toHaveLength(0);
