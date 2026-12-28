@@ -20,7 +20,7 @@ const title = "Kraken's Wake";
   <body>
     <canvas id="game-canvas" aria-label={title}></canvas>
 
-    <div class="hud" aria-live="polite">
+    <div class="hud" aria-live="polite" hidden>
       <span class="hud-item">
         Score <span id="score">0</span>
       </span>
@@ -317,6 +317,12 @@ const title = "Kraken's Wake";
     #result {
       top: 18%;
     }
+  }
+
+  #pause {
+    left: max(0.5rem, env(safe-area-inset-left));
+    right: auto;
+    transform: none;
   }
 
   @media (orientation: landscape) {

@@ -2,6 +2,7 @@ import { chance } from "../cannonball-clash/core/chance";
 import { createMatch, type Match, type MatchEvent } from "./core/match";
 import { seaFor } from "./view/camera";
 import { createStage, type Stage } from "./view/stage";
+import { setupMenu } from "../shared/menu";
 import { publishState } from "../shared/state";
 import { SEAS, type Sea, type SeaName } from "./core/constants";
 
@@ -118,7 +119,10 @@ export function setupKrakensWake(): void {
   const resultEl = document.querySelector<HTMLElement>("#result");
   const titleEl = document.querySelector<HTMLElement>("#title");
   const hintEl = document.querySelector<HTMLElement>("#hint");
+  const hudEl = document.querySelector<HTMLElement>(".hud");
   const no3d = document.querySelector<HTMLElement>("#no-3d");
+  const backLink = document.querySelector<HTMLElement>("#back");
+  const pauseButton = document.querySelector<HTMLElement>("#pause");
 
   const showNo3d = (): void => {
     if (no3d) {
@@ -126,6 +130,15 @@ export function setupKrakensWake(): void {
     }
     if (titleEl) {
       titleEl.hidden = true;
+    }
+    if (hintEl) {
+      hintEl.hidden = true;
+    }
+    if (hudEl) {
+      hudEl.hidden = true;
+    }
+    if (krakenEl) {
+      krakenEl.hidden = true;
     }
     startButton.hidden = true;
   };
@@ -145,8 +158,10 @@ export function setupKrakensWake(): void {
   let activeSeaName = currentSeaName();
   let match = newMatch(activeSeaName);
   let running = false;
+  let paused = false;
   let accumulator = 0;
   let lastTime: number | null = null;
+  let rested = 0;
   let frameEvents: MatchEvent[] = [];
 
   const input = emptyInput();
@@ -257,7 +272,8 @@ export function setupKrakensWake(): void {
     }
     if (krakenEl && krakenBarEl) {
       const boss = match.state.boss;
-      if (boss && boss.alive) {
+      const inGame = isPlaying() || paused;
+      if (boss && boss.alive && inGame) {
         krakenEl.hidden = false;
         const ratio =
           boss.maxHp > 0 ? Math.max(0, Math.min(1, boss.hp / boss.maxHp)) : 0;
@@ -270,13 +286,28 @@ export function setupKrakensWake(): void {
   };
 
   const showChrome = (): void => {
-    const playing = isPlaying();
+    const inGame = isPlaying() || paused;
     if (titleEl) {
-      titleEl.hidden = playing;
+      titleEl.hidden = running;
     }
-    startButton.hidden = playing;
     if (hintEl) {
-      hintEl.hidden = playing;
+      hintEl.hidden = running;
+    }
+    if (hudEl) {
+      hudEl.hidden = !inGame;
+    }
+    if (krakenEl) {
+      // visibility is refined in updateHud based on boss presence
+      if (!inGame) {
+        krakenEl.hidden = true;
+      }
+    }
+    startButton.hidden = isPlaying();
+    if (backLink) {
+      backLink.hidden = isPlaying();
+    }
+    if (pauseButton) {
+      pauseButton.hidden = !(isPlaying() && !paused);
     }
   };
 
@@ -284,11 +315,13 @@ export function setupKrakensWake(): void {
     const state = match.state;
     const near = nearestBarrel(match);
     const boss = state.boss;
-    const phase: "menu" | "playing" | "game-over" = !running
+    const phase: "menu" | "playing" | "paused" | "game-over" = !running
       ? "menu"
-      : state.ship.alive
-        ? "playing"
-        : "game-over";
+      : paused
+        ? "paused"
+        : state.ship.alive
+          ? "playing"
+          : "game-over";
     publishState({
       gameId: "krakens-wake",
       phase,
@@ -346,12 +379,51 @@ export function setupKrakensWake(): void {
     stageView.resize(width, height, pixelRatio, seaFromName(activeSeaName));
   };
 
-  const startGame = (): void => {
-    activeSeaName = currentSeaName();
-    match = newMatch(activeSeaName);
-    running = true;
+  let menuApi: { open(): void; close(): void } = {
+    open(): void {},
+    close(): void {},
+  };
+
+  const pauseMatch = (): void => {
+    if (!running || !match.state.ship.alive || paused) {
+      return;
+    }
+    paused = true;
+    releaseAllInputs();
     accumulator = 0;
     lastTime = null;
+    menuApi.open();
+    showChrome();
+  };
+
+  const resumeMatch = (): void => {
+    if (!paused) {
+      return;
+    }
+    paused = false;
+    releaseAllInputs();
+    accumulator = 0;
+    lastTime = null;
+    menuApi.close();
+    showChrome();
+  };
+
+  const togglePause = (): void => {
+    if (paused) {
+      resumeMatch();
+    } else {
+      pauseMatch();
+    }
+  };
+
+  const restartMatch = (): void => {
+    running = false;
+    paused = false;
+    activeSeaName = currentSeaName();
+    match = newMatch(activeSeaName);
+    accumulator = 0;
+    lastTime = null;
+    rested = 0;
     frameEvents = [];
     releaseAllInputs();
     if (resultEl) {
@@ -359,6 +431,35 @@ export function setupKrakensWake(): void {
       resultEl.textContent = "";
     }
     startButton.textContent = "Set sail";
+    menuApi.close();
+    showChrome();
+    updateHud();
+    resize();
+    publish();
+  };
+
+  menuApi = setupMenu({
+    pause: pauseMatch,
+    resume: resumeMatch,
+    restart: restartMatch,
+  });
+
+  const startGame = (): void => {
+    activeSeaName = currentSeaName();
+    match = newMatch(activeSeaName);
+    running = true;
+    paused = false;
+    accumulator = 0;
+    lastTime = null;
+    rested = 0;
+    frameEvents = [];
+    releaseAllInputs();
+    if (resultEl) {
+      resultEl.hidden = true;
+      resultEl.textContent = "";
+    }
+    startButton.textContent = "Set sail";
+    menuApi.close();
     showChrome();
     updateHud();
     resize();
@@ -372,13 +473,8 @@ export function setupKrakensWake(): void {
     releaseAllInputs();
     startButton.textContent = "Sail again";
     startButton.hidden = false;
-    if (titleEl) {
-      titleEl.hidden = false;
-    }
-    if (hintEl) {
-      hintEl.hidden = false;
-    }
     showResult();
+    showChrome();
   };
 
   const stepFrame = (dt: number): void => {
@@ -429,13 +525,15 @@ export function setupKrakensWake(): void {
     );
     lastTime = time;
 
-    if (!document.hidden) {
+    if (paused) {
+      rested += deltaSeconds;
+    } else if (!document.hidden) {
       stepFrame(deltaSeconds);
     }
 
     updateHud();
     showChrome();
-    renderNow(time / 1000, deltaSeconds);
+    renderNow(time / 1000 - rested, paused ? 0 : deltaSeconds);
     publish();
   };
 
@@ -454,6 +552,22 @@ export function setupKrakensWake(): void {
     key.length === 1 ? key.toLowerCase() : key;
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (!event.repeat) {
+        togglePause();
+      }
+      return;
+    }
+
+    const target = event.target;
+    if (
+      paused ||
+      (target instanceof HTMLElement && target.closest("button, a"))
+    ) {
+      return;
+    }
+
     if (event.key === " " || event.key === "Spacebar") {
       if (!running || !match.state.ship.alive) {
         return;
@@ -555,9 +669,13 @@ export function setupKrakensWake(): void {
   const onVisibilityChange = (): void => {
     if (document.hidden) {
       // Every key that goes down is released again when the page is hidden
-      releaseAllInputs();
-      accumulator = 0;
-      lastTime = null;
+      if (running && match.state.ship.alive && !paused) {
+        pauseMatch();
+      } else {
+        releaseAllInputs();
+        accumulator = 0;
+        lastTime = null;
+      }
     } else {
       lastTime = null;
       accumulator = 0;
