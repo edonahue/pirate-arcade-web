@@ -109,6 +109,7 @@ export function setupRaceChase(): void {
   let prevHits = 0;
   let prevBarrelHits = 0;
   let prevFast = 0;
+  let prevLocked = false;
   let prevInGust = false;
 
   // Keyboard state.
@@ -228,6 +229,7 @@ export function setupRaceChase(): void {
     prevHits = state.me.hits;
     prevBarrelHits = state.barrelHits;
     prevFast = state.me.fast;
+    prevLocked = state.me.locked;
     prevInGust = isInGust();
   };
 
@@ -469,6 +471,8 @@ export function setupRaceChase(): void {
       showMoment("Barrel! Wind lost", "bad");
     } else if (fastRose) {
       showMoment("Gold gate! Extra speed", "good");
+    } else if (state.me.locked && !prevLocked) {
+      showMoment("Out of wind! Wait for the mark", "bad");
     } else if (enteredGust) {
       showMoment("Gust! Full sail costs half", "good");
     }
