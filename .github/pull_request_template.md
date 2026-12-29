@@ -14,7 +14,7 @@
 - [ ] CI / Dependabot / workflow
 - [ ] Tests (Playwright, script validators)
 - [ ] Screenshots / assets
-- [ ] Generated files (archives, versions)
+- [ ] Generated files (screenshots, versions)
 - [ ] Service worker / CSP / headers
 
 ## Validation
@@ -38,9 +38,7 @@
 
 <!-- Only if this PR changes or adds generated files -->
 
-- [ ] `apply:game-versions` re-run
 - [ ] `capture:screenshots` re-run
-- [ ] Archives rebuilt
 
 ## Screenshots
 

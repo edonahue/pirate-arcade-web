@@ -45,12 +45,8 @@ npm run capture:screenshots   # Capture in-game screenshots (build + Playwright)
 npm run test:screenshot-assets # Validate screenshot files (format + pixel content)
 npm run verify:release:fast   # Fast release gate (~20 deterministic checks)
 npm run verify:release:full   # Full release gate (fast + Playwright)
-npm run test:browser-game-shells # Validate browser game shell consistency
 npm run test:service-worker   # Validate SW compatibility
 npm run test:cache-versioning # Validate cache versioning
-npm run test:game-versions    # Validate game HTML version consistency
-npm run test:archive-parity   # Validate archive/source parity
-npm run audit:game-archives   # Audit game archives
 npm run test:public-domain-art # Validate public domain art
 npm run test:game-theming-source # Validate game theming source
 npm run test:site-links        # Validate internal links in dist/ (run after build)
@@ -139,7 +135,7 @@ npm run dev
 
 If `nvm use` fails, upgrade your Node.js. `typecheck` and `build` will fail
 with an unsupported-version error otherwise. Other checks (format, css-tokens,
-lint, browser-game consistency, service-worker, archive parity) are version-agnostic.
+service-worker) are version-agnostic.
 
 ## Deployment
 
