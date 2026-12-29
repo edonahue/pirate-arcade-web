@@ -45,6 +45,7 @@ const title = "Race test";
         Race to Treasure Island
       </h1>
       <p id="level">Long John, level 2 of 6</p>
+      <p id="best" hidden></p>
       <p id="result" role="status" hidden></p>
       <ul id="hint" class="hint">
         <li class="hint-row">
@@ -293,6 +294,13 @@ const title = "Race test";
     line-height: 1.25;
     font-weight: 700;
     color: #7a3b16;
+  }
+
+  #best {
+    margin: -0.3rem 0 0.55rem;
+    font-size: 16px;
+    line-height: 1.25;
+    color: #1f2428;
   }
 
   #result {

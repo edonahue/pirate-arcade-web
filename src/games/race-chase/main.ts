@@ -8,6 +8,7 @@ import { createStage, type Stage } from "./view/stage";
 import { publishState } from "../shared/state";
 import { keepChoice, savedChoice } from "../shared/saved";
 import { setupMenu } from "../shared/menu";
+import { bestTime, keepTime, timeWords } from "./record";
 
 const FIXED_STEP = 1 / 60;
 const MAX_FRAME_SECONDS = 0.1;
@@ -90,6 +91,7 @@ export function setupRaceChase(): void {
   const hintEl = document.querySelector<HTMLElement>("#hint");
   const resultEl = document.querySelector<HTMLElement>("#result");
   const levelEl = document.querySelector<HTMLElement>("#level");
+  const bestEl = document.querySelector<HTMLElement>("#best");
   const momentEl = document.querySelector<HTMLElement>("#moment");
   const hudEl = document.querySelector<HTMLElement>(".hud");
   const no3dEl = document.querySelector<HTMLElement>("#no-3d");
@@ -195,6 +197,16 @@ export function setupRaceChase(): void {
     if (levelEl) {
       levelEl.textContent = `${state.over ? "Next: " : ""}Long John, level ${level} of 6`;
     }
+    if (bestEl) {
+      const best = bestTime(level);
+      if (best === null) {
+        bestEl.hidden = true;
+        bestEl.textContent = "";
+      } else {
+        bestEl.hidden = false;
+        bestEl.textContent = `Your best on level ${level}: ${timeWords(best)}`;
+      }
+    }
   };
 
   const hideMoment = (): void => {
@@ -255,7 +267,7 @@ export function setupRaceChase(): void {
     }
   };
 
-  const showResult = (levelNote: string): void => {
+  const showResult = (levelNote: string, timePrefix = ""): void => {
     if (!resultEl) {
       return;
     }
@@ -280,7 +292,7 @@ export function setupRaceChase(): void {
       startButton.textContent = "Next race";
     }
     const suffix = levelNote ? ` ${levelNote}` : "";
-    resultEl.textContent = `Rocks hit: ${state.me.hits}. Barrels hit: ${state.barrelHits}. Good bumps: ${state.rams}.${suffix}`;
+    resultEl.textContent = `${timePrefix}Rocks hit: ${state.me.hits}. Barrels hit: ${state.barrelHits}. Good bumps: ${state.rams}.${suffix}`;
     resultEl.hidden = false;
   };
 
@@ -355,6 +367,7 @@ export function setupRaceChase(): void {
       gameId: "race-chase",
       phase,
       score: 0,
+      time: state.time,
       meS: state.me.s,
       meX: state.me.x,
       rivalS: state.rival.s,
@@ -471,8 +484,12 @@ export function setupRaceChase(): void {
     lastTime = null;
     releaseAllInputs();
 
+    let timePrefix = "";
     let levelNote = "";
     if (state.over === "won") {
+      const tenths = Math.round(state.time * 10);
+      const isNewBest = keepTime(level, tenths);
+      timePrefix = `Your time: ${timeWords(tenths)}.${isNewBest ? " A new best!" : ""} `;
       const next = Math.min(6, level + 1);
       if (next > level) {
         level = next;
@@ -498,7 +515,7 @@ export function setupRaceChase(): void {
       hintEl.hidden = true;
     }
     setStartVisible(true);
-    showResult(levelNote);
+    showResult(levelNote, timePrefix);
     updateHud();
     publish();
   };
