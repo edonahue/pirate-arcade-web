@@ -4,6 +4,7 @@ import type { RaceState } from "../core/race";
 import { TUNING } from "../core/tuning";
 import { chaseCamera } from "./camera";
 import { createSea } from "./sea";
+import { createShips } from "./ships";
 import { createSky } from "./sky";
 
 export interface Stage {
@@ -21,13 +22,9 @@ const MARK = 0xffffff;
 const ROCK = 0x3c4246;
 const FAST_POST = 0xd9a23a;
 const CLEAN_POST = 0xf4f1e6;
-const PLAYER = 0xf2efe6;
-const RIVAL = 0xa8432a;
 const BEACH = 0xcdbb8f;
 const HILL = 0x59664c;
 const BARREL = 0x6b4a2b;
-
-const DEG = Math.PI / 180;
 
 function disposeMaterial(material: THREE.Material | THREE.Material[]): void {
   if (Array.isArray(material)) {
@@ -86,53 +83,6 @@ function makeBox(
   const mesh = trackBox(tracked, w, h, d, color);
   mesh.position.set(x, y, z);
   return mesh;
-}
-
-type BoatRig = {
-  group: THREE.Group;
-  sail: THREE.Mesh;
-};
-
-function createBoatRig(
-  scene: THREE.Scene,
-  tracked: Tracked,
-  color: number,
-): BoatRig {
-  const group = new THREE.Group();
-
-  const hull = trackBox(tracked, 2.4, 1.6, 5.5, color);
-  hull.position.set(0, 0.8, 0);
-  group.add(hull);
-
-  // Mast: thin box standing on the hull.
-  const mast = trackBox(tracked, 0.18, 3.2, 0.18, color);
-  mast.position.set(0, 1.6 + 1.6, -0.2);
-  group.add(mast);
-
-  // Sail: small flat panel, pivoted near the mast top.
-  const sail = trackBox(tracked, 1.8, 1.4, 0.08, color);
-  // Position sail so its top edge is near mast top; pivot via group-like offset.
-  // We'll position by center and rotate around z at its base.
-  sail.position.set(0, 1.6 + 2.6, -0.2);
-  group.add(sail);
-
-  scene.add(group);
-  return { group, sail };
-}
-
-function placeBoat(
-  rig: BoatRig,
-  x: number,
-  s: number,
-  meS: number,
-  vx: number,
-): void {
-  rig.group.position.set(x, 0, -(s - meS));
-  // Lean sail to the side the boat steers to (vx), at most 20 degrees.
-  const lean = Math.max(-20, Math.min(20, (vx / TUNING.side) * 20));
-  // Rotate around Z so the sail tilts sideways; also a slight yaw keeps it readable.
-  rig.sail.rotation.z = -lean * DEG;
-  rig.sail.rotation.x = 0;
 }
 
 function gateSegments(gate: Gate): Array<{ x: number; width: number }> {
@@ -212,6 +162,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
 
   const sea = createSea(scene);
   const sky = createSky(scene);
+  const ships = createShips(scene);
 
   const courseGroup = new THREE.Group();
   scene.add(courseGroup);
@@ -223,9 +174,6 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   // Course content (water, marks, gates, gusts, finish): rebuilt and disposed
   // for every new race. Boat rigs live below and are only repositioned.
   const courseMeshes: THREE.Mesh[] = [];
-
-  const playerRig = createBoatRig(scene, tracked, PLAYER);
-  const rivalRig = createBoatRig(scene, tracked, RIVAL);
 
   // Barrels Long John drops, moved every render.
   const barrelMeshes: THREE.Mesh[] = [];
@@ -242,6 +190,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   scene.add(warning);
 
   let disposed = false;
+  let lastTime: number | null = null;
 
   function removeCourseMesh(mesh: THREE.Mesh): void {
     mesh.removeFromParent();
@@ -353,6 +302,8 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
 
     const storm = smoothstep01(me.s / TUNING.length);
     const time = performance.now() / 1000;
+    const dt = lastTime === null ? 0 : time - lastTime;
+    lastTime = time;
 
     const hazeR = 0.7 + (0.36 - 0.7) * storm;
     const hazeG = 0.69 + (0.4 - 0.69) * storm;
@@ -377,8 +328,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       child.visible = rel > -40 && rel < 760;
     }
 
-    placeBoat(playerRig, me.x, me.s, me.s, me.vx);
-    placeBoat(rivalRig, rival.x + off(rival.s), rival.s, me.s, rival.vx);
+    ships.update(state, rival.x + off(rival.s), time, dt);
 
     for (let i = 0; i < barrelMeshes.length; i += 1) {
       const barrel = state.barrels[i];
@@ -429,6 +379,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     courseMeshes.length = 0;
     sky.dispose();
     sea.dispose();
+    ships.dispose();
     for (const geometry of tracked.geometries) {
       geometry.dispose();
     }
