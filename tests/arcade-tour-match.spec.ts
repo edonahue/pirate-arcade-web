@@ -54,9 +54,29 @@ test("each game leaves the next one ready to start", async ({ page }) => {
     await page.goBack();
     await expect.poll(() => readPhase(page)).toMatch(/^(menu|paused|playing)$/);
 
-    if ((await readPhase(page)) === "menu") {
+    const phase = await readPhase(page);
+    if (phase === "menu") {
       await page.locator("#start").click();
-      await expect.poll(() => readPhase(page)).toBe("playing");
+    } else if (phase === "paused") {
+      await page.locator("#continue").click();
+    }
+    await expect.poll(() => readPhase(page)).toBe("playing");
+
+    const readState = () =>
+      page.evaluate(() => {
+        const raw = (window as unknown as { __pa_game_state_json?: string })
+          .__pa_game_state_json;
+        if (typeof raw !== "string") return raw;
+        const state = JSON.parse(raw) as Record<string, unknown>;
+        delete state.updatedAt;
+        return JSON.stringify(state);
+      });
+    await page.keyboard.down("ArrowRight");
+    try {
+      const first = await readState();
+      await expect.poll(readState).not.toBe(first);
+    } finally {
+      await page.keyboard.up("ArrowRight");
     }
   }
 
