@@ -63,6 +63,7 @@ function newMatch(): Match {
     chance: chance(createSeed()),
     boatLength: BOAT_LENGTH,
     clearBonuses: true,
+    sharperHard: true,
   });
   match.begin();
   return match;
