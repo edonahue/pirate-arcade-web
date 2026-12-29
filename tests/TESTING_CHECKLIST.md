@@ -28,7 +28,7 @@ For a quick confidence check before sharing or deploying:
 - [ ] Desktop: open `/play/cannonball-clash/` → tap canvas → press Enter → confirm paddle moves with ArrowUp/ArrowDown
 - [ ] Desktop: open `/play/treasure-cove/` → tap canvas → press Space → confirm ball launches
 - [ ] Desktop: open `/play/krakens-wake/` → tap canvas → press ArrowUp → confirm thrust works
-- [ ] Desktop: open `/play/race-to-treasure-island/` → confirm the countdown starts → confirm steering works with ArrowLeft/ArrowRight
+- [ ] Desktop: open `/play/race-to-treasure-island/` → confirm the race starts at once → confirm steering works with ArrowLeft/ArrowRight and full sail with Space/Shift
 - [ ] All four games: pause → resume → confirm no stuck controls
 - [ ] Back to Arcade link works from all game pages
 - [ ] Repeat load: reload any game page → confirm loads faster from cache (under 15s)
@@ -59,7 +59,7 @@ At minimum, run through this on:
 - [ ] Tap or click the canvas
 - [ ] Audio is unlocked (try: hit a wall, fire a cannon, etc.)
 - [ ] Press Enter to start a new game (from menu)
-- [ ] For Race to Treasure Island, confirm the countdown runs and the race begins
+- [ ] For Race to Treasure Island, confirm the race begins at once
 - [ ] Game state transitions from menu -> playing within 2 seconds
 
 ### 3. Cannonball Clash - desktop controls
@@ -92,7 +92,7 @@ At minimum, run through this on:
 
 - [ ] `ArrowLeft` / `A` steers left
 - [ ] `ArrowRight` / `D` steers right
-- [ ] `Space` or `Shift` boosts
+- [ ] `Space` or `Shift` gives full sail
 - [ ] `Escape` pauses and resumes during the race
 - [ ] `P` toggles pause
 - [ ] `Enter` restarts after the race ends
@@ -118,7 +118,7 @@ At minimum, run through this on:
 - [ ] On Kraken's Wake specifically: pause then fire/thrust still works after resume
 - [ ] On Cannonball Clash specifically: pause then paddle movement still works after resume
 - [ ] On Treasure Cove specifically: pause then paddle movement and ball launch still work after resume
-- [ ] On Race to Treasure Island specifically: pause then steering and boost still work after resume
+- [ ] On Race to Treasure Island specifically: pause then steering and full sail still work after resume
 
 ### 9. Audio
 
@@ -187,7 +187,7 @@ At minimum, run through this on:
 - [ ] Cannonball Clash: dragging on the game area moves the paddle
 - [ ] Treasure Cove: touch controls move the paddle and launch the ball
 - [ ] Kraken's Wake: touch controls steer, thrust, and fire
-- [ ] Race to Treasure Island: touch controls steer and boost
+- [ ] Race to Treasure Island: drag to steer, drag up for full sail
 - [ ] Releasing a control stops the action
 - [ ] Touch controls do not block the back link
 - [ ] No stuck movement after lifting a finger or after a cancelled touch

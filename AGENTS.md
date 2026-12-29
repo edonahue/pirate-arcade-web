@@ -29,7 +29,7 @@ These come from this repository's own history ([evidence](./docs/free-models.md)
 
 - `public/_headers`: `unsafe-eval` only on `/play/*`. Everything else stays strict.
 - `public/sw.js` is a classic service worker without imports.
-- `src/data/games.json` is the source of truth for all four games: cannonball-clash, treasure-cove, krakens-wake and race-to-treasure-island (Phaser 4.3, no Python).
+- `src/data/games.json` is the source of truth for all four games: cannonball-clash, treasure-cove, krakens-wake and race-to-treasure-island (three.js, no Python).
 - `public/images/screenshot-*.png` change only through `npm run capture:screenshots`.
 - A new package needs a person's yes, and an entry in `scripts/check-dependency-hygiene.mjs`.
 - Styles are plain CSS with the site's tokens. No Tailwind, no CSS-in-JS.

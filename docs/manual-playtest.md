@@ -69,9 +69,10 @@ For each game note:
 
 **Race to Treasure Island:**
 
-- boost meter readability
-- obstacle visibility
-- rival pacing
+- steering and full sail feel (drag to steer, drag up for full sail)
+- wind meter readability
+- rock and barrel visibility
+- rival pacing and bumping
 - restart clarity
 
 ## Findings format

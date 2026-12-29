@@ -6,14 +6,14 @@
 
 **Four browser-playable games:**
 
-| Game                    | Engine     | Platform          |
-| ----------------------- | ---------- | ----------------- |
-| Cannonball Clash        | three.js   | Browser + Desktop |
-| Treasure Cove           | three.js   | Browser + Desktop |
-| Kraken's Wake           | three.js   | Browser + Desktop |
-| Race to Treasure Island | Phaser 4.3 | Browser only      |
+| Game                    | Engine   | Platform          |
+| ----------------------- | -------- | ----------------- |
+| Cannonball Clash        | three.js | Browser + Desktop |
+| Treasure Cove           | three.js | Browser + Desktop |
+| Kraken's Wake           | three.js | Browser + Desktop |
+| Race to Treasure Island | three.js | Browser only      |
 
-Race to Treasure Island is a web-native Phaser 4.3 game. Fortress Siege (3-stage Breakout with 4 brick types and
+Race to Treasure Island is a web-native three.js game. Fortress Siege (3-stage Breakout with 4 brick types and
 falling pickups) and Rally Fever (rally-tier system with Cursed Powder pickup)
 are game features in Treasure Cove and Cannonball Clash.
 

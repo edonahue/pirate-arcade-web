@@ -35,10 +35,9 @@ Always use `ASSET_VERSION` from `scripts/game-asset-versions.mjs`. Never hardcod
 ## Game Data
 
 - Browser-playable: cannonball-clash, treasure-cove, krakens-wake, race-to-treasure-island (from `games.json`)
-- Race to Treasure Island is web-native Phaser 4.3 (not Pygbag) — loads instantly, no WASM download
+- Race to Treasure Island is web-native three.js (not Pygbag) — loads instantly, no WASM download
 - Prewarm uses `passive: true` touchstart with no `preventDefault()`
 - Runtime globals of the games: `__paCanvasLayout`, `__paBootMetrics`, `PirateArcadeInput`
-- Race-to-Treasure-Island has additional globals: `window.game`, `window.testEvents`
 - See `docs/adr/0001-fourth-browser-game-architecture.md` (superseded) and `docs/adr/0002-race-to-treasure-island-phaser.md`
 - See `docs/new-browser-game-checklist.md` for full onboarding checklist
 - See `scripts/create-browser-game-scaffold.mjs` for new game scaffold tool

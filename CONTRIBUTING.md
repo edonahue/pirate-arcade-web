@@ -50,7 +50,7 @@ These files are written by scripts, not hand-edited:
 ## Game Source
 
 - The original Python game code lives under `scripts/pygbag-port/<id>/` with tests run by `npm run test:unit:python`.
-- Race to Treasure Island is a Phaser game written in TypeScript; its Astro page imports `src/games/race-to-treasure-island/main.ts` directly.
+- Race to Treasure Island is a three.js game written in TypeScript; its Astro page imports `src/games/race-to-treasure-island/main.ts` directly.
 
 ## Screenshots
 
@@ -61,7 +61,7 @@ Desktop-only games produce screenshots via their own capture scripts.
 
 ## Dependency Policy
 
-- `phaser` is the only production dependency (needed by Race to Treasure Island
+- `three` is the only production dependency (needed by the browser games
   at runtime/build time).
 - All other packages go in `devDependencies`.
 - Adding a dev-dep requires updating both `package.json` and the

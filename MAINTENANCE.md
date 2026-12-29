@@ -318,7 +318,7 @@ Checks site copy against the project tone rules.
   Original fourth-browser-game decision (Pygame in browser). **Superseded by ADR 0002.**
 - **ADR 0002** (`docs/adr/0002-race-to-treasure-island-phaser.md`):
   Documents the decision to build Race to Treasure Island as a web-native
-  game instead of continuing with the previous browser runtime.
+  game. The race was made with Phaser until December 2026.
 - **New game checklist** (`docs/new-browser-game-checklist.md`): 22-step
   checklist covering everything from source setup through post-release
   verification.
