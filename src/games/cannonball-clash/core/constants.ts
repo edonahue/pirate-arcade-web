@@ -22,6 +22,11 @@ export const AI_DIFFICULTIES = {
 
 export type Difficulty = keyof typeof AI_DIFFICULTIES;
 
+// How long the computer takes to react to the ball, in seconds.
+// Hard reacts a bit faster so it wins more often than Medium.
+export const AI_REACTION = 0.3;
+export const AI_REACTION_HARD = 0.27;
+
 export const WIN_SCORE = 11;
 export const WIN_BY_TWO = true;
 
