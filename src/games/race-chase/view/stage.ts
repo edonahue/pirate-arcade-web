@@ -21,12 +21,10 @@ const MARK = 0xffffff;
 const ROCK = 0x3c4246;
 const FAST_POST = 0xd9a23a;
 const CLEAN_POST = 0xf4f1e6;
-const GUST = 0xe8eef0;
 const PLAYER = 0xf2efe6;
 const RIVAL = 0xa8432a;
 const BEACH = 0xcdbb8f;
 const HILL = 0x59664c;
-const WAKE = 0xb9c6cb;
 const BARREL = 0x6b4a2b;
 
 const DEG = Math.PI / 180;
@@ -229,15 +227,6 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   const playerRig = createBoatRig(scene, tracked, PLAYER);
   const rivalRig = createBoatRig(scene, tracked, RIVAL);
 
-  // Wake behind Long John, moved every render.
-  const wakeMeshes: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i += 1) {
-    const wake = trackPlane(tracked, TUNING.draftSide * 2, 3.6, WAKE);
-    wake.position.y = 0.9;
-    scene.add(wake);
-    wakeMeshes.push(wake);
-  }
-
   // Barrels Long John drops, moved every render.
   const barrelMeshes: THREE.Mesh[] = [];
   for (let i = 0; i < TUNING.barrelMax; i += 1) {
@@ -290,15 +279,6 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       }
     }
 
-    // Gusts: pale strips flat on the water, in 10 m pieces so they follow the bend.
-    for (const gust of course.gusts) {
-      for (let mid = gust.from + 5; mid < gust.to; mid += 10) {
-        const strip = trackPlane(tracked, gust.width, 10, GUST);
-        strip.position.set(gust.x, 0.9, -mid);
-        add(strip);
-      }
-    }
-
     // Gates: rocks, posts and the gold approach strip.
     for (const gate of course.gates) {
       addGate(tracked, gate, add);
@@ -315,6 +295,8 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     add(makeBox(tracked, 90, 1.2, 40, BEACH, 0, 0.6, -(course.length + 34)));
     add(makeBox(tracked, 60, 26, 30, HILL, -14, 13, -(course.length + 70)));
     add(makeBox(tracked, 34, 42, 24, HILL, 12, 21, -(course.length + 84)));
+
+    sea.setCourse(course);
   }
 
   function addGate(
@@ -397,11 +379,6 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
 
     placeBoat(playerRig, me.x, me.s, me.s, me.vx);
     placeBoat(rivalRig, rival.x + off(rival.s), rival.s, me.s, rival.vx);
-
-    for (let i = 0; i < wakeMeshes.length; i += 1) {
-      const s = rival.s - TUNING.hullLength / 2 - 2 - i * 4;
-      wakeMeshes[i].position.set(rival.x + off(s), 0.9, -(s - me.s));
-    }
 
     for (let i = 0; i < barrelMeshes.length; i += 1) {
       const barrel = state.barrels[i];
