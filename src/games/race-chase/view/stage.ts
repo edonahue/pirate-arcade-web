@@ -6,6 +6,7 @@ import { chaseCamera } from "./camera";
 import { createCasks } from "./casks";
 import { createEffects } from "./effects";
 import { buildCourseMarks, type CourseMarks } from "./gates";
+import { buildIsland, type Island } from "./island";
 import { createSea } from "./sea";
 import { createShips } from "./ships";
 import { createSky } from "./sky";
@@ -19,68 +20,6 @@ export interface Stage {
   // kept alive so the canvas keeps rendering across races.
   setCourse(course: Course): void;
   dispose(): void;
-}
-
-const BEACH = 0xcdbb8f;
-const HILL = 0x59664c;
-
-function disposeMaterial(material: THREE.Material | THREE.Material[]): void {
-  if (Array.isArray(material)) {
-    for (const m of material) {
-      m.dispose();
-    }
-  } else {
-    material.dispose();
-  }
-}
-
-type Tracked = {
-  geometries: THREE.BufferGeometry[];
-  materials: THREE.Material[];
-};
-
-function trackBox(
-  tracked: Tracked,
-  w: number,
-  h: number,
-  d: number,
-  color: number,
-): THREE.Mesh {
-  const geometry = new THREE.BoxGeometry(w, h, d);
-  const material = new THREE.MeshBasicMaterial({ color });
-  tracked.geometries.push(geometry);
-  tracked.materials.push(material);
-  return new THREE.Mesh(geometry, material);
-}
-
-function trackPlane(
-  tracked: Tracked,
-  w: number,
-  d: number,
-  color: number,
-): THREE.Mesh {
-  const geometry = new THREE.PlaneGeometry(w, d);
-  const material = new THREE.MeshBasicMaterial({ color });
-  tracked.geometries.push(geometry);
-  tracked.materials.push(material);
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.rotation.x = -Math.PI / 2;
-  return mesh;
-}
-
-function makeBox(
-  tracked: Tracked,
-  w: number,
-  h: number,
-  d: number,
-  color: number,
-  x: number,
-  y: number,
-  z: number,
-): THREE.Mesh {
-  const mesh = trackBox(tracked, w, h, d, color);
-  mesh.position.set(x, y, z);
-  return mesh;
 }
 
 function clamp01(value: number): number {
@@ -114,7 +53,6 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
 
-  const tracked: Tracked = { geometries: [], materials: [] };
   const scene = new THREE.Scene();
   const fog = new THREE.Fog(new THREE.Color(0.7, 0.69, 0.66), 90, 760);
   scene.fog = fog;
@@ -143,26 +81,22 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   let width = 1;
   let height = 1;
 
-  // Course content (marks, finish, island): rebuilt and disposed for every
-  // new race. Boat rigs live below and are only repositioned.
-  const courseMeshes: THREE.Mesh[] = [];
+  // Course content (marks, island): rebuilt and disposed for every race.
+  // Boat rigs live below and are only repositioned.
   let marks: CourseMarks | null = null;
+  let island: Island | null = null;
 
   let disposed = false;
   let lastTime: number | null = null;
 
-  function removeCourseMesh(mesh: THREE.Mesh): void {
-    mesh.removeFromParent();
-    const g = tracked.geometries.indexOf(mesh.geometry);
-    if (g >= 0) {
-      tracked.geometries.splice(g, 1);
+  function clearIsland(): void {
+    if (island) {
+      for (const mesh of island.meshes) {
+        mesh.removeFromParent();
+      }
+      island.dispose();
+      island = null;
     }
-    const m = tracked.materials.indexOf(mesh.material as THREE.Material);
-    if (m >= 0) {
-      tracked.materials.splice(m, 1);
-    }
-    mesh.geometry.dispose();
-    disposeMaterial(mesh.material);
   }
 
   function buildCourse(course: Course): void {
@@ -173,18 +107,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       marks.dispose();
       marks = null;
     }
-    for (const mesh of courseMeshes) {
-      removeCourseMesh(mesh);
-    }
-    courseMeshes.length = 0;
-
-    const add = (mesh: THREE.Mesh, toScene = false): void => {
-      (toScene ? scene : courseGroup).add(mesh);
-      if (!toScene) {
-        mesh.userData = { s: -mesh.position.z, x: mesh.position.x };
-      }
-      courseMeshes.push(mesh);
-    };
+    clearIsland();
 
     // Gates, approach markers and edge marks (made by gates.ts).
     marks = buildCourseMarks(course);
@@ -192,17 +115,11 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       courseGroup.add(mesh);
     }
 
-    // Finish line: a white line across the finish.
-    {
-      const finish = trackPlane(tracked, TUNING.half * 2, 3, 0xffffff);
-      finish.position.set(0, 0.02, -course.length);
-      add(finish);
+    // Island, beach, treasure chest, pier and finish line (made by island.ts).
+    island = buildIsland(course);
+    for (const mesh of island.meshes) {
+      courseGroup.add(mesh);
     }
-
-    // Island behind the finish: beach and hills.
-    add(makeBox(tracked, 90, 1.2, 40, BEACH, 0, 0.6, -(course.length + 34)));
-    add(makeBox(tracked, 60, 26, 30, HILL, -14, 13, -(course.length + 70)));
-    add(makeBox(tracked, 34, 42, 24, HILL, 12, 21, -(course.length + 84)));
 
     sea.setCourse(course);
     effects.reset();
@@ -298,21 +215,12 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       marks.dispose();
       marks = null;
     }
-    for (const mesh of courseMeshes) {
-      removeCourseMesh(mesh);
-    }
-    courseMeshes.length = 0;
+    clearIsland();
     sky.dispose();
     sea.dispose();
     ships.dispose();
     casks.dispose();
     effects.dispose();
-    for (const geometry of tracked.geometries) {
-      geometry.dispose();
-    }
-    for (const material of tracked.materials) {
-      disposeMaterial(material);
-    }
     renderer.dispose();
     try {
       renderer.forceContextLoss();
