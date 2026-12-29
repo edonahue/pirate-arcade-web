@@ -259,11 +259,11 @@ test.describe("Game Prewarm", () => {
     });
   }
 
-  test("WARM_CACHE payload includes page only (Phaser)", async ({ page }) => {
+  test("WARM_CACHE payload includes page only (three.js)", async ({ page }) => {
     await mockServiceWorkerController(page);
     await page.goto("/play/");
 
-    // Trigger prewarm on a browser-playable CTA (Race to Treasure Island - Phaser)
+    // Trigger prewarm on a browser-playable CTA (Race to Treasure Island - three.js)
     const raceCta = page
       .locator(
         'a[data-game-id="race-to-treasure-island"][data-browser-playable="true"]',
