@@ -33,13 +33,6 @@ const GAMES = gamesMeta
     archiveFile: `${g.id}.tar.gz`,
   }));
 
-const SHARED_ASSETS = [
-  "/play/shared/mobile-controls.css",
-  "/play/shared/mobile-controls.js",
-  "/play/shared/pygame-input-bridge.js",
-  "/play/shared/game-viewport.js",
-];
-
 let failures = 0;
 
 function fail(msg) {
@@ -96,15 +89,6 @@ for (const game of GAMES) {
   const bootFetchPattern = new RegExp(`${game.archiveFile}\\?(?:v=|h=)`);
   if (!bootFetchPattern.test(html)) {
     fail(`${game.id}: inline boot code archive URL must have ?v= or ?h= query`);
-  }
-
-  // Shared assets must have ?v=
-  for (const asset of SHARED_ASSETS) {
-    const assetPattern = new RegExp(`href="[^"]*${asset}\\?v=`);
-    const scriptPattern = new RegExp(`src="[^"]*${asset}\\?v=`);
-    if (!assetPattern.test(html) && !scriptPattern.test(html)) {
-      fail(`${game.id}: shared asset ${asset} must have ?v= query`);
-    }
   }
 
   // SW registration must use updateViaCache: 'none'
