@@ -55,9 +55,9 @@ Treasure Cove, Kraken's Wake and Race to Treasure Island play these sounds too.
 
 ### Race to Treasure Island
 
-| File       | Source                                                                    | License | Notes                                                  |
-| ---------- | ------------------------------------------------------------------------- | ------- | ------------------------------------------------------ |
-| `gust.mp3` | crashoverride6, https://freesound.org/people/crashoverride6/sounds/146932 | CC0     | Cut, made equally loud and saved as MP3 for this site. |
+| File                                             | Source                                                                    | License | Notes                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------- | ------- | ------------------------------------------------------ |
+| `public/sounds/race-to-treasure-island/gust.mp3` | crashoverride6, https://freesound.org/people/crashoverride6/sounds/146932 | CC0     | Cut, made equally loud and saved as MP3 for this site. |
 
 The sea in the background is made in code.
 

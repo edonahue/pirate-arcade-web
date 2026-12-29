@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { createBoat, stepBoat } from "../../src/games/race-chase/core/boat";
-import { bend, createCourse } from "../../src/games/race-chase/core/course";
-import { TUNING } from "../../src/games/race-chase/core/tuning";
-import type { Course } from "../../src/games/race-chase/core/course";
-import type { Boat } from "../../src/games/race-chase/core/boat";
+import {
+  createBoat,
+  stepBoat,
+} from "../../src/games/race-to-treasure-island/core/boat";
+import {
+  bend,
+  createCourse,
+} from "../../src/games/race-to-treasure-island/core/course";
+import { TUNING } from "../../src/games/race-to-treasure-island/core/tuning";
+import type { Course } from "../../src/games/race-to-treasure-island/core/course";
+import type { Boat } from "../../src/games/race-to-treasure-island/core/boat";
 
 const halfHull = TUNING.hullWidth / 2;
 

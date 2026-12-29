@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createRace } from "../../src/games/race-chase/core/race";
-import type { BoatInput } from "../../src/games/race-chase/core/boat";
-import type { Race, RaceState } from "../../src/games/race-chase/core/race";
-import { TUNING } from "../../src/games/race-chase/core/tuning";
+import { createRace } from "../../src/games/race-to-treasure-island/core/race";
+import type { BoatInput } from "../../src/games/race-to-treasure-island/core/boat";
+import type {
+  Race,
+  RaceState,
+} from "../../src/games/race-to-treasure-island/core/race";
+import { TUNING } from "../../src/games/race-to-treasure-island/core/tuning";
 
 const dt = 1 / 60;
 const maxSteps = 10000;

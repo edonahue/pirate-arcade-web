@@ -131,7 +131,7 @@
     "browserUrl": "/play/race-to-treasure-island/",
     "screenshot": "/images/screenshot-race-to-treasure-island.png",
     "controlMode": "racer",
-    "engine": "phaser",
+    "engine": "three",
     "touchDifficulty": "medium",
     "touchDifficultyLabel": "Medium on touch",
     "challenge": "balanced",

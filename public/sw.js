@@ -8,7 +8,7 @@
 // constant has to match scripts/game-asset-versions.mjs. Do NOT add
 // top-level import statements.
 
-const CACHE_VERSION = "pirate-arcade-games-v19";
+const CACHE_VERSION = "pirate-arcade-games-v20";
 const CACHE_NAME = CACHE_VERSION;
 
 // Lightweight shell/shared assets to cache on install.

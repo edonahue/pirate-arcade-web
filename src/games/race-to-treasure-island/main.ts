@@ -13,7 +13,7 @@ import { bestTime, keepTime, timeWords } from "./record";
 
 const SOUND_KEY = "pa-race-chase-sound";
 const SOUNDS: Readonly<Record<string, string>> = {
-  gust: "/sounds/race-chase/gust.mp3",
+  gust: "/sounds/race-to-treasure-island/gust.mp3",
   hull: "/sounds/cannonball-clash/hull.mp3",
   rail: "/sounds/cannonball-clash/rail.mp3",
   point: "/sounds/cannonball-clash/point.mp3",
@@ -418,7 +418,7 @@ export function setupRaceChase(): void {
       hudEl.hidden = !running;
     }
     publishState({
-      gameId: "race-chase",
+      gameId: "race-to-treasure-island",
       phase,
       score: 0,
       time: state.time,

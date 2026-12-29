@@ -1,7 +1,17 @@
 ---
 import GameMenu from "../../components/GameMenu.astro";
+import { games } from "../../data/games";
+import { site } from "../../data/profile";
+import { absoluteUrl, canonicalPath } from "../../lib/site";
 
-const title = "Race test";
+const game = games.find((g) => g.id === "race-to-treasure-island")!;
+const title = `${game.title} — Pirate Arcade`;
+const description = game.seoDescription ?? "";
+const canonicalUrl = new URL(
+  canonicalPath(Astro.url.pathname),
+  Astro.site ?? site.url,
+).href;
+const ogImageUrl = absoluteUrl(game.screenshot ?? "/og-image.png");
 ---
 
 <!doctype html>
@@ -12,12 +22,23 @@ const title = "Race test";
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="robots" content="noindex, nofollow" />
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#c9cdd0" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.title} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>{title}</title>
+    <meta name="description" content={description} />
   </head>
   <body>
-    <canvas id="game-canvas" aria-label="Race test"></canvas>
+    <canvas id="game-canvas" aria-label={game.title}></canvas>
 
     <div class="hud" aria-live="polite">
       <p id="gap">Long John 8 m ahead</p>
@@ -98,10 +119,10 @@ const title = "Race test";
       </button>
     </div>
 
-    <GameMenu title="Race to Treasure Island" />
+    <GameMenu title={game.title} />
 
     <script>
-      import { setupRaceChase } from "../../games/race-chase/main";
+      import { setupRaceChase } from "../../games/race-to-treasure-island/main";
 
       setupRaceChase();
     </script>

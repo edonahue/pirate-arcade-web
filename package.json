@@ -17,8 +17,6 @@
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:report": "playwright show-report",
-    "test:web-native-games": "playwright test tests/web-native-games.spec.ts --project=chromium-desktop --project=firefox-desktop --project=webkit-desktop",
-    "test:web-native-games:chromium": "playwright test tests/web-native-games.spec.ts --project=chromium-desktop",
     "test:game-matches": "playwright test tests/*-match.spec.ts --project=chromium-desktop",
     "test:python-games": "python3 scripts/run-python-game-tests.py",
     "test:unit:python": "python3 scripts/run-python-game-tests.py",
@@ -54,7 +52,6 @@
     "test:site-links": "node scripts/check-site-links.mjs",
     "test:game-registry": "node scripts/check-game-registry.mjs",
     "test:screenshot-assets": "node scripts/check-screenshot-assets.mjs",
-    "test:race-ship-assets": "node scripts/check-race-ship-assets.mjs",
     "capture:screenshots": "astro build && node scripts/capture-browser-game-screenshots.mjs",
     "test:docs": "node scripts/check-repository-docs.mjs"
   },
@@ -87,7 +84,7 @@
   },
   "keywords": [
     "astro",
-    "phaser",
+    "threejs",
     "pygame",
     "pygbag",
     "webassembly",
