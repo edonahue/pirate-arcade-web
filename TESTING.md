@@ -96,9 +96,6 @@ npm run test:mobile-layout
 # iPad layout checks
 npm run test:ipad-layout
 
-# iPad playability checks
-npm run test:ipad-playability
-
 # Mobile visual polish (header/nav, game card footer stacking, badge contrast, feature chip overflow, CTA fit)
 npm run test:visual-polish
 
@@ -150,9 +147,6 @@ npm run test:unit:js
 npm run test:unit:python
 npm run test:python-games
 npm run test:unit:watch
-
-# Exit lifecycle checks
-npm run test:pygbag-exit-lifecycle
 
 # Release verification
 npm run verify:release:fast
@@ -285,10 +279,9 @@ npm run test:unit:watch    # JS unit tests in watch mode
 
 - Checks mobile layout for the game pages, including canvas positioning and on-screen control sizing.
 
-### `npm run test:ipad-layout` and `npm run test:ipad-playability` (iPad)
+### `npm run test:ipad-layout` (iPad)
 
 - `test:ipad-layout` checks iPad layout in portrait and landscape.
-- `test:ipad-playability` checks that the games remain playable on iPad Safari.
 
 ### `npm run test:visual-polish` (mobile visual polish)
 
@@ -348,10 +341,6 @@ npm run test:unit:watch    # JS unit tests in watch mode
 
 - `test:check-headers` runs the static parser for `public/_headers`.
 - `test:live-headers` checks the deployed site's response headers.
-
-### `npm run test:pygbag-exit-lifecycle` (exit lifecycle)
-
-- Checks exit lifecycle behavior on game pages.
 
 ### `npm run verify:release:fast` and `npm run verify:release:full` (release verification)
 

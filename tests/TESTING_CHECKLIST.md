@@ -208,7 +208,6 @@ At minimum, run through this on:
 - [ ] `npm run test:game-matches` passes when match logic changed
 - [ ] `npm run test:mobile-layout` passes when layout or touch behavior changed
 - [ ] `npm run test:ipad-layout` passes when iPad layout changed
-- [ ] `npm run test:ipad-playability` passes when iPad touch play changed
 - [ ] `npm run test:site-game-content` passes when game page content changed
 - [ ] `npm run test:a11y` passes when page structure changed
 - [ ] `npm run test:site-theme` passes when shared styles or game pages changed

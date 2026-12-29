@@ -100,7 +100,6 @@ The full gate adds:
 - a11y, with axe scans and strict color-contrast on all non-game pages (`npm run test:a11y`)
 - mobile layout (`npm run test:mobile-layout`)
 - iPad layout (`npm run test:ipad-layout`)
-- iPad playability (`npm run test:ipad-playability`)
 - game prewarm (`npm run test:game-prewarm`)
 - Captain's Log (`npm run test:captains-log`)
 - keyboard interaction tests
@@ -350,7 +349,6 @@ npm run test:site-game-content
 npm run test:visual-polish
 npm run test:live-headers
 npm run test:live-parity
-npm run test:pygbag-exit-lifecycle
 ```
 
 ## CSS tokens
