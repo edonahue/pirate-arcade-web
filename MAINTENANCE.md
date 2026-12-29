@@ -16,11 +16,9 @@ and by multiple scripts (`check-game-cache-versioning.mjs`,
   unless a real product decision restores one.
 - Game IDs must match the names of the pages in `src/pages/play/`.
 
-## Original Python sources
+## How the old games are remembered
 
-- `scripts/pygbag-port/` holds the original Python games.
-  The referee lives in `scripts/port-referee/`.
-  Their tests still run with `npm run test:unit:python`.
+The three.js versions of Cannonball Clash, Treasure Cove and Kraken's Wake are compared with recordings of the original Python games in `tests/recordings/`. `tests/helpers/recorded.ts` reads them.
 
 ## Browser game screenshots
 
@@ -87,7 +85,6 @@ The fast gate checks:
 - cache versioning (`npm run test:cache-versioning`)
 - HTML structure (`npm run test:html-structure`)
 - public domain art (`npm run test:public-domain-art`)
-- game theming source (`npm run test:game-theming-source`)
 - screenshot assets (`npm run test:screenshot-assets`)
 - performance budgets (`npm run test:performance-budgets`)
 - site links (`npm run test:site-links`)
@@ -272,14 +269,6 @@ npm run test:public-domain-art
 
 Checks the public domain art assets and metadata.
 
-## Game theming source
-
-```sh
-npm run test:game-theming-source
-```
-
-Checks the game theming source files.
-
 ## Site links
 
 ```sh
@@ -322,10 +311,6 @@ Checks site copy against the project tone rules.
 - **New game checklist** (`docs/new-browser-game-checklist.md`): 22-step
   checklist covering everything from source setup through post-release
   verification.
-- **Scaffold script** (`scripts/create-browser-game-scaffold.mjs`):
-  Dry-run-first tool that creates a new game shell from template. Run
-  with `--id <game-id> --title "Game Title"` to preview, add `--apply`
-  to write files.
 
 ## Other commands
 
@@ -337,13 +322,11 @@ npm run check
 npm run indexnow:submit
 npm run test:unit
 npm run test:unit:js
-npm run test:python-games
 npm run test:unit:watch
 npm run test:e2e
 npm run test:e2e:headed
 npm run test:e2e:debug
 npm run test:e2e:report
-npm run test:web-native-games:chromium
 npm run test:game-matches
 npm run test:site-game-content
 npm run test:visual-polish

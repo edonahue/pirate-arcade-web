@@ -138,10 +138,12 @@ if (readme && /port[- ]royale/i.test(readme)) {
   error('README.md must not mention "Port Royale"');
 }
 
-// 3d. MAINTENANCE must reference both engine paths
+// 3d. MAINTENANCE must reference original game recordings and web-native engine path
 if (maintenance) {
-  if (!maintenance.includes("Pygbag") && !maintenance.includes("pygbag")) {
-    error("MAINTENANCE should reference Pygbag engine path");
+  if (!maintenance.includes("tests/recordings")) {
+    error(
+      "MAINTENANCE should say where the recordings of the original games are",
+    );
   }
   if (
     !maintenance.includes("race-to-treasure-island") &&

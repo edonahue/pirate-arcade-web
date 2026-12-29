@@ -6,7 +6,6 @@ Quick reference for what to run based on what changed.
 
 ```sh
 npm run test:unit:js
-npm run test:unit:python
 npm run typecheck
 npm run format:check
 ```
@@ -21,10 +20,8 @@ npm run test:service-worker
 ## Gameplay logic changes
 
 ```sh
-npm run test:unit:python
 npm run test:unit:js
 npm run test:game-matches
-npm run test:web-native-games:chromium
 ```
 
 ## Site, Astro, or UI changes
@@ -45,7 +42,7 @@ npm run test:copy-tone
 npm run verify:release:fast
 ```
 
-This runs 29 deterministic checks (no browser needed).
+This runs 18 deterministic checks (no browser needed).
 
 ## Full browser matrix
 

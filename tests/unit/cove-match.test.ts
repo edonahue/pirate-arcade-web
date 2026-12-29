@@ -1,46 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
 import { chance } from "../../src/games/cannonball-clash/core/chance";
 import { createMatch } from "../../src/games/treasure-cove/core/match";
+import { recorded } from "../helpers/recorded";
 
-const script = resolve(
-  __dirname,
-  "../../scripts/port-referee/treasure-cove.py",
-);
 const seeds = [1, 2];
 const stages = [1, 2, 3];
 const dt = 1 / 60;
-
-type RefereeFrame = unknown[];
-
-interface RefereeOutput {
-  seed: number;
-  mode: string;
-  stage: number;
-  frames: RefereeFrame[];
-}
-
-function runReferee(seed: number, stage: number): RefereeOutput {
-  const stdout = execFileSync(
-    "python3",
-    [
-      script,
-      "--seed",
-      String(seed),
-      "--mode",
-      "full",
-      "--stage",
-      String(stage),
-    ],
-    {
-      encoding: "utf-8",
-      maxBuffer: 64 * 1024 * 1024,
-      stdio: ["pipe", "pipe", "ignore"],
-    },
-  );
-  return JSON.parse(stdout) as RefereeOutput;
-}
 
 function asNumber(value: unknown): number {
   if (typeof value !== "number") {
@@ -109,21 +74,23 @@ function compareValue(
 }
 
 describe("treasure cove full mode", () => {
-  it("matches the Python referee for two seeds and all three stages", () => {
+  it("matches the recording of the old game for two seeds and all three stages", () => {
     for (const seed of seeds) {
       for (const stage of stages) {
-        const referee = runReferee(seed, stage);
+        const referee = recorded<[number, number, number, number | null]>(
+          "treasure-cove",
+          `full ${seed} ${stage}`,
+        );
         const match = createMatch({
           chance: chance(seed),
           mode: "full",
           start: { stage },
         });
 
-        expect(referee.frames.length).toBeGreaterThan(0);
+        expect(referee.frames).toBeGreaterThan(0);
 
-        for (let frame = 0; frame < referee.frames.length; frame += 1) {
-          const recorded = referee.frames[frame];
-          const input = recorded[16] as [number, number, number, number | null];
+        for (let frame = 0; frame < referee.frames; frame += 1) {
+          const input = referee.keysAt(frame);
           match.step(dt, {
             left: input[0] === 1,
             right: input[1] === 1,
@@ -131,9 +98,11 @@ describe("treasure cove full mode", () => {
             target: input[3] === null ? undefined : input[3],
           });
 
+          const expected = referee.stateAt(frame);
+          if (expected === null) continue;
           const snap = match.snapshot();
           for (let i = 0; i < 16; i += 1) {
-            compareValue(snap[i], recorded[i], String(i), seed, stage, frame);
+            compareValue(snap[i], expected[i], String(i), seed, stage, frame);
           }
         }
       }

@@ -49,7 +49,6 @@ These files are written by scripts, not hand-edited:
 
 ## Game Source
 
-- The original Python game code lives under `scripts/pygbag-port/<id>/` with tests run by `npm run test:unit:python`.
 - Race to Treasure Island is a three.js game written in TypeScript; its Astro page imports `src/games/race-to-treasure-island/main.ts` directly.
 
 ## Screenshots

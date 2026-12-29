@@ -1,7 +1,7 @@
 // Kraken's Wake: the Kraken boss.
 //
 // Pure rules: no drawing, sound, timers, browser access, or randomness.
-// Numbers mirror scripts/pygbag-port/krakens-wake/games/asteroids/kraken.py.
+// Numbers mirror the original Python game.
 //
 // Traps to keep in sync with the old game:
 //   - entering ends on arrival or after 1.8 seconds

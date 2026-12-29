@@ -40,7 +40,6 @@ Always use `ASSET_VERSION` from `scripts/game-asset-versions.mjs`. Never hardcod
 - Runtime globals of the games: `__paCanvasLayout`, `__paBootMetrics`, `PirateArcadeInput`
 - See `docs/adr/0001-fourth-browser-game-architecture.md` (superseded) and `docs/adr/0002-race-to-treasure-island-phaser.md`
 - See `docs/new-browser-game-checklist.md` for full onboarding checklist
-- See `scripts/create-browser-game-scaffold.mjs` for new game scaffold tool
 
 ## Validation
 
@@ -58,7 +57,7 @@ Or full:
 npm run verify:release:full   # adds a11y, mobile, iPad, theme, browser game tests
 ```
 
-Fast gate checks: format, typecheck, build, SEO audit, copy tone, CSS tokens, visual contrast, dependency hygiene, cloudflare headers (derived from `games.json`), service worker (ASSETS_TO_CACHE + isGameShell coverage), cache versioning, game versions, archive parity & audit, public domain art, game theming source, screenshot assets, performance budgets.
+Fast gate checks: format, typecheck, build, SEO audit, copy tone, CSS tokens, visual contrast, dependency hygiene, cloudflare headers (derived from `games.json`), service worker (ASSETS_TO_CACHE + isGameShell coverage), cache versioning, game versions, archive parity & audit, public domain art, screenshot assets, performance budgets.
 
 ## Screenshots
 
