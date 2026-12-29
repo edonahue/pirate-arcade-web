@@ -293,7 +293,7 @@ export function createEffects(scene: THREE.Scene): Effects {
     colorAttribute.needsUpdate = true;
     points.visible = anyActive;
 
-    if (shakeLeft > 0 && !reducedMotion) {
+    if (step > 0 && shakeLeft > 0 && !reducedMotion) {
       const amp = SHAKE_AMOUNT * (shakeLeft / SHAKE_TIME);
       const angle = rnd() * Math.PI * 2;
       const radius = amp * (0.65 + 0.35 * rnd());
@@ -308,10 +308,10 @@ export function createEffects(scene: THREE.Scene): Effects {
         z *= k;
       }
       shake.set(x, y, z);
-    } else {
+    } else if (step > 0) {
       shake.set(0, 0, 0);
     }
-    if (shakeLeft > 0) {
+    if (step > 0 && shakeLeft > 0) {
       shakeLeft = Math.max(0, shakeLeft - step);
     }
   }

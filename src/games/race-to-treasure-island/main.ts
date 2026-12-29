@@ -514,6 +514,9 @@ export function setupRaceChase(): void {
   });
 
   const beginRace = (): void => {
+    if (stage && !stage.works) {
+      return;
+    }
     sound.unlock();
     sound.hush();
     sound.setSea(true);
