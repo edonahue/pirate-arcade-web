@@ -187,7 +187,7 @@ export function setupRaceChase(): void {
 
   const showLevel = (): void => {
     if (levelEl) {
-      levelEl.textContent = `Long John, level ${level} of 6`;
+      levelEl.textContent = `${state.over ? "Next: " : ""}Long John, level ${level} of 6`;
     }
   };
 
