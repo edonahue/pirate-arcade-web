@@ -86,7 +86,6 @@ const JUSTIFIED_DIRECT_DEV_DEPS = {
   prettier: "Code formatter",
   "prettier-plugin-astro": "Astro file formatting",
   sharp: "Screenshot image processing (capture-browser-game-screenshots.mjs)",
-  tar: "Archive packing/extraction (patch-browser-game-archives.mjs)",
   typescript: "Language compiler and typechecker",
   vitest: "Unit test runner",
 };

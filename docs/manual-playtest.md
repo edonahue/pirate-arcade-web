@@ -9,7 +9,7 @@ automated checks pass, before starting product-facing work.
 
 ```sh
 npm run verify:release:fast
-npm run test:browser-games:chromium
+npm run test:web-native-games:chromium
 npm run test:game-matches
 ```
 

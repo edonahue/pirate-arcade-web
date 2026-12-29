@@ -325,9 +325,7 @@ for (const game of games) {
     fail(`${prefix} browser-playable ${game.engine} game missing 'browserUrl'`);
   }
 
-  // browser+pygbag: browser URL required; archive/hash/shell agreement is
-  // enforced by check-browser-game-shells, check-game-cache-versioning,
-  // check-game-html-versions, and check-archive-parity.
+  // browser+pygbag: browser URL required.
   if (isBrowser && game.engine === "pygbag" && !game.browserUrl) {
     fail(`${prefix} browser-playable Pygbag game missing 'browserUrl'`);
   }

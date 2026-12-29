@@ -3,7 +3,6 @@
 import { existsSync, readFileSync, readdirSync } from "fs";
 import { join, resolve } from "path";
 import { JSDOM } from "jsdom";
-import PYBAG_GAMES from "./pygbag-game-config.mjs";
 import games from "../src/data/games.json" with { type: "json" };
 
 const CONTENT_TAGS = new Set([
@@ -25,7 +24,9 @@ const KNOWN_NON_BASELAYOUT = new Set([
 ]);
 
 // Game shells from `public/play/` (static HTML, Pygbag)
-const PYBAG_GAME_IDS = new Set(PYBAG_GAMES.map((game) => game.id));
+const PYBAG_GAME_IDS = new Set(
+  games.filter((game) => game.engine === "pygbag").map((game) => game.id),
+);
 // Game shells from Astro pages (Phaser, GamePlayLayout)
 const ASTRO_GAME_IDS = new Set(["race-to-treasure-island"]);
 

@@ -11,21 +11,11 @@ npm run typecheck
 npm run format:check
 ```
 
-## Pygbag shell, archive, or cache-policy changes
-
-Generate shells, then validate:
+## Cache or service worker changes
 
 ```sh
-npm run generate:pygbag-shells
-npm run test:pygbag-shell-drift
-npm run test:archive-parity
-npm run audit:game-archives
 npm run test:cache-versioning
 npm run test:service-worker
-npm run test:game-shell-integrity
-npm run test:game-versions
-npm run test:pygbag-boot-contract
-npm run test:pygbag-boot-program
 ```
 
 ## Gameplay logic changes
@@ -34,7 +24,7 @@ npm run test:pygbag-boot-program
 npm run test:unit:python
 npm run test:unit:js
 npm run test:game-matches
-npm run test:browser-games:chromium
+npm run test:web-native-games:chromium
 ```
 
 ## Site, Astro, or UI changes

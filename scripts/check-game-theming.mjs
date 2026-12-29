@@ -4,12 +4,14 @@ import { fileURLToPath } from "url";
 import { dirname, join, resolve } from "path";
 import { readFileSync } from "fs";
 import { execSync } from "child_process";
-import PYBAG_GAMES from "./pygbag-game-config.mjs";
+import games from "../src/data/games.json" with { type: "json" };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const root = dirname(__dirname);
-const PYBAG_GAME_IDS = new Set(PYBAG_GAMES.map((game) => game.id));
+const PYBAG_GAME_IDS = new Set(
+  games.filter((game) => game.engine === "pygbag").map((game) => game.id),
+);
 
 const GAMES = [
   {

@@ -25,7 +25,7 @@ The site has distinct tonal zones. Match your writing to the zone.
 | --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------- |
 | Games you can play in the browser | **browser-playable**                             | "web version," "online version"                                           |
 | Games you download                | **desktop release** / **desktop download**       | "desktop version" (ambiguous)                                             |
-| Runtime tech                      | **Pygbag / WebAssembly**                         | "WASM port," "web build"                                                  |
+| Runtime tech                      | **web-native**                                   | "WASM port," "web build"                                                  |
 | First visit cost                  | **first visit**                                  | "cold load" (jargon)                                                      |
 | Return visit speed                | **repeat visits**                                | "warm load"                                                               |
 | Audio unlock                      | **first click or tap**                           | "user gesture" (jargon)                                                   |
@@ -49,7 +49,7 @@ All per-game copy should live in `src/data/games.json` and typed in `games.ts`. 
 | `tips`                 | 1-2 practical tips                 | "AI ramps up. Power-ups make paddle bigger."               |
 | `firstPlayTip`         | One-liner for /play/ page          | "Slide ship up/down, tap START. Easiest on touch."         |
 | `touchDifficultyLabel` | Badge text                         | "Easiest on touch" / "Medium on touch" / "Harder on touch" |
-| `availabilityNote`     | One-liner for game detail page     | "Playable in browser now via Pygbag..."                    |
+| `availabilityNote`     | One-liner for game detail page     | "Playable in browser now."                                 |
 | `seoDescription`       | Meta description (150-160 chars)   | "Play Cannonball Clash in your browser..."                 |
 
 ---
@@ -80,7 +80,7 @@ All per-game copy should live in `src/data/games.json` and typed in `games.ts`. 
 ## Meta / SEO Checklist (Per Page)
 
 - [ ] Title: `<Game Title> — Pirate Arcade` (game pages) or clear page title
-- [ ] Meta description: 150-160 chars, includes key terms ("playable in browser," "Pygbag," "WebAssembly")
+- [ ] Meta description: 150-160 chars, includes key term "playable in browser" when it fits
 - [ ] H1 matches page purpose
 - [ ] OG title/description match page
 - [ ] JSON-LD includes correct `@type` and visible data
@@ -94,11 +94,10 @@ All per-game copy should live in `src/data/games.json` and typed in `games.ts`. 
 ## Updating Game Status — Single Source of Truth
 
 1. Edit `src/data/games.json` — change `status`, `statusLabel`, `browserUrl`
-2. Run `npm run apply:game-versions` (updates HTML shells)
-3. Update `llms.txt` / `llms-full.txt` if game status changed
-4. Update `scripts/generate-sitemap.mjs` `EXTRA_STATIC_PATHS` if browser routes added/removed
-5. Update `scripts/seo-audit.mjs` `importantRoutes` if browser routes changed
-6. Run `npm run verify:release:fast` to validate
+2. Update `llms.txt` / `llms-full.txt` if game status changed
+3. Update `scripts/generate-sitemap.mjs` `EXTRA_STATIC_PATHS` if browser routes added/removed
+4. Update `scripts/seo-audit.mjs` `importantRoutes` if browser routes changed
+5. Run `npm run verify:release:fast` to validate
 
 ---
 
@@ -111,5 +110,3 @@ npm run test:copy-tone
 # Full validation ladder
 npm run verify:release:fast
 ```
-
-<tool_call>

@@ -36,8 +36,7 @@ These files drive automatic validation — update them when their domain changes
 | File                              | Drives                                               |
 | --------------------------------- | ---------------------------------------------------- |
 | `src/data/games.json`             | Game cards, sitemap, SEO, CSP, SW cache, screenshots |
-| `scripts/game-asset-versions.mjs` | ASSET_VERSION, CACHE_VERSION for archives and shells |
-| `public/play/*/index.html`        | Per-game shell (Pygbag CDN, archive URL, CSP meta)   |
+| `scripts/game-asset-versions.mjs` | ASSET_VERSION, CACHE_VERSION for game cache busting  |
 | `public/_headers`                 | Per-route CSP (derive from games.json)               |
 | `public/sw.js`                    | Service worker cache list + fetch strategy           |
 
@@ -45,16 +44,13 @@ These files drive automatic validation — update them when their domain changes
 
 These files are written by scripts, not hand-edited:
 
-- `public/play/*/*.html` `?v=` query strings — written by `apply:game-versions`
 - `public/images/screenshot-*.png` — written by `capture:screenshots`
-- `public/play/*/*.tar.gz` — written by `patch:game-archives`
 - `dist/sitemap.xml` — written by `generate-sitemap.mjs` during build
 
-## Game Source vs Archive
+## Game Source
 
-- Pygbag game source lives under `scripts/pygbag-port/<id>/`. The `.tar.gz`
-  archive at `public/play/<id>/<id>.tar.gz` is a build artifact.
-- Race to Treasure Island is a Phaser game written in TypeScript; its Astro page imports `src/games/race-to-treasure-island/main.ts` directly, so no Pygbag archive build step is needed.
+- The original Python game code lives under `scripts/pygbag-port/<id>/` with tests run by `npm run test:unit:python`.
+- Race to Treasure Island is a Phaser game written in TypeScript; its Astro page imports `src/games/race-to-treasure-island/main.ts` directly.
 
 ## Screenshots
 
