@@ -128,6 +128,21 @@ describe("race chase race", () => {
     expect(race.state.rival.stun).toBeGreaterThan(0);
   });
 
+  it("locks a rammed boat at 0 wind", () => {
+    const race = createRace(1);
+    const { me, rival } = race.state;
+    me.s = 100;
+    rival.s = 100;
+    me.x = 0;
+    rival.x = 1.5;
+    me.vx = 0;
+    rival.vx = -10;
+    me.wind = 1;
+    race.step(dt, { x: 0, boost: false });
+    expect(race.state.me.wind).toBe(0);
+    expect(race.state.me.locked).toBe(true);
+  });
+
   it("stays behind instead of sailing through", () => {
     const race = createRace(1);
     const { me, rival } = race.state;

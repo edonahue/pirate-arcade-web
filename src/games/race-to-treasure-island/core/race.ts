@@ -164,6 +164,8 @@ export function createRace(seed: number, level = 1): Race {
     stepBoat(rival, rivalInput, course, dt, me);
     bump(dt);
     barrels(dt);
+    if (me.wind <= 0) me.locked = true;
+    if (rival.wind <= 0) rival.locked = true;
     state.time += dt;
 
     if (me.s >= course.length) {
