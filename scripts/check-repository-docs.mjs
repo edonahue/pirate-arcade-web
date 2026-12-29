@@ -116,7 +116,7 @@ if (agents && !agents.includes("race-to-treasure-island")) {
 // 3b. AGENTS must acknowledge phaser is a production dependency
 if (agents && agents.includes("dependencies should remain empty")) {
   error(
-    "AGENTS.md still claims dependencies should be empty (phaser is runtime dep)",
+    "AGENTS.md still claims dependencies should be empty (three.js is a runtime dep)",
   );
 }
 
@@ -145,9 +145,10 @@ if (maintenance) {
   }
   if (
     !maintenance.includes("race-to-treasure-island") &&
-    !maintenance.includes("Phaser")
+    !maintenance.includes("Phaser") &&
+    !maintenance.includes("three.js")
   ) {
-    error("MAINTENANCE should reference web-native/Phaser engine path");
+    error("MAINTENANCE should reference web-native engine path");
   }
 }
 
