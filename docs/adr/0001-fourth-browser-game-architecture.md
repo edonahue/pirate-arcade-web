@@ -43,7 +43,7 @@ This ADR documents the architectural decision for the technology stack of the fo
 - Full consistency with existing three games (Cannonball Clash, Treasure Cove, Kraken's Wake)
 - Reuses existing Pygbag pipeline: `scripts/pygbag-port/`, archive creation, `_headers` CSP, service worker caching
 - Existing screenshot capture pipeline works unchanged
-- Existing test suites cover new game automatically (browser-game-shells, cache-versioning, archive-parity, etc.)
+- Existing test suites cover new game automatically (cache-versioning, etc.)
 - Pygbag 0.9.3 is pinned and validated
 - Game-shell consistency checks automatically apply
 - SEO/sitemap/llms.txt generation is data-driven from `games.json`
@@ -137,7 +137,6 @@ The consistency, reuse, and maintainability benefits outweigh the payload/boot-t
 
 - [ ] Add fourth game to `src/data/games.json` with `status: "browser-playable"`
 - [ ] Create Pygbag port under `scripts/pygbag-port/<id>/`
-- [ ] Run `npm run patch:game-archives` and `npm run apply:game-versions`
 - [ ] Update `scripts/game-asset-versions.mjs` if needed
 - [ ] Run `npm run verify:release:fast` to validate
 - [ ] Capture screenshots with `npm run capture:screenshots`
@@ -147,4 +146,3 @@ The consistency, reuse, and maintainability benefits outweigh the payload/boot-t
 
 - ADR 0002: Race to Treasure Island — Phaser 3 decision
 - `docs/new-browser-game-checklist.md` for onboarding steps
-- `scripts/check-browser-game-shells.mjs` validates new game automatically
