@@ -8,17 +8,17 @@ The project asks how much of a complete, inspectable, public software project on
 
 ## Games
 
-Total: 4 games, all browser-playable (3 web-native three.js games, 1 web-native Phaser racer).
+Total: 4 games, all browser-playable (4 web-native three.js games).
 
 - Cannonball Clash: 3D Pong against the computer. Steer your ship to hit the ball and catch bonuses. Browser play at https://pirate-arcade.com/play/cannonball-clash/. Web-native three.js game.
 - Treasure Cove: 3D Breakout made with three.js. Break through three stages: Outer Wall, Inner Fortress, Treasure Vault. Browser play at https://pirate-arcade.com/play/treasure-cove/. Web-native three.js game.
 - Kraken's Wake: 3D Asteroids-style game made with three.js. Sail on a stormy sea with real waves, shoot barrels, and dodge the Kraken. Browser play at https://pirate-arcade.com/play/krakens-wake/. Web-native three.js game.
-- Race to Treasure Island: a top-down pirate ship racer with AI rivals, wind boost, and deterministic seeded obstacle course, playable in browser at https://pirate-arcade.com/play/race-to-treasure-island/. Web-native Phaser — loads instantly, no runtime download.
+- Race to Treasure Island: 3D chase at sea in light fog, made with three.js. Sail behind the rival ship and race to the beach. Draft in the rival's wake, use wind gusts, and play across six levels. Browser play at https://pirate-arcade.com/play/race-to-treasure-island/. Web-native three.js game.
 
 ## Technology
 
 - Desktop games: Python, Pygame, NumPy, procedural audio.
-- Web-native games: three.js, Phaser, Vite.
+- Web-native games: three.js, Vite.
 - Website: Astro 7, TypeScript, vanilla CSS, Cloudflare Pages.
 - Distribution: GitHub repositories, CI, and releases.
 - Development constraint: local X600 workstation, free-to-use AI models, no paid AI subscriptions, no cloud compute.

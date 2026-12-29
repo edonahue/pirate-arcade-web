@@ -29,15 +29,7 @@ Sources, authors, licenses, and transformation notes for all shipped visual asse
 
 ## Game Sprites
 
-### Race to Treasure Island
-
-| File                                     | Source                        | License       | Notes                                                                                                                                                                          |
-| ---------------------------------------- | ----------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ship-player` / `ship-ai` (BootScene.ts) | Generated (Phaser procedural) | Original work | 80×100 textures generated at boot by `BootScene.ts` via Phaser Graphics API. Player: white sails, gold stripe, gold flag. Rival: cream sails, red stripe, red flag with cross. |
-
-### Procedural Textures
-
-All remaining game textures (ocean background, barrel, shipwreck, reef, debris, treasure chest, boost bar, treasure island, finish flag, particle) are generated at boot time via `BootScene.generateTextures()` using Phaser Graphics API. They are original procedural code, not external assets.
+The race's ships, sea, rocks and island are original work, drawn by the game's own code.
 
 ## Sounds
 
