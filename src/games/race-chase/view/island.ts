@@ -9,7 +9,7 @@ export interface Island {
 
 const BEACH_WIDTH = 150;
 const BEACH_DEPTH = 90;
-const BEACH_HEIGHT = 2.2;
+const BEACH_HEIGHT = 4.6;
 const SAND_COLOR = 0xd8c08a;
 const RIDGE_COLOR = 0x5d7048;
 const PEAK_COLOR = 0x4b5e40;
@@ -428,10 +428,10 @@ export function buildIsland(course: Course): Island {
 
   // Broken pier beside the chest, reaching out into the water.
   {
-    const pierS = e - 35;
+    const pierS = e - 42;
     const pierX = 11;
     const woodParts: THREE.BufferGeometry[] = [];
-    const deckY = 1.15;
+    const deckY = 1.5;
 
     for (let i = 0; i < 8; i += 1) {
       if (i === 5) {
