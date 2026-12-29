@@ -81,9 +81,11 @@ export function setupRaceChase(): void {
 
   const gapEl = document.querySelector<HTMLElement>("#gap");
   const beachEl = document.querySelector<HTMLElement>("#beach");
+  const windRow = document.querySelector<HTMLElement>(".wind-row");
   const windBar = document.querySelector<HTMLElement>("#wind");
   const windFill = document.querySelector<HTMLElement>("#wind-fill");
   const cardEl = document.querySelector<HTMLElement>("#card");
+  const titleEl = document.querySelector<HTMLElement>("#title");
   const hintEl = document.querySelector<HTMLElement>("#hint");
   const resultEl = document.querySelector<HTMLElement>("#result");
   const levelEl = document.querySelector<HTMLElement>("#level");
@@ -244,13 +246,25 @@ export function setupRaceChase(): void {
     if (!state.over) {
       resultEl.hidden = true;
       resultEl.textContent = "";
+      if (titleEl) {
+        titleEl.textContent = "Race to Treasure Island";
+      }
+      if (startButton) {
+        startButton.textContent = "Race";
+      }
       return;
     }
     const gap = Math.abs(state.me.s - state.rival.s);
     const meters = Math.round(gap);
     const title = state.over === "won" ? "You won" : "You lost";
+    if (titleEl) {
+      titleEl.textContent = `${title} by ${meters} m`;
+    }
+    if (startButton) {
+      startButton.textContent = "Next race";
+    }
     const suffix = levelNote ? ` ${levelNote}` : "";
-    resultEl.textContent = `${title} by ${meters} m. Rocks hit: ${state.me.hits}. Barrels hit: ${state.barrelHits}. Good bumps: ${state.rams}.${suffix}`;
+    resultEl.textContent = `Rocks hit: ${state.me.hits}. Barrels hit: ${state.barrelHits}. Good bumps: ${state.rams}.${suffix}`;
     resultEl.hidden = false;
   };
 
@@ -289,6 +303,9 @@ export function setupRaceChase(): void {
     if (windFill) {
       const ratio = clamp(state.me.wind / TUNING.wind, 0, 1);
       windFill.style.width = `${(ratio * 100).toFixed(1)}%`;
+    }
+    if (windRow) {
+      windRow.hidden = state.over !== null;
     }
     if (windBar) {
       windBar.classList.toggle("locked", state.me.locked);

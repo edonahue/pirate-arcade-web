@@ -20,23 +20,28 @@ const title = "Race test";
     <div class="hud" aria-live="polite">
       <p id="gap">Long John 8 m ahead</p>
       <p id="beach">Beach 2600 m</p>
-      <div
-        id="wind"
-        class="wind"
-        role="meter"
-        aria-label="Wind"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="100"
-      >
-        <div id="wind-fill" class="wind-fill"></div>
+      <div class="wind-row">
+        <span>Wind</span>
+        <div
+          id="wind"
+          class="wind"
+          role="meter"
+          aria-label="Wind"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="100"
+        >
+          <div id="wind-fill" class="wind-fill"></div>
+        </div>
       </div>
     </div>
 
     <p id="moment" role="status" hidden></p>
 
     <div id="card" class="card">
-      <h1 class="title">Race to Treasure Island</h1>
+      <h1 id="title" class="title">
+        Race to Treasure Island
+      </h1>
       <p id="level">Long John, level 2 of 6</p>
       <p id="result" role="status" hidden></p>
       <ul id="hint" class="hint">
@@ -147,6 +152,13 @@ const title = "Race test";
     pointer-events: none;
   }
 
+  .wind-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 16px;
+  }
+
   #gap {
     margin: 0 0 0.5rem;
     font-size: 18px;
@@ -189,9 +201,9 @@ const title = "Race test";
 
   #moment {
     position: fixed;
-    top: 31%;
+    top: calc(max(12px, env(safe-area-inset-top)) + 7rem);
     left: 50%;
-    transform: translate(-50%, -50%);
+    transform: translateX(-50%);
     z-index: 3;
     margin: 0;
     width: max-content;
