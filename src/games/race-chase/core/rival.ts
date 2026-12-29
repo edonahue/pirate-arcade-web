@@ -63,8 +63,8 @@ export const LEVELS: readonly Level[] = [
     hunts: 1,
     huntFrom: 400,
     pressed: { gust: 1, fast: 0.9, keep: 5, from: 40 },
-    even: { gust: 1, fast: 0.9, keep: 5, from: 40 },
-    easy: { gust: 1, fast: 0.9, keep: 5, from: 40 },
+    even: { gust: 0.97, fast: 0.78, keep: 11, from: 49 },
+    easy: { gust: 0.92, fast: 0.78, keep: 13, from: 50 },
   },
 ];
 
