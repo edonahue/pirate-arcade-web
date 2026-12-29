@@ -90,7 +90,39 @@ function makeRockGeometry(
   return geo;
 }
 
-function addRocksForGate(gate: Gate, parts: THREE.BufferGeometry[]): void {
+const FOAM_COLOR = 0xe3ebec;
+
+// Ragged collar of white foam at the waterline, hugging a rock at (cx, cz).
+function makeFoamCollarGeometry(
+  gateAt: number,
+  cx: number,
+  cz: number,
+  w: number,
+  d: number,
+): THREE.BufferGeometry {
+  const geo = new THREE.CylinderGeometry(1, 1.16, 1.5, 18, 1, true);
+  const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 1) {
+    v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+    const a = Math.atan2(v.z, v.x);
+    const upper =
+      0.55 +
+      0.25 * Math.sin(a * 5 + gateAt + cx) +
+      0.15 * Math.sin(a * 9 - cx * 2);
+    const y = v.y < 0 ? -0.9 : upper;
+    pos.setXYZ(i, cx + v.x * (w / 2) * 1.04, y, cz + v.z * (d / 2) * 1.12);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function addRocksForGate(
+  gate: Gate,
+  parts: THREE.BufferGeometry[],
+  foamParts: THREE.BufferGeometry[],
+): void {
   const segments = gateSegments(gate);
   for (const seg of segments) {
     const count = Math.max(1, Math.round(seg.width / 3));
@@ -112,20 +144,25 @@ function addRocksForGate(gate: Gate, parts: THREE.BufferGeometry[]): void {
       const sink = 0.8 + 0.3 * Math.cos(gate.at * 0.09 + cx * 0.5);
 
       parts.push(makeRockGeometry(gate.at, cx, 0, rockW, height, 2, sink));
+      foamParts.push(makeFoamCollarGeometry(gate.at, cx, 0, rockW - 0.8, 2));
 
       // Lower one in front of each (toward the player = +z local).
       const frontH = 2.2;
       const frontW = rockW * 0.66;
+      const frontCx = cx + 0.12 * Math.sin(gate.at * 0.4 + i);
       parts.push(
         makeRockGeometry(
           gate.at + 17.3,
-          cx + 0.12 * Math.sin(gate.at * 0.4 + i),
+          frontCx,
           1.8,
           frontW,
           frontH,
           1.6,
           0.6,
         ),
+      );
+      foamParts.push(
+        makeFoamCollarGeometry(gate.at, frontCx, 1.8, frontW, 1.6),
       );
     }
   }
@@ -241,6 +278,15 @@ export function buildCourseMarks(course: Course): CourseMarks {
       metalness: 0.1,
     }),
   );
+  const foamMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: FOAM_COLOR,
+      emissive: new THREE.Color(FOAM_COLOR),
+      emissiveIntensity: 0.25,
+      roughness: 1,
+      side: THREE.DoubleSide,
+    }),
+  );
   const edgeMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: EDGE_COLOR,
@@ -264,7 +310,18 @@ export function buildCourseMarks(course: Course): CourseMarks {
 
   for (const gate of course.gates) {
     const rockParts: THREE.BufferGeometry[] = [];
-    addRocksForGate(gate, rockParts);
+    const foamParts: THREE.BufferGeometry[] = [];
+    addRocksForGate(gate, rockParts, foamParts);
+    if (foamParts.length > 0) {
+      const foamGeo = mergeGeometries(foamParts, false);
+      for (const p of foamParts) {
+        p.dispose();
+      }
+      if (foamGeo) {
+        trackGeo(foamGeo);
+        addMesh(foamGeo, foamMat, gate.at, 0);
+      }
+    }
     if (rockParts.length > 0) {
       const rockGeo = mergeGeometries(rockParts, false);
       for (const p of rockParts) {
