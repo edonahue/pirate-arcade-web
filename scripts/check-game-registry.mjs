@@ -197,13 +197,6 @@ for (const game of games) {
     }
   }
 
-  /** Race-specific check */
-  if (id === "race-to-treasure-island") {
-    if (engine !== "phaser") {
-      fail(`${prefix} Race engine must be 'phaser', got '${engine}'`);
-    }
-  }
-
   /** Pygbag-specific check */
   if (engine === "pygbag") {
     if (!isBrowser) {

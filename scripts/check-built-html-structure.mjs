@@ -28,7 +28,9 @@ const PYBAG_GAME_IDS = new Set(
   games.filter((game) => game.engine === "pygbag").map((game) => game.id),
 );
 // Game shells from Astro pages (Phaser, GamePlayLayout)
-const ASTRO_GAME_IDS = new Set(["race-to-treasure-island"]);
+const ASTRO_GAME_IDS = new Set(
+  games.filter((game) => game.engine === "phaser").map((game) => game.id),
+);
 
 const DIST = join(import.meta.dirname, "..", "dist");
 

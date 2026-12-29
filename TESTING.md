@@ -58,12 +58,6 @@ npm run check
 # Full Playwright run (all projects, all suites)
 npm run test:e2e
 
-# Web-native game smoke tests (desktop browsers)
-npm run test:web-native-games
-
-# Web-native game smoke tests (Chromium only)
-npm run test:web-native-games:chromium
-
 # Game match tests
 npm run test:game-matches
 
@@ -102,9 +96,6 @@ npm run test:mobile-layout
 # iPad layout checks
 npm run test:ipad-layout
 
-# iPad playability checks
-npm run test:ipad-playability
-
 # Mobile visual polish (header/nav, game card footer stacking, badge contrast, feature chip overflow, CTA fit)
 npm run test:visual-polish
 
@@ -138,9 +129,6 @@ npm run test:public-domain-art
 # Game theming source checks
 npm run test:game-theming-source
 
-# Race ship asset checks
-npm run test:race-ship-assets
-
 # Copy tone checks
 npm run test:copy-tone
 
@@ -159,9 +147,6 @@ npm run test:unit:js
 npm run test:unit:python
 npm run test:python-games
 npm run test:unit:watch
-
-# Exit lifecycle checks
-npm run test:pygbag-exit-lifecycle
 
 # Release verification
 npm run verify:release:fast
@@ -269,15 +254,9 @@ npm run test:unit:watch    # JS unit tests in watch mode
 - Static pages (/, /play/, /about/, /source/, /credits/) and game detail pages
   (/games/\*/) run with **no rules disabled** — color-contrast is enforced.
 
-### `npm run test:web-native-games` (web-native game smoke tests)
-
-- Runs the Playwright suite for the browser-playable games on desktop browsers.
-- Covers the four current games: Cannonball Clash, Treasure Cove, Kraken's Wake, and Race to Treasure Island.
-- Use `npm run test:web-native-games:chromium` for a faster Chromium-only pass.
-
 ### `npm run test:game-matches` (game match tests)
 
-- Runs Playwright match-level tests for the browser games.
+- Runs `tests/race-to-treasure-island-match.spec.ts` (run by `npm run test:game-matches`).
 - Use this when changing game rules, scoring, or match flow.
 
 ### `npm run test:site-theme` (site visual smoke)
@@ -300,10 +279,9 @@ npm run test:unit:watch    # JS unit tests in watch mode
 
 - Checks mobile layout for the game pages, including canvas positioning and on-screen control sizing.
 
-### `npm run test:ipad-layout` and `npm run test:ipad-playability` (iPad)
+### `npm run test:ipad-layout` (iPad)
 
 - `test:ipad-layout` checks iPad layout in portrait and landscape.
-- `test:ipad-playability` checks that the games remain playable on iPad Safari.
 
 ### `npm run test:visual-polish` (mobile visual polish)
 
@@ -351,10 +329,6 @@ npm run test:unit:watch    # JS unit tests in watch mode
 
 - Checks that game registry data stays consistent.
 
-### `npm run test:race-ship-assets` (race ship assets)
-
-- Checks the ship assets used by Race to Treasure Island.
-
 ### `npm run test:copy-tone` (copy tone)
 
 - Checks site copy against the project's tone rules.
@@ -367,10 +341,6 @@ npm run test:unit:watch    # JS unit tests in watch mode
 
 - `test:check-headers` runs the static parser for `public/_headers`.
 - `test:live-headers` checks the deployed site's response headers.
-
-### `npm run test:pygbag-exit-lifecycle` (exit lifecycle)
-
-- Checks exit lifecycle behavior on game pages.
 
 ### `npm run verify:release:fast` and `npm run verify:release:full` (release verification)
 

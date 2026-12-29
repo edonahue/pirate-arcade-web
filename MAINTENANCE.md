@@ -93,7 +93,6 @@ The fast gate checks:
 - site links (`npm run test:site-links`)
 - game registry (`npm run test:game-registry`)
 - repository docs (`npm run test:docs`)
-- race ship assets (`npm run test:race-ship-assets`)
 
 The full gate adds:
 
@@ -101,8 +100,6 @@ The full gate adds:
 - a11y, with axe scans and strict color-contrast on all non-game pages (`npm run test:a11y`)
 - mobile layout (`npm run test:mobile-layout`)
 - iPad layout (`npm run test:ipad-layout`)
-- iPad playability (`npm run test:ipad-playability`)
-- web native game tests (`npm run test:web-native-games`)
 - game prewarm (`npm run test:game-prewarm`)
 - Captain's Log (`npm run test:captains-log`)
 - keyboard interaction tests
@@ -209,7 +206,7 @@ Run `npm run test:check-headers` to validate CSP.
 
 ## Dependency hygiene
 
-`scripts/check-dependency-hygiene.mjs` compares `package.json` with what the code really uses. `allowedRuntimeDeps` in the script names the packages players may download: **phaser** and **three**.
+`scripts/check-dependency-hygiene.mjs` compares `package.json` with what the code really uses. `allowedRuntimeDeps` in the script names the packages players may download: **three**.
 
 The validator scans every `import`/`require` in `src/` and `scripts/` and
 fails if any resolved package is not in the allowlists. It skips Node.js
@@ -245,7 +242,7 @@ source (the ~3s build time makes artifact reuse offer negligible savings).
 ### Asset-size budgets (`scripts/check-performance-budgets.mjs`)
 
 - Total CSS size < 50 KB (gzipped).
-- Total JS size < 500 KB (gzipped, includes Phaser).
+- Total JS size < 500 KB (gzipped).
 - Total HTML size < 100 KB (gzipped per page).
 - Total image size < 3 MB (raw).
 - Budgets are computed **recursively** from `dist/` (all subdirectories scanned).
@@ -307,14 +304,6 @@ npm run test:docs
 
 Checks repository documentation rules.
 
-## Race ship assets
-
-```sh
-npm run test:race-ship-assets
-```
-
-Checks the Race to Treasure Island ship assets.
-
 ## Copy tone
 
 ```sh
@@ -329,7 +318,7 @@ Checks site copy against the project tone rules.
   Original fourth-browser-game decision (Pygame in browser). **Superseded by ADR 0002.**
 - **ADR 0002** (`docs/adr/0002-race-to-treasure-island-phaser.md`):
   Documents the decision to build Race to Treasure Island as a web-native
-  Phaser 4 game instead of continuing with the previous browser runtime.
+  game. The race was made with Phaser until December 2026.
 - **New game checklist** (`docs/new-browser-game-checklist.md`): 22-step
   checklist covering everything from source setup through post-release
   verification.
@@ -360,7 +349,6 @@ npm run test:site-game-content
 npm run test:visual-polish
 npm run test:live-headers
 npm run test:live-parity
-npm run test:pygbag-exit-lifecycle
 ```
 
 ## CSS tokens

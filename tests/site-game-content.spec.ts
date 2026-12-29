@@ -201,9 +201,8 @@ test.describe("Site Game Content", () => {
 
   test("browser games reference desktop repo where applicable", async () => {
     for (const game of browserGames) {
-      if (game.engine !== "phaser") {
-        expect(game.desktopUrl).toBeTruthy();
-      }
+      const hasDesktopVersion = game.id !== "race-to-treasure-island";
+      expect(Boolean(game.desktopUrl)).toBe(hasDesktopVersion);
     }
   });
 
@@ -549,7 +548,7 @@ test.describe("Site Game Content", () => {
     await expect(page.locator("text=Engineering Discipline")).toBeVisible();
     await expect(page.locator("text=Two Repositories")).toBeVisible();
     await expect(page.locator("text=Static Site").first()).toBeVisible();
-    await expect(page.locator("text=Two Browser Engines")).toBeVisible();
+    await expect(page.locator("text=One Browser Engine")).toBeVisible();
     await expect(page.locator("text=Deterministic Test Hooks")).toBeVisible();
     await expect(page.locator("text=Screenshot Capture")).toBeVisible();
     await expect(page.locator("text=Game Registry Validation")).toBeVisible();
@@ -573,16 +572,16 @@ test.describe("Site Game Content", () => {
   }) => {
     // Derive majors from package.json, tolerating semver prefixes (^, ~, >=, etc.)
     const astroVersion = pkg.devDependencies.astro as string;
-    const phaserVersion = pkg.dependencies.phaser as string;
+    const threeVersion = pkg.dependencies.three as string;
     const astroMajor = astroVersion.replace(/^[\^~>=<]*/, "").split(".")[0];
-    const phaserMajor = phaserVersion.replace(/^[\^~>=<]*/, "").split(".")[0];
+    expect(threeVersion).toBeTruthy();
 
     await page.goto("/source/");
 
     // Hidden meta description — assert via attribute, not visibility
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
-      `Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, three.js and Phaser 4 engines, screenshot validation, and deterministic test hooks.`,
+      `Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, a three.js engine, screenshot validation, and deterministic test hooks.`,
     );
 
     // JSON-LD — assert content without requiring script element to be visible
@@ -592,7 +591,7 @@ test.describe("Site Game Content", () => {
     const jsonLd = JSON.parse(jsonLdText!);
     const webPage = jsonLd["@graph"].find((n: any) => n["@type"] === "WebPage");
     expect(webPage).toBeTruthy();
-    expect(webPage.description).toContain(`Phaser ${phaserMajor}`);
+    expect(webPage.description).toContain("a three.js engine");
 
     // Three current visible claims in their scoped /source/ sections
     // 1. Static Site + Edge card
@@ -601,18 +600,18 @@ test.describe("Site Game Content", () => {
       .locator(".engineering-proof__desc");
     await expect(staticSiteCard).toContainText(`Astro ${astroMajor}`);
 
-    // 2. Two Browser Engines card
+    // 2. One Browser Engine card
     const threeEnginesCard = page
-      .locator(".engineering-proof__card:has-text('Two Browser Engines')")
+      .locator(".engineering-proof__card:has-text('One Browser Engine')")
       .locator(".engineering-proof__desc");
-    await expect(threeEnginesCard).toContainText(`Phaser ${phaserMajor}`);
+    await expect(threeEnginesCard).toContainText("three.js");
 
     // 3. AI Development Stack current-summary sentence
     const aiStackSection = page.locator(
       "section:has-text('AI Development Stack')",
     );
     await expect(aiStackSection).toContainText(
-      `The ${browserGames.length} browser games run on three.js or Phaser 4.`,
+      `The ${browserGames.length} browser games run on three.js.`,
     );
   });
 
@@ -1084,9 +1083,7 @@ test.describe("Site Game Content", () => {
         await page.goto(`/games/${game.id}/`);
 
         const hasInstantStart =
-          (await page
-            .locator('.chip.chip--phaser:has-text("Instant start")')
-            .count()) > 0;
+          (await page.locator('.chip:has-text("Instant start")').count()) > 0;
         const hasRuntimeLoad =
           (await page
             .locator('.chip.chip--pygbag:has-text("Runtime load")')
@@ -1101,8 +1098,8 @@ test.describe("Site Game Content", () => {
           await expect(hasRuntimeLoad).toBe(true);
           await expect(hasInstantStart).toBe(false);
         }
-        // Phaser games: Instant start present, Runtime load absent
-        if (game.engine === "phaser") {
+        // three.js games: Instant start present, Runtime load absent
+        if (game.engine === "three") {
           await expect(hasInstantStart).toBe(true);
           await expect(hasRuntimeLoad).toBe(false);
         }
@@ -1136,7 +1133,7 @@ test.describe("Site Game Content", () => {
             await expect(touchText).toContain("Medium on touch");
           }
         }
-        // Phaser game: "Medium on touch"
+        // Race game: "Medium on touch"
         if (game.id === "race-to-treasure-island") {
           await expect(touchText).toContain("Medium on touch");
         }

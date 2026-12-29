@@ -29,15 +29,7 @@ Sources, authors, licenses, and transformation notes for all shipped visual asse
 
 ## Game Sprites
 
-### Race to Treasure Island
-
-| File                                     | Source                        | License       | Notes                                                                                                                                                                          |
-| ---------------------------------------- | ----------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ship-player` / `ship-ai` (BootScene.ts) | Generated (Phaser procedural) | Original work | 80×100 textures generated at boot by `BootScene.ts` via Phaser Graphics API. Player: white sails, gold stripe, gold flag. Rival: cream sails, red stripe, red flag with cross. |
-
-### Procedural Textures
-
-All remaining game textures (ocean background, barrel, shipwreck, reef, debris, treasure chest, boost bar, treasure island, finish flag, particle) are generated at boot time via `BootScene.generateTextures()` using Phaser Graphics API. They are original procedural code, not external assets.
+The race's ships, sea, rocks and island are original work, drawn by the game's own code.
 
 ## Sounds
 
@@ -51,7 +43,13 @@ All remaining game textures (ocean background, barrel, shipwreck, reef, debris, 
 | `bonus.mp3`             | artisticdude, https://opengameart.org/content/rpg-sound-pack                | CC0     | Cut, made equally loud and saved as MP3 for this site. |
 | `won.mp3`, `lost.mp3`   | Kenney, https://opengameart.org/content/85-short-music-jingles              | CC0     | Cut, made equally loud and saved as MP3 for this site. |
 
-Treasure Cove and Kraken's Wake play these sounds too.
+Treasure Cove, Kraken's Wake and Race to Treasure Island play these sounds too.
+
+### Race to Treasure Island
+
+| File                                             | Source                                                                    | License | Notes                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------- | ------- | ------------------------------------------------------ |
+| `public/sounds/race-to-treasure-island/gust.mp3` | crashoverride6, https://freesound.org/people/crashoverride6/sounds/146932 | CC0     | Cut, made equally loud and saved as MP3 for this site. |
 
 The sea in the background is made in code.
 

@@ -21,7 +21,7 @@ const pkg = JSON.parse(readFileSync(pkgPath, "utf-8"));
 const runtimeDeps = Object.keys(pkg.dependencies || {});
 const devDeps = Object.keys(pkg.devDependencies || {});
 const allDeclared = new Set([...runtimeDeps, ...devDeps]);
-const allowedRuntimeDeps = new Set(["phaser", "three"]);
+const allowedRuntimeDeps = new Set(["three"]);
 
 // Node.js built-in modules (always available, never need to be declared)
 const NODE_BUILTINS = new Set([
@@ -266,9 +266,7 @@ const unexpectedRuntimeDeps = runtimeDeps.filter(
   (name) => !allowedRuntimeDeps.has(name),
 );
 if (unexpectedRuntimeDeps.length > 0) {
-  console.error(
-    `❌ Only phaser and three are allowed as runtime deps; found unexpected:`,
-  );
+  console.error(`❌ Only three is allowed as a runtime dep; found unexpected:`);
   for (const name of unexpectedRuntimeDeps) console.error(`   - ${name}`);
   failures += unexpectedRuntimeDeps.length;
 }

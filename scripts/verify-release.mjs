@@ -110,12 +110,6 @@ const CHECKS = {
     cmdParts: ["npm", "run", "test:docs"],
     group: "static",
   },
-  ships: {
-    name: "Race ship assets",
-    cmd: "npm run test:race-ship-assets",
-    cmdParts: ["npm", "run", "test:race-ship-assets"],
-    group: "static",
-  },
   screenshots: {
     name: "Screenshot assets",
     cmd: "npm run test:screenshot-assets",
@@ -164,12 +158,6 @@ const CHECKS = {
     cmdParts: ["npm", "run", "test:ipad-layout"],
     group: "browser",
   },
-  webnativegames: {
-    name: "Web-native games (chromium)",
-    cmd: "npm run test:web-native-games:chromium",
-    cmdParts: ["npm", "run", "test:web-native-games:chromium"],
-    group: "browser",
-  },
   prewarm: {
     name: "Game prewarm",
     cmd: "npm run test:game-prewarm",
@@ -211,7 +199,6 @@ const FAST_IDS = [
   "themingsrc",
   "registry",
   "docs",
-  "ships",
   "screenshots",
   "budgets",
 ];
@@ -229,7 +216,6 @@ const FULL_IDS = [
   "a11y",
   "mobilelayout",
   "ipadlayout",
-  "webnativegames",
   "prewarm",
   "captainslog",
   "lhci",

@@ -4,7 +4,7 @@ This checklist covers all steps to add a new browser-playable game to Pirate Arc
 
 ## Before you start
 
-A new browser game is a page in `src/pages/play/` with its code in `src/games/<name>/`, in three.js or Phaser.
+A new browser game is a page in `src/pages/play/` with its code in `src/games/<name>/`, made with three.js.
 
 - [ ] Game concept chosen and approved
 - [ ] Game ID chosen (lowercase kebab-case, e.g. `my-new-game`)
@@ -15,7 +15,9 @@ A new browser game is a page in `src/pages/play/` with its code in `src/games/<n
 # Create game code
 mkdir -p src/games/<game-id>/
 # Add your game code under src/games/<game-id>/.
-# Add a play page at src/pages/play/<game-id>.astro that mounts the game.
+# Add a play page at src/pages/play/<game-id>.astro with canvas#game-canvas and GameMenu.
+# Publish state in window.__pa_game_state_json.
+# Add tests in tests/<game-id>-match.spec.ts.
 # See src/games/race-to-treasure-island/ and src/pages/play/ for examples.
 ```
 
@@ -37,6 +39,7 @@ No separate build step is needed. The site build bundles the game.
   "desktopUrl": "https://github.com/edonahue/pirate-arcade/releases",
   "screenshot": "/images/screenshot-<game-id>.png",
   "controlMode": "<pong|breakout|asteroids|custom>",
+  "engine": "three",
   "touchDifficulty": "easy|medium|harder",
   "touchDifficultyLabel": "Easiest on touch|Medium on touch|Harder on touch",
   "touchControls": "<Touch control summary>",
