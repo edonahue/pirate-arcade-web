@@ -17,6 +17,14 @@ const SAIL_COLOR = 0xf3e6c8;
 const PLAYER_SAIL = 0xf3ead6;
 const RIVAL_SAIL = 0xb5432a;
 
+function ramp(a: number, b: number, v: number): number {
+  if (!Number.isFinite(v)) {
+    return 0;
+  }
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
 function paintSail(ship: ReturnType<typeof createShip>, color: number): void {
   ship.group.traverse((child) => {
     if (!(child instanceof THREE.Mesh)) {
@@ -50,6 +58,22 @@ export function createShips(scene: THREE.Scene): Ships {
   const player = makeRacer(scene, PLAYER_SAIL);
   const rival = makeRacer(scene, RIVAL_SAIL);
 
+  const rivalMaterials: THREE.Material[] = [];
+  rival.group.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) {
+      return;
+    }
+    const materials = Array.isArray(child.material)
+      ? child.material
+      : [child.material];
+    for (const material of materials) {
+      material.transparent = true;
+      rivalMaterials.push(material);
+    }
+  });
+
+  let seen = 1;
+
   function place(
     racer: Racer,
     x: number,
@@ -78,6 +102,14 @@ export function createShips(scene: THREE.Scene): Ships {
     const other = state.rival;
     place(player, me.x, me.s, me.s, me.vx, safeTime, safeDt);
     place(rival, rivalX, other.s, me.s, other.vx, safeTime, safeDt);
+
+    const gap = me.s - other.s;
+    const apart = Math.abs(rivalX - me.x);
+    const want = 1 - 0.78 * ramp(2, 5, gap) * (1 - ramp(3.5, 6.5, apart));
+    seen += (want - seen) * Math.min(1, safeDt * 8);
+    for (const material of rivalMaterials) {
+      material.opacity = seen;
+    }
   }
 
   function dispose(): void {
