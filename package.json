@@ -79,7 +79,6 @@
   },
   "description": "A pirate-themed arcade collection and an experiment in zero-cost AI-assisted development.",
   "dependencies": {
-    "phaser": "^4.3.0",
     "three": "0.188.0"
   },
   "repository": {
