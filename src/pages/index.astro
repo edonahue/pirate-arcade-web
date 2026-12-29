@@ -13,12 +13,12 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
 
 <BaseLayout
   current="home"
-  description={`A pirate-themed arcade collection and public build experiment. Play ${browserGames.length} browser ${browserGames.length === 1 ? "game" : "games"}: ${webNativeGames.length} web-native ${webNativeGames.length === 1 ? "game" : "games"}, made with three.js or Phaser. Zero-cost, AI-assisted.`}
+  description={`A pirate-themed arcade collection and public build experiment. Play ${browserGames.length} browser ${browserGames.length === 1 ? "game" : "games"}: ${webNativeGames.length} web-native ${webNativeGames.length === 1 ? "game" : "games"}, made with three.js. Zero-cost, AI-assisted.`}
   jsonLd={[
     webPageNode(
       "/",
       "Pirate Arcade",
-      `A pirate-themed arcade collection and public build experiment. Play ${browserGames.length} browser ${browserGames.length === 1 ? "game" : "games"}: ${webNativeGames.length} web-native ${webNativeGames.length === 1 ? "game" : "games"}, made with three.js or Phaser. Zero-cost, AI-assisted.`,
+      `A pirate-themed arcade collection and public build experiment. Play ${browserGames.length} browser ${browserGames.length === 1 ? "game" : "games"}: ${webNativeGames.length} web-native ${webNativeGames.length === 1 ? "game" : "games"}, made with three.js. Zero-cost, AI-assisted.`,
       "CollectionPage",
     ),
   ]}
@@ -58,7 +58,7 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
         {browserGames.length} browser-playable{" "}
         {browserGames.length === 1 ? "game" : "games"}: {webNativeGames.length}{" "}
         web-native {webNativeGames.length === 1 ? "game" : "games"}, made with
-        three.js or Phaser.
+        three.js.
       </p>
     </div>
 
@@ -115,7 +115,7 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
     <div class="proof-strip">
       <div class="proof-strip__item">
         <span class="proof-strip__label">Engines</span>
-        <span class="proof-strip__value">three.js, Phaser</span>
+        <span class="proof-strip__value">three.js</span>
       </div>
       <div class="proof-strip__item">
         <span class="proof-strip__label">Tests</span>

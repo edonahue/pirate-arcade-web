@@ -64,7 +64,6 @@ export function projectNode(): JsonLdNode {
     keywords: [
       "Python",
       "Pygame",
-      "Phaser",
       "three.js",
       "Web-native games",
       "Browser games",
