@@ -8,7 +8,19 @@ import { createStage, type Stage } from "./view/stage";
 import { publishState } from "../shared/state";
 import { keepChoice, savedChoice } from "../shared/saved";
 import { setupMenu } from "../shared/menu";
+import { createSound } from "../shared/sound";
 import { bestTime, keepTime, timeWords } from "./record";
+
+const SOUND_KEY = "pa-race-chase-sound";
+const SOUNDS: Readonly<Record<string, string>> = {
+  gust: "/sounds/race-chase/gust.mp3",
+  hull: "/sounds/cannonball-clash/hull.mp3",
+  rail: "/sounds/cannonball-clash/rail.mp3",
+  point: "/sounds/cannonball-clash/point.mp3",
+  bonus: "/sounds/cannonball-clash/bonus.mp3",
+  won: "/sounds/cannonball-clash/won.mp3",
+  lost: "/sounds/cannonball-clash/lost.mp3",
+};
 
 const FIXED_STEP = 1 / 60;
 const MAX_FRAME_SECONDS = 0.1;
@@ -98,6 +110,28 @@ export function setupRaceChase(): void {
   const backEl = document.querySelector<HTMLElement>("#back");
   const pauseEl = document.querySelector<HTMLElement>("#pause");
 
+  const soundButton = document.querySelector<HTMLButtonElement>("#sound");
+  const sound = createSound(
+    SOUNDS,
+    savedChoice(SOUND_KEY, ["on", "off"] as const, "on") === "off",
+  );
+  const syncSoundButton = (): void => {
+    if (!soundButton) {
+      return;
+    }
+    const on = !sound.muted;
+    soundButton.setAttribute("aria-pressed", on ? "true" : "false");
+    soundButton.textContent = on ? "Sound on" : "Sound off";
+  };
+  syncSoundButton();
+  if (soundButton) {
+    soundButton.addEventListener("click", (): void => {
+      sound.setMuted(!sound.muted);
+      keepChoice(SOUND_KEY, sound.muted ? "off" : "on");
+      syncSoundButton();
+    });
+  }
+
   const levelState = readLevel();
   let level = levelState.level;
   const levelFromAddress = levelState.fromAddress;
@@ -119,6 +153,7 @@ export function setupRaceChase(): void {
   let prevFast = 0;
   let prevLocked = false;
   let prevInGust = false;
+  let prevWarn = false;
 
   // Keyboard state.
   const keysDown = new Set<string>();
@@ -249,6 +284,25 @@ export function setupRaceChase(): void {
     prevFast = state.me.fast;
     prevLocked = state.me.locked;
     prevInGust = isInGust();
+    prevWarn = state.warn > 0;
+  };
+
+  const playMoments = (): void => {
+    if (state.rams > prevRams || state.rammed > prevRammed) {
+      sound.play("hull", { volume: 0.8 });
+    }
+    if (state.me.hits > prevHits || state.barrelHits > prevBarrelHits) {
+      sound.play("rail", { volume: 0.8 });
+    }
+    if (state.me.fast > prevFast) {
+      sound.play("bonus", { volume: 0.6 });
+    }
+    if (state.warn > 0 && !prevWarn) {
+      sound.play("point", { volume: 0.5 });
+    }
+    if (isInGust() && !prevInGust) {
+      sound.play("gust", { volume: 0.5 });
+    }
   };
 
   const ensureStage = (course: typeof menuCourse): void => {
@@ -379,6 +433,9 @@ export function setupRaceChase(): void {
       barrels: state.barrels.length,
       warn: state.warn,
       rams: state.rams,
+      rammed: state.rammed,
+      fast: state.me.fast,
+      gust: isInGust(),
       barrelHits: state.barrelHits,
       over: state.over,
       level,
@@ -406,6 +463,8 @@ export function setupRaceChase(): void {
       return;
     }
     paused = true;
+    sound.hush();
+    sound.setSea(false);
     releaseAllInputs();
     lastTime = null;
     accumulator = 0;
@@ -414,10 +473,12 @@ export function setupRaceChase(): void {
   };
 
   const resumeRace = (): void => {
+    sound.unlock();
     if (!paused) {
       return;
     }
     paused = false;
+    sound.setSea(true);
     releaseAllInputs();
     lastTime = null;
     accumulator = 0;
@@ -426,6 +487,8 @@ export function setupRaceChase(): void {
   };
 
   const restartRace = (): void => {
+    sound.hush();
+    sound.setSea(false);
     paused = false;
     running = false;
     race = null;
@@ -451,6 +514,9 @@ export function setupRaceChase(): void {
   });
 
   const beginRace = (): void => {
+    sound.unlock();
+    sound.hush();
+    sound.setSea(true);
     const seed = createSeed();
     race = createRace(seed, level);
     state = race.state;
@@ -479,6 +545,12 @@ export function setupRaceChase(): void {
   };
 
   const endRace = (): void => {
+    sound.setSea(false);
+    if (state.over === "won") {
+      sound.play("won", { after: 0.4, vary: false, volume: 0.7 });
+    } else if (state.over === "lost") {
+      sound.play("lost", { after: 0.4, vary: false, volume: 0.7 });
+    }
     running = false;
     accumulator = 0;
     lastTime = null;
@@ -544,6 +616,7 @@ export function setupRaceChase(): void {
     if (paused || !running || !race) {
       return;
     }
+    playMoments();
     if (momentLeft > 0) {
       momentLeft = Math.max(0, momentLeft - dt);
       if (momentLeft === 0) {
