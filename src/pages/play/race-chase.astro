@@ -1,4 +1,6 @@
 ---
+import GameMenu from "../../components/GameMenu.astro";
+
 const title = "Race test";
 ---
 
@@ -95,6 +97,8 @@ const title = "Race test";
       </button>
     </div>
 
+    <GameMenu title="Race to Treasure Island" />
+
     <script>
       import { setupRaceChase } from "../../games/race-chase/main";
 
@@ -150,6 +154,27 @@ const title = "Race test";
     border-radius: 10px;
     text-align: center;
     pointer-events: none;
+  }
+
+  @media (max-width: 480px) {
+    .hud {
+      left: calc(max(0.5rem, env(safe-area-inset-left)) + 52px);
+      right: max(0.5rem, env(safe-area-inset-right));
+      width: auto;
+      transform: none;
+    }
+  }
+
+  :global(#pause) {
+    left: max(0.5rem, env(safe-area-inset-left));
+    transform: none;
+  }
+
+  @media (orientation: landscape) {
+    :global(#back) {
+      left: max(0.5rem, env(safe-area-inset-left));
+      right: auto;
+    }
   }
 
   .wind-row {

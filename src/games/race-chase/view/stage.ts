@@ -13,7 +13,7 @@ import { createSky } from "./sky";
 
 export interface Stage {
   readonly works: boolean;
-  render(state: RaceState): void;
+  render(state: RaceState, still?: boolean): void;
   resize(width: number, height: number, pixelRatio: number): void;
   // Draw a new course (for example when a new race begins). Everything drawn
   // for the previous course is removed and disposed; the renderer itself is
@@ -88,6 +88,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
 
   let disposed = false;
   let lastTime: number | null = null;
+  let rested = 0;
 
   function clearIsland(): void {
     if (island) {
@@ -132,7 +133,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     buildCourse(nextCourse);
   }
 
-  function render(state: RaceState): void {
+  function render(state: RaceState, still = false): void {
     if (disposed) {
       return;
     }
@@ -143,9 +144,14 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       bend(s) - bend(me.s) - slope * (s - me.s);
 
     const storm = smoothstep01(me.s / TUNING.length);
-    const time = performance.now() / 1000;
-    const dt = lastTime === null ? 0 : time - lastTime;
-    lastTime = time;
+    const now = performance.now() / 1000;
+    const past = lastTime === null ? 0 : now - lastTime;
+    lastTime = now;
+    if (still) {
+      rested += past;
+    }
+    const time = now - rested;
+    const dt = still ? 0 : past;
 
     const hazeR = 0.7 + (0.36 - 0.7) * storm;
     const hazeG = 0.69 + (0.4 - 0.69) * storm;

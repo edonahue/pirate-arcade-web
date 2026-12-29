@@ -7,6 +7,7 @@ import { TUNING } from "./core/tuning";
 import { createStage, type Stage } from "./view/stage";
 import { publishState } from "../shared/state";
 import { keepChoice, savedChoice } from "../shared/saved";
+import { setupMenu } from "../shared/menu";
 
 const FIXED_STEP = 1 / 60;
 const MAX_FRAME_SECONDS = 0.1;
@@ -90,6 +91,10 @@ export function setupRaceChase(): void {
   const resultEl = document.querySelector<HTMLElement>("#result");
   const levelEl = document.querySelector<HTMLElement>("#level");
   const momentEl = document.querySelector<HTMLElement>("#moment");
+  const hudEl = document.querySelector<HTMLElement>(".hud");
+  const no3dEl = document.querySelector<HTMLElement>("#no-3d");
+  const backEl = document.querySelector<HTMLElement>("#back");
+  const pauseEl = document.querySelector<HTMLElement>("#pause");
 
   const levelState = readLevel();
   let level = levelState.level;
@@ -100,6 +105,7 @@ export function setupRaceChase(): void {
   let menuCourse = createCourse(createSeed());
   let state: RaceState = menuState();
   let running = false;
+  let paused = false;
   let accumulator = 0;
   let lastTime: number | null = null;
 
@@ -236,6 +242,14 @@ export function setupRaceChase(): void {
   const ensureStage = (course: typeof menuCourse): void => {
     if (!stage) {
       stage = createStage(canvas, course);
+      if (!stage.works) {
+        if (no3dEl) {
+          no3dEl.hidden = false;
+        }
+        if (cardEl) {
+          cardEl.hidden = true;
+        }
+      }
     } else {
       stage.setCourse(course);
     }
@@ -321,7 +335,22 @@ export function setupRaceChase(): void {
   };
 
   const publish = (): void => {
-    const phase = !running ? (state.over ? "game-over" : "menu") : "playing";
+    const phase = !running
+      ? state.over
+        ? "game-over"
+        : "menu"
+      : paused
+        ? "paused"
+        : "playing";
+    if (backEl) {
+      backEl.hidden = running;
+    }
+    if (pauseEl) {
+      pauseEl.hidden = !(running && !paused);
+    }
+    if (hudEl) {
+      hudEl.hidden = !running;
+    }
     publishState({
       gameId: "race-chase",
       phase,
@@ -354,6 +383,60 @@ export function setupRaceChase(): void {
     stage.resize(width, height, pixelRatio);
   };
 
+  let menuApi: { open(): void; close(): void } = {
+    open(): void {},
+    close(): void {},
+  };
+
+  const pauseRace = (): void => {
+    if (!running || paused) {
+      return;
+    }
+    paused = true;
+    releaseAllInputs();
+    lastTime = null;
+    accumulator = 0;
+    menuApi.open();
+    publish();
+  };
+
+  const resumeRace = (): void => {
+    if (!paused) {
+      return;
+    }
+    paused = false;
+    releaseAllInputs();
+    lastTime = null;
+    accumulator = 0;
+    menuApi.close();
+    publish();
+  };
+
+  const restartRace = (): void => {
+    paused = false;
+    running = false;
+    race = null;
+    menuApi.close();
+    menuCourse = createCourse(createSeed());
+    state = menuState();
+    ensureStage(menuCourse);
+    hideMoment();
+    if (cardEl) {
+      cardEl.hidden = false;
+    }
+    showLevel();
+    showResult("");
+    setStartVisible(true);
+    updateHud();
+    publish();
+  };
+
+  menuApi = setupMenu({
+    pause: pauseRace,
+    resume: resumeRace,
+    restart: restartRace,
+  });
+
   const beginRace = (): void => {
     const seed = createSeed();
     race = createRace(seed, level);
@@ -363,6 +446,7 @@ export function setupRaceChase(): void {
     ensureStage(race.course);
 
     running = true;
+    paused = false;
     accumulator = 0;
     lastTime = null;
     releaseAllInputs();
@@ -420,7 +504,7 @@ export function setupRaceChase(): void {
   };
 
   const stepFrame = (dt: number): void => {
-    if (!running || !race) {
+    if (paused || !running || !race) {
       return;
     }
     accumulator += dt;
@@ -440,7 +524,7 @@ export function setupRaceChase(): void {
   };
 
   const checkMoments = (dt: number): void => {
-    if (!running || !race) {
+    if (paused || !running || !race) {
       return;
     }
     if (momentLeft > 0) {
@@ -484,7 +568,7 @@ export function setupRaceChase(): void {
     if (!stage) {
       return;
     }
-    stage.render(state);
+    stage.render(state, paused);
   };
 
   const frame = (time: number): void => {
@@ -526,12 +610,39 @@ export function setupRaceChase(): void {
     isSteerKey(key) || isBoostKey(key);
 
   const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === "Escape") {
+      if (running && !event.repeat) {
+        event.preventDefault();
+        if (paused) {
+          resumeRace();
+        } else {
+          pauseRace();
+        }
+      }
+      return;
+    }
+
+    const target = event.target;
+    if (event.key === "Enter") {
+      if (
+        !running &&
+        !(target instanceof HTMLElement && target.closest("button, a"))
+      ) {
+        event.preventDefault();
+        beginRace();
+      }
+      return;
+    }
+
+    if (paused) {
+      return;
+    }
+
     const key = normalizeKey(event.key);
     if (!isGameKey(key)) {
       return;
     }
 
-    const target = event.target;
     if (
       target instanceof HTMLElement &&
       target.closest("button, a, input, select, textarea")
@@ -548,13 +659,16 @@ export function setupRaceChase(): void {
 
   const onKeyUp = (event: KeyboardEvent): void => {
     const key = normalizeKey(event.key);
+    keysDown.delete(key);
     if (!isGameKey(key)) {
+      return;
+    }
+    if (paused) {
       return;
     }
     if (key === " " || key === "arrowleft" || key === "arrowright") {
       event.preventDefault();
     }
-    keysDown.delete(key);
   };
 
   const applyPointer = (clientX: number, clientY: number): void => {
@@ -582,7 +696,7 @@ export function setupRaceChase(): void {
     if (event.pointerType === "mouse" && event.button !== 0) {
       return;
     }
-    if (!running) {
+    if (!running || paused) {
       return;
     }
     pointerId = event.pointerId;
@@ -624,10 +738,13 @@ export function setupRaceChase(): void {
 
   const onVisibilityChange = (): void => {
     if (document.hidden) {
-      // When the page is hidden everything is released and the race waits.
-      releaseAllInputs();
-      accumulator = 0;
-      lastTime = null;
+      if (running && !paused) {
+        pauseRace();
+      } else {
+        releaseAllInputs();
+        accumulator = 0;
+        lastTime = null;
+      }
     } else {
       lastTime = null;
       accumulator = 0;
