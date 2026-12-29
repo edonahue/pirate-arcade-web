@@ -1,6 +1,8 @@
 import type { Chance } from "./chance";
 import {
   AI_DIFFICULTIES,
+  AI_REACTION,
+  AI_REACTION_HARD,
   BALL_MAX_SPEED,
   BALL_SIZE,
   BALL_SPEED_INCREMENT,
@@ -101,6 +103,7 @@ export interface MatchOptions {
   chance: Chance;
   boatLength?: number;
   clearBonuses?: boolean;
+  sharperHard?: boolean;
 }
 
 export interface Match {
@@ -230,6 +233,9 @@ export function createMatch(options: MatchOptions): Match {
   const aiConfig = AI_DIFFICULTIES[difficulty];
   const boatLength = options.boatLength ?? PADDLE_HEIGHT;
   const clearBonuses = options.clearBonuses === true;
+  const sharperHard = options.sharperHard === true;
+  const aiReaction =
+    sharperHard && difficulty === "hard" ? AI_REACTION_HARD : AI_REACTION;
   const powerupSize = clearBonuses ? BONUS_SIZE : POWERUP_SIZE;
 
   const ball: BallState = { x: 0, y: 0, vx: 0, vy: 0, speed: 0 };
@@ -395,7 +401,7 @@ export function createMatch(options: MatchOptions): Match {
     const diff = targetY - ai.y;
     const maxSpeed = BALL_SPEED_INITIAL * aiConfig.speed_factor;
     if (Math.abs(diff) > 10) {
-      ai.vy = Math.max(-maxSpeed, Math.min(maxSpeed, diff / 0.3));
+      ai.vy = Math.max(-maxSpeed, Math.min(maxSpeed, diff / aiReaction));
     } else {
       ai.vy = 0;
     }
