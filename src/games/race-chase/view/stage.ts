@@ -3,6 +3,8 @@ import { bend, type Course, type Gate } from "../core/course";
 import type { RaceState } from "../core/race";
 import { TUNING } from "../core/tuning";
 import { chaseCamera } from "./camera";
+import { createSea } from "./sea";
+import { createSky } from "./sky";
 
 export interface Stage {
   readonly works: boolean;
@@ -15,8 +17,6 @@ export interface Stage {
   dispose(): void;
 }
 
-const SKY = 0xc9cdd0;
-const WATER = 0x6d7880;
 const MARK = 0xffffff;
 const ROCK = 0x3c4246;
 const FAST_POST = 0xd9a23a;
@@ -165,6 +165,15 @@ function gateSegments(gate: Gate): Array<{ x: number; width: number }> {
   return segments;
 }
 
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+function smoothstep01(value: number): number {
+  const t = clamp01(value);
+  return t * t * (3 - 2 * t);
+}
+
 export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   let renderer: THREE.WebGLRenderer;
   try {
@@ -189,8 +198,22 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
 
   const tracked: Tracked = { geometries: [], materials: [] };
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(SKY, 200, 700);
+  const fog = new THREE.Fog(new THREE.Color(0.7, 0.69, 0.66), 90, 760);
+  scene.fog = fog;
+  scene.background = fog.color.clone();
+
+  const ambient = new THREE.HemisphereLight(0xc9d2d8, 0x3a4a52, 1.9);
+  scene.add(ambient);
+  const sun = new THREE.DirectionalLight(0xffdcb0, 2.6);
+  sun.position.set(-14, 26, 30);
+  scene.add(sun);
+  const sunTarget = new THREE.Object3D();
+  sunTarget.position.set(0, 0, -40);
+  scene.add(sunTarget);
+  sun.target = sunTarget;
+
+  const sea = createSea(scene);
+  const sky = createSky(scene);
 
   const courseGroup = new THREE.Group();
   scene.add(courseGroup);
@@ -210,7 +233,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   const wakeMeshes: THREE.Mesh[] = [];
   for (let i = 0; i < 4; i += 1) {
     const wake = trackPlane(tracked, TUNING.draftSide * 2, 3.6, WAKE);
-    wake.position.y = 0.03;
+    wake.position.y = 0.9;
     scene.add(wake);
     wakeMeshes.push(wake);
   }
@@ -259,13 +282,6 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       courseMeshes.push(mesh);
     };
 
-    // Water: at least 600 wide and always reaching the horizon.
-    {
-      const water = trackPlane(tracked, 1200, 4000, WATER);
-      water.position.set(0, -0.02, -1000);
-      add(water, true);
-    }
-
     // Edge marks: low white marks (1 x 1.5 x 6) along both edges, x = -22 and
     // 22, every 20 m.
     for (let d = 0; d <= course.length; d += 20) {
@@ -278,7 +294,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     for (const gust of course.gusts) {
       for (let mid = gust.from + 5; mid < gust.to; mid += 10) {
         const strip = trackPlane(tracked, gust.width, 10, GUST);
-        strip.position.set(gust.x, 0.01, -mid);
+        strip.position.set(gust.x, 0.9, -mid);
         add(strip);
       }
     }
@@ -353,6 +369,20 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     const off = (s: number): number =>
       bend(s) - bend(me.s) - slope * (s - me.s);
 
+    const storm = smoothstep01(me.s / TUNING.length);
+    const time = performance.now() / 1000;
+
+    const hazeR = 0.7 + (0.36 - 0.7) * storm;
+    const hazeG = 0.69 + (0.4 - 0.69) * storm;
+    const hazeB = 0.66 + (0.43 - 0.66) * storm;
+    fog.color.setRGB(hazeR, hazeG, hazeB);
+    if (scene.background instanceof THREE.Color) {
+      scene.background.setRGB(hazeR, hazeG, hazeB);
+    }
+
+    sun.intensity = 2.6 + (0.9 - 2.6) * storm;
+    ambient.intensity = 1.9 + (1.2 - 1.9) * storm;
+
     courseGroup.position.z = 0;
     for (const child of courseGroup.children) {
       const place = child.userData as { s?: number; x?: number };
@@ -370,7 +400,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
 
     for (let i = 0; i < wakeMeshes.length; i += 1) {
       const s = rival.s - TUNING.hullLength / 2 - 2 - i * 4;
-      wakeMeshes[i].position.set(rival.x + off(s), 0.03, -(s - me.s));
+      wakeMeshes[i].position.set(rival.x + off(s), 0.9, -(s - me.s));
     }
 
     for (let i = 0; i < barrelMeshes.length; i += 1) {
@@ -396,6 +426,10 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     camera.lookAt(spec.target[0], spec.target[1], spec.target[2]);
     camera.updateProjectionMatrix();
 
+    sky.place(camera);
+    sky.update(time, storm, slope);
+    sea.update(state, time, storm);
+
     renderer.render(scene, camera);
   }
 
@@ -416,6 +450,8 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       removeCourseMesh(mesh);
     }
     courseMeshes.length = 0;
+    sky.dispose();
+    sea.dispose();
     for (const geometry of tracked.geometries) {
       geometry.dispose();
     }
