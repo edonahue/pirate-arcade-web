@@ -16,223 +16,11 @@ and by multiple scripts (`check-game-cache-versioning.mjs`,
   unless a real product decision restores one.
 - Game IDs must match directory names in `public/play/<id>/`.
 
-## Pygbag game shell generation
+## Original Python sources
 
-All three Pygbag game shells (`cannonball-clash`, `treasure-cove`, `krakens-wake`)
-are **generated files** — never hand-edited.
-
-### Source files
-
-| File                                 | Purpose                                                       |
-| ------------------------------------ | ------------------------------------------------------------- |
-| `scripts/pygbag-game-config.mjs`     | Per-game parameters (title, module, touch overlay mode, etc.) |
-| `scripts/pygbag-shell-template.mjs`  | HTML template renderer with all shared boilerplate            |
-| `scripts/generate-pygbag-shells.mjs` | Generator entry point (dry-run without `--apply`)             |
-
-### Regenerating
-
-```sh
-npm run generate:pygbag-shells   # regenerate and write shell files
-```
-
-### Drift check
-
-`npm run test:pygbag-shell-drift` verifies that committed shell files
-match what the generator produces. This is included in the fast release
-gate and will fail if someone hand-edits a shell without regenerating.
-
-### Archive hash / cache busting
-
-Game archives are content-addressed via SHA-256. The archive builder
-(`scripts/patch-browser-game-archives.mjs`) writes each tar.gz to a
-temp path first, computes the SHA-256, and only overwrites the committed
-archive when bytes differ. Each archive has a sidecar `.sha256` file.
-
-The generated shell HTML embeds the SHA-256 hash in both the preload
-`<link>` URL and the Python boot `fetch()` URL: `/play/<id>/<id>.tar.gz?h=<hash>`.
-This ensures that any source change produces a new URL, forcing cache
-invalidation on CDN and browser caches.
-
-The boot contract validator checks that the preload URL uses the
-content hash.
-
-**Workflow:**
-
-```sh
-# 1. Build/update game archives (writes to temp, compares hash)
-npm run patch:game-archives
-
-# 2. Regenerate shells with new hash
-npm run generate:pygbag-shells -- --apply
-
-# 3. Verify parity (source ↔ archive, both directions)
-npm run test:archive-parity
-
-# 4. Run boot contract + drift checks
-npm run test:pygbag-boot-contract
-npm run test:pygbag-shell-drift
-```
-
-### Boot contract
-
-`npm run test:pygbag-boot-contract` validates that each shell contains
-the correct ordered sequence of PirateArcadeMetrics marks (JS + Python
-phases), including structural invariants:
-
-- Phase sequence (schema v3): cross-file-replaced → pythons-js-requested → python-ready → boot-start → pygame-install-start → archive-fetch-start → pygame-install-end → archive-fetch-end → archive-extract-start → archive-extract-end → input-bridge-installed → display-init-start → display-init-end → game-object-created → game-ready → loader-hidden → user-input-active → active-play → first-user-input
-- Metrics schema version (`game-boot-metrics.js`) currently v3 with 25+ marks, 13-stage failure enum, long-task observer, archive/runtime context
-- `async def boot():` + `asyncio.ensure_future(boot())`
-- `computeDurations()` after `game-ready`
-- `sys.print_exception` in exception handler
-- `sys.path.insert(0, a)` present before import
-- `os.chdir(a)` present before import
-- Import statement appears AFTER both `sys.path.insert` and `os.chdir`
-
-### Playable-readiness telemetry
-
-Three truthful milestones with distinct semantics:
-
-- **`game-ready`**: Python boot completed; game object exists; menu may still show.
-- **`loader-hidden`**: Loading overlay gone; game can be viewed/interacted; menu may show.
-- **`active-play`**: Game-state bridge (`PirateArcadeGameState`) confirms real gameplay phase
-  (`phase === 'playing'`). Marked ONCE via `markOnce()`.
-- **`first-user-input`**: First meaningful keyboard/touch input accepted by Python bridge.
-  Marked ONCE on successful bridge call (keyDown with ok=true, or setTouchTarget with active=true).
-
-`playable` is a compatibility convenience flag derived from `active-play` having occurred.
-The performance test (`game-load-performance.spec.ts`) asserts `flags.activePlay === true`
-(not the `playable` boolean directly). Milestones are timestamped via `PirateArcadeMetrics.markOnce()`.
-
-Game-state observer lives in `pygame-input-bridge.js`: single 500ms polling owner,
-subscribes to `PirateArcadeGameState.subscribe()`, stops on `pagehide`. `ready()` in
-pygbag-loading.js owns only loader-hidden state — it does not determine whether
-gameplay has begun.
-
-### Static integrity
-
-```sh
-npm run test:game-shell-integrity
-```
-
-The static checker (`scripts/check-game-shell-integrity.mjs`) validates:
-
-- Strict UTF-8 decode (no mojibake or replacement characters)
-- `<meta charset="UTF-8">` within the first 1024 bytes
-- Valid document order (DOCTYPE → `<html>` → `<head>` → `<body>`)
-- Balanced `<script>` tags and exactly one pygbag module script
-- No orphaned inline debug-panel source code
-- No non-whitespace direct body text nodes (JSDOM)
-- No duplicate element IDs
-- Cross-shell structural parity
-
-### Shared loading API
-
-The loading overlay (`PirateArcadeLoading`) is defined once in
-`public/play/shared/pygbag-loading.js` and loaded early in every
-shell `<head>`. The old per-shell inline copies and the override in
-`pygame-input-bridge.js` have been removed.
-
-### Playwright validation
-
-The Playwright shell test (`tests/game-shell-integrity.spec.ts`) validates at runtime:
-
-- `document.characterSet` is UTF-8
-- No leaked JavaScript signatures in rendered body text
-- Expected loading copy matches exactly
-- No mojibake patterns in visible text
-- Loading API uses `textContent` (safe from HTML injection)
-
-**Principle:** Expected elements existing does not prove unexpected content is absent. Always add negative assertions for leaked code.
-
-## Pygbag loading performance
-
-`tests/game-load-performance.spec.ts` measures Pygbag boot performance for
-the three Pygbag games. Two scenario families:
-
-**Boot scenarios:**
-
-- **First navigation** — validates `flags.activePlay === true`, `schemaVersion === 3`,
-  resource classification, archive network evidence, and `classifyLoadType` returns
-  `"fresh-context"`.
-- **Reload navigation** — validates same assertions on a second load with the
-  service worker active.
-
-**Active-game health scenario:**
-
-- Runs an in-page sampling loop (one `page.evaluate()` call) that collects rAF interval
-  statistics, publisher counter deltas, and bridge counter deltas over 8 seconds.
-- Publisher efficiency assertions: `stateFactoryCalls < updateCalls / 3`,
-  `stateBuildSkips > 0`, DOM writes < 15 Hz.
-- Bridge efficiency assertions: `parseCount <= rawReadCount + 5`,
-  `subscriberNotificationCount <= parseCount`.
-- Uses the typed helper `runInPageSample()` from `tests/helpers/pygbagPerformance.ts`.
-
-Each scenario attaches a JSON report (`PerfReport`) and runtime diagnostics
-(`RuntimeSnapshot`) to the Playwright test output for inspection.
-
-### Running
-
-```sh
-npm run test:pygbag-performance          # chromium-desktop only (fastest)
-npm run test:game-performance            # chromium-desktop + mobile-safari
-npm run test:game-performance:headed     # headed mode for debugging
-```
-
-### Loop architecture (Pygbag games)
-
-All three Pygbag games follow the same loop pattern:
-
-```
-while True:
-    process_events()
-    update(dt)                          # fixed dt=1/60
-    if should_draw(current_key, last_draw_key):
-        draw()
-    pg.display.flip()
-    await asyncio.sleep(0)
-```
-
-Static states (menu, pause, game-over) suppress draws via `should_draw()`
-from `shared/pa_loop.py`. The draw key is a tuple of discrete visual state
-values — draws resume only when the key changes (e.g., selection moves, sound
-toggles). Active play (`state == 'playing' and not paused`) always draws.
-
-Draws and presentations are counted in the publisher stats dict as `draws`
-and `presentations`. Since `pg.display.flip()` runs every loop iteration,
-`presentations == updateCalls`. During static states `draws << updateCalls`
-because the draw-skip suppresses most render work.
-
-Publisher counters available in `__pa_stats`:
-`updateCalls`, `eventChanges`, `intervalSkips`, `serializationAttempts`,
-`unchangedPayloadSkips`, `builtinsWrites`, `domWrites`, `domWriteFailures`,
-`forcedWrites`, `heartbeatWrites`, `configuredActiveHz`, `lastWriteReason`,
-`stateFactoryCalls`, `statsSnapshotCalls`, `activeTicks`, `staticTicks`,
-`stateBuildSkips`, `draws`, `presentations`.
-
-**Active pacing:** Not needed — loops naturally run at ~60 Hz (~27 Hz for
-Kraken's Wake) via Pygbag's `asyncio.sleep(0)` cooperative scheduler. No
-explicit pacing delay added.
-
-**Hidden-page behavior:** The visibility bridge (`_paPushVisibility` in
-`pygame-input-bridge.js`) propagates `document.hidden` state to Python
-builtins via `PyRun_SimpleString`. The `page_hidden()` function in
-`pa_loop.py` returns the current state. No gameplay freeze on hidden
-(currently implemented).
-
-### Diagnostics helpers
-
-| Helper                 | File                  | Purpose                                                                                     |
-| ---------------------- | --------------------- | ------------------------------------------------------------------------------------------- |
-| `game-boot-metrics.js` | `public/play/shared/` | Runtime metrics collector (25+ marks, long tasks, failure stages)                           |
-| `performanceReport.ts` | `tests/helpers/`      | `PerfSnapshot` type, `classifyLoadType()`, `summarizeResources()`, `buildArchiveEvidence()` |
-| `diagnostics.ts`       | `tests/helpers/`      | `createDiagnosticCollector()`, `getBootMetrics()`, `RuntimeSnapshot`                        |
-| `pygbagPerformance.ts` | `tests/helpers/`      | `PublisherCounters`, `BridgeMeta`, `HealthSampleResult`, `runInPageSample()`                |
-
-### Schema version
-
-The metrics schema (`game-boot-metrics.js`) is currently **v3**. The test asserts
-`snapshot.schemaVersion === 3`. If the schema changes, update the test
-expectation and regenerate shells.
+The original Python games in `scripts/pygbag-port/` came from Pygbag.
+The referee lives in `scripts/port-referee/`.
+Their tests still run with `npm run test:unit:python`.
 
 ## Browser game screenshots
 
@@ -249,9 +37,9 @@ The script (`scripts/capture-browser-game-screenshots.mjs`):
 
 1. Reads game list from `games.json` (browser-playable only).
 2. Builds the site, starts `astro preview`, polls HTTP for readiness.
-3. For each game, opens headless Chromium at 1280x720, waits for
-   `__paBootMetrics["game-ready"]`, presses the start key, waits 3s,
-   snaps `canvas.toDataURL("image/png")`.
+3. For each game, opens headless Chromium at 1280x720, waits for the
+   game to be ready, presses the start key, waits 3s, snaps
+   `canvas.toDataURL("image/png")`.
 4. Resizes 1600x900 → 1280x720 via Sharp.
 5. Always kills the preview process.
 
@@ -278,61 +66,53 @@ The validator (`scripts/check-screenshot-assets.mjs`):
 Three local verification commands (defined in `scripts/verify-release.mjs`):
 
 ```sh
-npm run verify:release:fast   # 28 deterministic checks (~14 s)
-npm run verify:release:full   # fast + Playwright tests (15–25 min)
-npm run test:lhci             # Lighthouse CI audit (5–10 min, requires build)
+npm run verify:release:fast   # deterministic checks
+npm run verify:release:full   # fast + Playwright tests
+npm run test:lhci             # Lighthouse CI audit (requires build)
 ```
 
-The fast gate checks: format, typecheck, build, SEO audit, copy tone,
-CSS tokens, visual contrast, dependency hygiene, cloudflare headers,
-browser game consistency & shells, service worker, cache versioning,
-pygbag boot contract, **pygbag boot program**, pygbag shell drift, game versions,
-HTML structure, archive parity & audit, public domain art, game theming source,
-screenshot assets, performance budgets, site links, game registry,
-repository docs, race ship assets, screenshot assets. Pygbag loading
-performance tests are not included in the fast gate — they require a
-running `astro preview` server and CDN-accessible Pygbag runtime.
+The fast gate checks:
 
-The full gate adds: site theme, a11y (axe scans with strict color-contrast
-on all non-game pages), mobile layout/pause/input/navigation/regression,
-iPad layout/controls, browser games (chromium), game theming (visual),
-game prewarm, Captain's Log, keyboard interaction tests, Lighthouse CI.
+- format (`npm run format:check`)
+- typecheck (`npm run typecheck`)
+- build (`npm run build`)
+- SEO audit (`npm run seo:audit`)
+- copy tone (`npm run test:copy-tone`)
+- CSS tokens (`npm run test:css-tokens`)
+- visual contrast (`npm run test:visual-contrast`)
+- dependency hygiene (`npm run check:dependency-hygiene`)
+- cloudflare headers (`npm run test:check-headers`)
+- browser game consistency
+- service worker (`npm run test:service-worker`)
+- cache versioning (`npm run test:cache-versioning`)
+- HTML structure (`npm run test:html-structure`)
+- public domain art (`npm run test:public-domain-art`)
+- game theming source (`npm run test:game-theming-source`)
+- screenshot assets (`npm run test:screenshot-assets`)
+- performance budgets (`npm run test:performance-budgets`)
+- site links (`npm run test:site-links`)
+- game registry (`npm run test:game-registry`)
+- repository docs (`npm run test:docs`)
+- race ship assets (`npm run test:race-ship-assets`)
+
+The full gate adds:
+
+- site theme (`npm run test:site-theme`)
+- a11y, with axe scans and strict color-contrast on all non-game pages (`npm run test:a11y`)
+- mobile layout (`npm run test:mobile-layout`)
+- iPad layout (`npm run test:ipad-layout`)
+- iPad playability (`npm run test:ipad-playability`)
+- web native game tests (`npm run test:web-native-games`)
+- game prewarm (`npm run test:game-prewarm`)
+- Captain's Log (`npm run test:captains-log`)
+- keyboard interaction tests
+- Lighthouse CI (`npm run test:lhci`)
 
 **Before pushing, always run:**
 
 ```sh
 npm run verify:release:fast
 ```
-
-## Pygbag boot program
-
-The Python boot program embedded in every Pygbag game shell is generated by
-`scripts/pygbag-boot-program.mjs`. It is the single authoritative source:
-
-- `renderPythonBootProgram(config)` produces the exact Python source
-- Exports canonical `BOOT_MARKS` (17 marks), `FAILURE_STAGES` (9 stages),
-  `GENERATED_SCHEMA_VERSION` (1), and `CRITICAL_ORDER` (16 phases)
-- Consumed by the shell template, boot-contract validator, unit tests, and
-  mock Python harness
-
-### Validation layers
-
-| Layer              | Location                                 | What it catches                              |
-| ------------------ | ---------------------------------------- | -------------------------------------------- |
-| Renderer tests     | `tests/unit/pygbag-boot-program.test.ts` | Source construction, metadata, syntax        |
-| AST validation     | Same file (string pattern checks)        | Ordering, counts, structure                  |
-| Executable harness | `tests/helpers/pygbag-boot-harness.py`   | Runtime behavior, failures, first-frame      |
-| Boot contract      | `scripts/check-pygbag-boot-contract.mjs` | Phase ordering, structural invariants        |
-| Shell drift        | `scripts/check-pygbag-shell-drift.mjs`   | Full HTML equivalence                        |
-| Mutation tests     | `tests/unit/pygbag-boot-program.test.ts` | Specific regressions (discarded await, etc.) |
-
-### Fast offline command
-
-```sh
-npm run test:pygbag-boot-program   # renderer + AST + harness + mutations (~3 s)
-```
-
-Does not require Playwright, CDN fetch, or archive rebuild.
 
 ## Lighthouse CI
 
@@ -352,7 +132,6 @@ Future calibration work:
 - Establish representative median and low-percentile scores
 - Ratchet one category at a time
 - Avoid tuning thresholds from a single run
-- Keep Pygbag shell scores separate from playable-readiness metrics
 
 Rule: "Do not loosen Lighthouse thresholds merely to make CI green without documenting the observed score and the reason."
 
@@ -362,24 +141,21 @@ Rule: "Do not loosen Lighthouse thresholds merely to make CI green without docum
 
 **Cache version** (`CACHE_VERSION` constant in `public/sw.js`) must match
 `CACHE_VERSION` in `scripts/game-asset-versions.mjs`. Both are
-`"pirate-arcade-games-v11"`. Bump both when game assets change.
+`"pirate-arcade-games-v19"`. Bump both when game assets change.
 
-**ASSETS_TO_CACHE** must include:
+Run `npm run test:cache-versioning` to check that the cache version values stay in sync.
 
-- Every browser-playable game's directory route (`/play/<id>/`)
-- Every browser-playable game's `.tar.gz` archive
-- All shared scaffolding (`/play/shared/*`)
-- `/favicon.svg`
+**ASSETS_TO_CACHE** lists stable same-origin assets cached on install.
+Currently it contains only `/favicon.svg`.
 
-Validated automatically by `check-service-worker-compat.mjs` (includes
-ASSETS_TO_CACHE coverage, isGameShell fetch strategy paths).
+Validated automatically by `check-service-worker-compat.mjs`.
 
 **Cache behavior:**
 
-- Archive `.tar.gz` files: **network-first** (always get latest after deploy).
-- Game shell JS/CSS (identified by `isGameShell` variable in fetch strategy):
-  **network-first** so mobile controls update immediately.
-- All versioned assets (`?v=` query): **cache-first**.
+- Versioned assets (`?v=` or `?h=` query): **cache-first**.
+- Game archive `.tar.gz` files (unversioned fallback): **cache-first**.
+- Game shell JS/CSS (identified by `isGameShell` in the fetch strategy):
+  **network-first** so updates arrive immediately.
 - HTML pages (documents): **network-first**.
 - `/favicon.svg`: **cache-first**.
 - Everything else (including screenshots): **stale-while-revalidate**.
@@ -388,16 +164,27 @@ ASSETS_TO_CACHE coverage, isGameShell fetch strategy paths).
 
 **When adding a new game, you must update sw.js:**
 
-1. Add to `ASSETS_TO_CACHE` (directory route + `.tar.gz`)
-2. Add `url.pathname.startsWith("/play/<id>/")` to the `isGameShell` block
-   in the fetch strategy
+1. Add `url.pathname.startsWith("/play/<id>/")` to the `isGameShell` block
+   in the fetch strategy.
 
-Both are validated automatically by `check-service-worker-compat.mjs`.
+This is validated automatically by `check-service-worker-compat.mjs`.
 
 Screenshots use stale-while-revalidate by default. After a deploy
 updates a screenshot, users see the current version after at most one
 page load with the new SW active. To force an immediate refresh from a
 previous SW version, hard-refresh (Ctrl+Shift+R).
+
+## Game asset versioning
+
+`scripts/game-asset-versions.mjs` is the source of truth for version strings used by game assets.
+
+- `ASSET_VERSION` is the shared asset version string.
+- `CACHE_VERSION` is the service worker cache name and must match `CACHE_VERSION` in `public/sw.js`.
+- When game assets change, bump the version values and keep the two `CACHE_VERSION` values in sync.
+
+```sh
+npm run test:cache-versioning  # checks cache and asset version consistency
+```
 
 ## Content Security Policy
 
@@ -408,7 +195,7 @@ previous SW version, hard-refresh (Ctrl+Shift+R).
     non-game pages. Removing it requires Playwright validation to ensure
     no inline script or Astro feature uses WASM.
 - **Game routes (`/play/*`):** CSP is detached via `!` prefix and
-  re-added with `unsafe-eval` (required by Pygbag).
+  re-added with `unsafe-eval` (required by the game runtime).
 
 `scripts/check-cloudflare-headers.mjs` validates CSP — it derives game
 routes from `games.json` dynamically, so adding a new game to the data
@@ -452,52 +239,13 @@ Grouped by dependency type (dev vs production for npm). Labels: `dependencies`.
 | Job          | Steps                                                                   | Duration |
 | ------------ | ----------------------------------------------------------------------- | -------- |
 | `verify`     | Full fast release gate (format, typecheck, build, 24 post-build checks) | ~1 min   |
-| `playwright` | Browser games + desktop input (chromium)                                | ~10 min  |
-| `shell-test` | Cross-browser shell integrity (chromium, WebKit, iPad)                  | ~3 min   |
+| `playwright` | Playwright browser tests (chromium)                                     | ~10 min  |
+| `shell-test` | Cross-browser tests (chromium, WebKit, iPad)                            | ~3 min   |
 | `lighthouse` | Lighthouse CI smoke/baseline audit                                      | ~2 min   |
-
-Pygbag loading performance tests (`game-load-performance.spec.ts`) are
-not in CI — they require a running `astro preview` server and Pygbag
-runtime accessible from the test environment. Run locally (with the
-preview server running and a fast CDN connection) before a performance-
-sensitive release.
 
 The `verify` job runs the complete fast gate via `npm run verify:release:fast`.
 All downstream jobs (`playwright`, `shell-test`, `lighthouse`) also build from
 source (the ~3s build time makes artifact reuse offer negligible savings).
-
-## Archive management
-
-Browser game Python archives live at:
-`https://pygame-web.github.io/archives/<id>-<ASSET_VERSION>.tar.gz`
-
-`ASSET_VERSION` (from `scripts/game-asset-versions.mjs`) must be the
-same across all browser games. Currently `"mobile-v10"`.
-
-**Rebuilding from source after Python changes:**
-
-```sh
-node scripts/patch-browser-game-archives.mjs              # all games
-node scripts/patch-browser-game-archives.mjs --game=pong  # single game
-node scripts/patch-browser-game-archives.mjs --game=breakout
-node scripts/patch-browser-game-archives.mjs --game=asteroids
-```
-
-The script wraps source files under `scripts/pygbag-port/<id>/` into an
-`assets/` directory, copies the shared publisher module from
-`scripts/pygbag-port/shared/`, strips `__pycache__` dirs, and creates
-a deterministic tarball. Temp directory is removed after each build
-(via `rmSync`). Prints compressed size and SHA-256 hash for each archive.
-
-**Validation:**
-
-- `npm run audit:game-archives` — checks archive availability + integrity.
-- `npm run test:archive-parity` — compares local archive hashes against
-  published archives.
-- `npm run test:cache-versioning` — asserts `?v=` or `?h=` query on
-  preload links, cache-first for archives in SW,
-  `updateViaCache: 'none'`.
-- `npm run test:game-versions` — checks version consistency in game HTML.
 
 ## Performance budgets
 
@@ -512,15 +260,83 @@ a deterministic tarball. Temp directory is removed after each build
 - Budget-checking functions are exported for **unit testing** (16 tests in `tests/unit/check-performance-budgets.test.ts`).
 - Runs from `dist/` after build.
 
+```sh
+npm run test:performance-budgets
+```
+
 Lighthouse route budgets (`budget.json`) have been **removed** — the file was never loaded by `lighthouserc.cjs`. Asset-size budgets are the sole budget enforcement mechanism.
+
+## HTML structure
+
+```sh
+npm run test:html-structure
+```
+
+Checks the built HTML output.
+
+## Public domain art
+
+```sh
+npm run test:public-domain-art
+```
+
+Checks the public domain art assets and metadata.
+
+## Game theming source
+
+```sh
+npm run test:game-theming-source
+```
+
+Checks the game theming source files.
+
+## Site links
+
+```sh
+npm run test:site-links
+```
+
+Checks internal site links.
+
+## Game registry
+
+```sh
+npm run test:game-registry
+```
+
+Checks that the game registry and game data stay consistent.
+
+## Repository docs
+
+```sh
+npm run test:docs
+```
+
+Checks repository documentation rules.
+
+## Race ship assets
+
+```sh
+npm run test:race-ship-assets
+```
+
+Checks the Race to Treasure Island ship assets.
+
+## Copy tone
+
+```sh
+npm run test:copy-tone
+```
+
+Checks site copy against the project tone rules.
 
 ## New browser game architecture & checklist
 
 - **ADR 0001** (`docs/adr/0001-fourth-browser-game-architecture.md`):
-  Original fourth-browser-game decision (Pygame/Pygbag). **Superseded by ADR 0002.**
+  Original fourth-browser-game decision (Pygame in browser). **Superseded by ADR 0002.**
 - **ADR 0002** (`docs/adr/0002-race-to-treasure-island-phaser.md`):
   Documents the decision to build Race to Treasure Island as a web-native
-  Phaser 3 game instead of continuing with Pygbag.
+  Phaser 3 game instead of continuing with the previous browser runtime.
 - **New game checklist** (`docs/new-browser-game-checklist.md`): 22-step
   checklist covering everything from source setup through post-release
   verification.
@@ -529,8 +345,45 @@ Lighthouse route budgets (`budget.json`) have been **removed** — the file was 
   with `--id <game-id> --title "Game Title"` to preview, add `--apply`
   to write files.
 
+## Other commands
+
+```sh
+npm run dev
+npm run preview
+npm run format
+npm run check
+npm run indexnow:submit
+npm run test:unit
+npm run test:unit:js
+npm run test:python-games
+npm run test:unit:watch
+npm run test:e2e
+npm run test:e2e:headed
+npm run test:e2e:debug
+npm run test:e2e:report
+npm run test:web-native-games:chromium
+npm run test:game-matches
+npm run test:site-game-content
+npm run test:visual-polish
+npm run test:live-headers
+npm run test:live-parity
+npm run test:pygbag-exit-lifecycle
+```
+
+## CSS tokens
+
+```sh
+npm run test:css-tokens
+```
+
+Checks that CSS uses the expected theme tokens.
+
 ## Visual contrast
 
 `scripts/check-visual-contrast.mjs` checks theme tokens for WCAG AA
 compliance (4.5:1 for normal text, 3:1 for large text). Run after
 CSS token changes.
+
+```sh
+npm run test:visual-contrast
+```
