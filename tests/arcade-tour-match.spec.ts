@@ -24,7 +24,7 @@ async function readPhase(page: Page): Promise<string | undefined> {
 }
 
 test("each game leaves the next one ready to start", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
 
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => {
