@@ -322,6 +322,27 @@ const THREE_GAMES = {
       return null;
     },
   },
+  "race-to-treasure-island": {
+    ready(state) {
+      return (
+        state.phase === "playing" &&
+        state.meS >= 250 &&
+        state.hits === 0 &&
+        state.rivalS - state.meS >= 8 &&
+        state.rivalS - state.meS <= 22
+      );
+    },
+    async steer(state, { tap }) {
+      if (state.phase === "game-over") {
+        await tap("Enter");
+        return null;
+      }
+      if (state.rivalS - state.meS > 14) {
+        return "Space";
+      }
+      return null;
+    },
+  },
 };
 
 async function captureThreeGame(page, game) {
