@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { bend, type Course, type Gate } from "../core/course";
+import { bend, type Course } from "../core/course";
 import type { RaceState } from "../core/race";
 import { TUNING } from "../core/tuning";
 import { chaseCamera } from "./camera";
+import { buildCourseMarks, type CourseMarks } from "./gates";
 import { createSea } from "./sea";
 import { createShips } from "./ships";
 import { createSky } from "./sky";
@@ -18,10 +19,6 @@ export interface Stage {
   dispose(): void;
 }
 
-const MARK = 0xffffff;
-const ROCK = 0x3c4246;
-const FAST_POST = 0xd9a23a;
-const CLEAN_POST = 0xf4f1e6;
 const BEACH = 0xcdbb8f;
 const HILL = 0x59664c;
 const BARREL = 0x6b4a2b;
@@ -85,34 +82,6 @@ function makeBox(
   return mesh;
 }
 
-function gateSegments(gate: Gate): Array<{ x: number; width: number }> {
-  const halfFast = TUNING.gapFast / 2;
-  const halfClean = TUNING.gapClean / 2;
-  const gaps = [
-    { left: gate.fast - halfFast, right: gate.fast + halfFast },
-    { left: gate.clean - halfClean, right: gate.clean + halfClean },
-  ].sort((a, b) => a.left - b.left);
-
-  const segments: Array<{ x: number; width: number }> = [];
-  let cursor = -TUNING.half;
-  for (const gap of gaps) {
-    const left = Math.max(-TUNING.half, gap.left);
-    const right = Math.min(TUNING.half, gap.right);
-    if (left > cursor) {
-      const width = left - cursor;
-      segments.push({ x: cursor + width / 2, width });
-    }
-    if (right > cursor) {
-      cursor = right;
-    }
-  }
-  if (cursor < TUNING.half) {
-    const width = TUNING.half - cursor;
-    segments.push({ x: cursor + width / 2, width });
-  }
-  return segments;
-}
-
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
@@ -171,9 +140,10 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   let width = 1;
   let height = 1;
 
-  // Course content (water, marks, gates, gusts, finish): rebuilt and disposed
-  // for every new race. Boat rigs live below and are only repositioned.
+  // Course content (marks, finish, island): rebuilt and disposed for every
+  // new race. Boat rigs live below and are only repositioned.
   const courseMeshes: THREE.Mesh[] = [];
+  let marks: CourseMarks | null = null;
 
   // Barrels Long John drops, moved every render.
   const barrelMeshes: THREE.Mesh[] = [];
@@ -207,6 +177,13 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   }
 
   function buildCourse(course: Course): void {
+    if (marks) {
+      for (const mesh of marks.meshes) {
+        mesh.removeFromParent();
+      }
+      marks.dispose();
+      marks = null;
+    }
     for (const mesh of courseMeshes) {
       removeCourseMesh(mesh);
     }
@@ -220,17 +197,10 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       courseMeshes.push(mesh);
     };
 
-    // Edge marks: low white marks (1 x 1.5 x 6) along both edges, x = -22 and
-    // 22, every 20 m.
-    for (let d = 0; d <= course.length; d += 20) {
-      for (const edgeX of [-TUNING.half, TUNING.half]) {
-        add(makeBox(tracked, 1, 1.5, 6, MARK, edgeX, 0.75, -d));
-      }
-    }
-
-    // Gates: rocks, posts and the gold approach strip.
-    for (const gate of course.gates) {
-      addGate(tracked, gate, add);
+    // Gates, approach markers and edge marks (made by gates.ts).
+    marks = buildCourseMarks(course);
+    for (const mesh of marks.meshes) {
+      courseGroup.add(mesh);
     }
 
     // Finish line: a white line across the finish.
@@ -246,41 +216,6 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     add(makeBox(tracked, 34, 42, 24, HILL, 12, 21, -(course.length + 84)));
 
     sea.setCourse(course);
-  }
-
-  function addGate(
-    tracked: Tracked,
-    gate: Gate,
-    add: (mesh: THREE.Mesh) => void,
-  ): void {
-    const z = -gate.at;
-
-    // Rocks: 5 high and 3 deep, fill the whole channel from -22 to 22 except
-    // the two gaps.
-    for (const seg of gateSegments(gate)) {
-      add(makeBox(tracked, seg.width, 5, 3, ROCK, seg.x, 2.5, z));
-    }
-
-    // Posts at both sides of each gap. 0.8 thick and 9 high.
-    const postOffsets = (center: number, gap: number): [number, number] => [
-      center - gap / 2 - 0.4,
-      center + gap / 2 + 0.4,
-    ];
-
-    for (const px of postOffsets(gate.fast, TUNING.gapFast)) {
-      add(makeBox(tracked, 0.8, 9, 0.8, FAST_POST, px, 4.5, z));
-    }
-    for (const px of postOffsets(gate.clean, TUNING.gapClean)) {
-      add(makeBox(tracked, 0.8, 9, 0.8, CLEAN_POST, px, 4.5, z));
-    }
-
-    // Gold strip as wide as the fast gap on the water for the 30 m before it,
-    // in three 10 m pieces so it follows the bend.
-    for (const back of [25, 15, 5]) {
-      const strip = trackPlane(tracked, TUNING.gapFast, 10, FAST_POST);
-      strip.position.set(gate.fast, 0.015, -(gate.at - back));
-      add(strip);
-    }
   }
 
   function setCourse(nextCourse: Course): void {
@@ -373,6 +308,13 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       return;
     }
     disposed = true;
+    if (marks) {
+      for (const mesh of marks.meshes) {
+        mesh.removeFromParent();
+      }
+      marks.dispose();
+      marks = null;
+    }
     for (const mesh of courseMeshes) {
       removeCourseMesh(mesh);
     }
