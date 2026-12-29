@@ -3,6 +3,8 @@ import { bend, type Course } from "../core/course";
 import type { RaceState } from "../core/race";
 import { TUNING } from "../core/tuning";
 import { chaseCamera } from "./camera";
+import { createCasks } from "./casks";
+import { createEffects } from "./effects";
 import { buildCourseMarks, type CourseMarks } from "./gates";
 import { createSea } from "./sea";
 import { createShips } from "./ships";
@@ -21,7 +23,6 @@ export interface Stage {
 
 const BEACH = 0xcdbb8f;
 const HILL = 0x59664c;
-const BARREL = 0x6b4a2b;
 
 function disposeMaterial(material: THREE.Material | THREE.Material[]): void {
   if (Array.isArray(material)) {
@@ -132,6 +133,8 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   const sea = createSea(scene);
   const sky = createSky(scene);
   const ships = createShips(scene);
+  const casks = createCasks(scene);
+  const effects = createEffects(scene);
 
   const courseGroup = new THREE.Group();
   scene.add(courseGroup);
@@ -144,20 +147,6 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
   // new race. Boat rigs live below and are only repositioned.
   const courseMeshes: THREE.Mesh[] = [];
   let marks: CourseMarks | null = null;
-
-  // Barrels Long John drops, moved every render.
-  const barrelMeshes: THREE.Mesh[] = [];
-  for (let i = 0; i < TUNING.barrelMax; i += 1) {
-    const barrel = trackBox(tracked, TUNING.barrelWidth, 1.6, 2, BARREL);
-    barrel.position.y = 0.8;
-    scene.add(barrel);
-    barrelMeshes.push(barrel);
-  }
-
-  // Warning above Long John's mast while he is about to drop a barrel.
-  const warning = trackBox(tracked, 2.2, 2, 2, BARREL);
-  warning.position.y = 6.6;
-  scene.add(warning);
 
   let disposed = false;
   let lastTime: number | null = null;
@@ -216,6 +205,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     add(makeBox(tracked, 34, 42, 24, HILL, 12, 21, -(course.length + 84)));
 
     sea.setCourse(course);
+    effects.reset();
   }
 
   function setCourse(nextCourse: Course): void {
@@ -263,28 +253,21 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
       child.visible = rel > -40 && rel < 760;
     }
 
-    ships.update(state, rival.x + off(rival.s), time, dt);
-
-    for (let i = 0; i < barrelMeshes.length; i += 1) {
-      const barrel = state.barrels[i];
-      const mesh = barrelMeshes[i];
-      if (!barrel) {
-        mesh.visible = false;
-        continue;
-      }
-      mesh.visible = true;
-      mesh.position.set(barrel.x + off(barrel.s), 0.8, -(barrel.s - me.s));
-    }
-
-    warning.position.set(rival.x + off(rival.s), 6.6, -(rival.s - me.s));
-    warning.visible = state.warn > 0;
+    const rivalX = rival.x + off(rival.s);
+    ships.update(state, rivalX, time, dt);
+    casks.update(state, rivalX, time);
+    effects.update(state, rivalX, dt);
 
     const spec = chaseCamera(width, height, me.x);
     camera.fov = spec.fov;
     camera.aspect = width / height;
     camera.near = 0.1;
     camera.far = 1200;
-    camera.position.set(spec.position[0], spec.position[1], spec.position[2]);
+    camera.position.set(
+      spec.position[0] + effects.shake.x,
+      spec.position[1] + effects.shake.y,
+      spec.position[2] + effects.shake.z,
+    );
     camera.lookAt(spec.target[0], spec.target[1], spec.target[2]);
     camera.updateProjectionMatrix();
 
@@ -322,6 +305,8 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     sky.dispose();
     sea.dispose();
     ships.dispose();
+    casks.dispose();
+    effects.dispose();
     for (const geometry of tracked.geometries) {
       geometry.dispose();
     }
