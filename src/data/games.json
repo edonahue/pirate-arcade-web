@@ -124,8 +124,8 @@
   {
     "id": "race-to-treasure-island",
     "title": "Race to Treasure Island",
-    "classic": "Top-down racer",
-    "description": "OutRun-style pirate chase. Hold BOOST to surge past Long John, dodge obstacles that cost wind and bump you off course, and reach Treasure Island first.",
+    "classic": "Chase race",
+    "description": "A 3D chase at sea in light fog, made with three.js. Sail behind Long John's ship and race 2600 meters to Treasure Island. First to the beach wins.",
     "status": "browser-playable",
     "statusLabel": "Play in browser now",
     "browserUrl": "/play/race-to-treasure-island/",
@@ -135,31 +135,27 @@
     "touchDifficulty": "medium",
     "touchDifficultyLabel": "Medium on touch",
     "challenge": "balanced",
-    "touchControls": "← ▶ Steer  •  HOLD ⛵ Boost  •  ⏸ Pause  •  ↻ Restart",
-    "keyboardControls": "ArrowLeft / A — steer left • ArrowRight / D — steer right • Shift / Space — hold boost • Enter — restart • Escape / P — pause",
-    "howToPlay": "Race Long John to Treasure Island in this OutRun-style pirate chase! Hold BOOST to surge ahead — your wind meter drains while boosting but recharges when you coast. Long John surges in bursts (watch for his gold sails) then breathes — push on the breather. Dodge barrels, shipwrecks, reefs, and debris: obstacles drain wind, bump you sideways, briefly stun your ship, and goad Long John into a surge. Collect treasure chests for +100 points and +25 wind. Win for a +300 First-ashore bonus. The course speeds up as you go.",
-    "tips": "Boost strategically — steady draining beats running out at the last turn. Obstacles cost 30 wind, bump you off course, and provoke a Long John surge — dodge clean. Treasure chests give +100 points and refill +25 wind. Push hard when his sails dim after a surge.",
-    "firstPlayTip": "← ▶ to steer, HOLD ⛵ to boost. Dodge everything, collect treasure, and beat Long John!",
-    "bestFor": "Instant-load racing — boost management, obstacle dodging, AI rival.",
-    "availabilityNote": "Phaser 4.3 web-native game that loads instantly in browser.",
-    "seoDescription": "Play Race to Treasure Island, Pirate Arcade's web-native Phaser 4.3 OutRun-style racer. Dodge obstacles, manage wind boost, and beat Long John to shore.",
+    "touchControls": "Drag to steer  •  Drag up for full sail",
+    "keyboardControls": "Left or A: steer left • Right or D: steer right • Space or Shift: full sail • Enter: start • Escape: pause",
+    "howToPlay": "Race 2600 meters to Treasure Island behind Long John. The boat sails by itself. Steer and use full sail for speed. Full sail uses wind. If wind is gone, wait for it to fill to the mark. His wake fills wind faster. Pale lanes are gusts where full sail costs half. Gold flags mark a rock gap for extra speed. Rocks cost wind and slow you. He drops barrels and can bump you. Bump him from the side to drain his wind. 6 levels: win and he gets better, lose he eases up. Best times saved here.",
+    "tips": "Save wind for the last stretch. Sail in Long John's wake to fill wind faster. Use gust lanes when you can. Cut through the gold flags for extra speed. Bump him from the side, but watch for barrels. Each level changes how well he sails.",
+    "firstPlayTip": "Steer behind Long John and use full sail when you have wind. Reach the beach first.",
+    "bestFor": "Players who like a short race with wind to manage and a rival.",
+    "availabilityNote": "Starts at once. No desktop version.",
+    "seoDescription": "Play Race to Treasure Island, a 3D chase in three.js. Sail behind Long John, manage wind, dodge rocks and barrels, and reach the beach first.",
     "features": [
-      "Web-native (Phaser 4.3)",
-      "Long John rival with surge/breather pressure",
-      "Wind-meter boost",
-      "Treasure restores WIND",
-      "Treasure Island finish",
-      "Seeded obstacle course",
-      "Best score tracking"
+      "3D chase made with three.js",
+      "6 levels against Long John",
+      "Wind, wake, and gust lanes",
+      "Rocks, gold flags, and barrels",
+      "Best times saved in this browser"
     ],
     "demonstrates": [
-      "Phaser 4.3 web-native game (no runtime download)",
-      "Deterministic seeded obstacle generation",
-      "Wind-meter boost mechanic with risk/reward",
-      "AI rival with mistake modeling",
-      "Real-time obstacle interaction (wind cost, bump, stun)",
-      "Opening countdown with control hints",
-      "Procedural ship and obstacle textures"
+      "three.js 3D sea scene with fog",
+      "Boat steering and wind meter",
+      "Rival boat that changes by level",
+      "Rocks, gust lanes, and gold flag gaps",
+      "Best times saved in the browser"
     ]
   }
 ]
