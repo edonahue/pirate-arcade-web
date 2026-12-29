@@ -22,23 +22,22 @@ description: Pirate Arcade website — Astro 7, Cloudflare Pages, vanilla CSS to
 
 ## Critical Files — Do Not Edit Lightly
 
-| File                       | Why fragile                                                           |
-| -------------------------- | --------------------------------------------------------------------- |
-| `public/play/*/index.html` | Pygbag CDN pinned (0.9.3). Must validate with Playwright after edits. |
-| `public/_headers`          | Route-specific CSP. `unsafe-eval` ONLY on `/play/*` routes.           |
-| `public/sw.js`             | Classic SW (no `import`). CACHE_VERSION inlined by build.             |
-| `src/data/games.json`      | Source of truth. `browserUrl` only for browser-playable games.        |
+| File                  | Why fragile                                                    |
+| --------------------- | -------------------------------------------------------------- |
+| `public/_headers`     | Route-specific CSP. `unsafe-eval` ONLY on `/play/*` routes.    |
+| `public/sw.js`        | Classic SW (no `import`). CACHE_VERSION inlined by build.      |
+| `src/data/games.json` | Source of truth. `browserUrl` only for browser-playable games. |
 
 ## Game Asset Versions
 
-Always use `ASSET_VERSION` from `scripts/game-asset-versions.mjs` for archive URLs. Never hardcode version strings.
+Always use `ASSET_VERSION` from `scripts/game-asset-versions.mjs`. Never hardcode version strings.
 
 ## Game Data
 
 - Browser-playable: cannonball-clash, treasure-cove, krakens-wake, race-to-treasure-island (from `games.json`)
 - Race to Treasure Island is web-native Phaser 4.3 (not Pygbag) — loads instantly, no WASM download
 - Prewarm uses `passive: true` touchstart with no `preventDefault()`
-- Runtime globals in `public/play/shared/`: `__paCanvasLayout`, `__paBootMetrics`, `PirateArcadeInput`
+- Runtime globals of the games: `__paCanvasLayout`, `__paBootMetrics`, `PirateArcadeInput`
 - Race-to-Treasure-Island has additional globals: `window.game`, `window.testEvents`
 - See `docs/adr/0001-fourth-browser-game-architecture.md` (superseded) and `docs/adr/0002-race-to-treasure-island-phaser.md`
 - See `docs/new-browser-game-checklist.md` for full onboarding checklist
@@ -60,7 +59,7 @@ Or full:
 npm run verify:release:full   # adds a11y, mobile, iPad, theme, browser game tests
 ```
 
-Fast gate checks: format, typecheck, build, SEO audit, copy tone, CSS tokens, visual contrast, dependency hygiene, cloudflare headers (derived from `games.json`), browser game shells, service worker (ASSETS_TO_CACHE + isGameShell coverage), cache versioning, game versions, archive parity & audit, public domain art, game theming source, screenshot assets, performance budgets.
+Fast gate checks: format, typecheck, build, SEO audit, copy tone, CSS tokens, visual contrast, dependency hygiene, cloudflare headers (derived from `games.json`), service worker (ASSETS_TO_CACHE + isGameShell coverage), cache versioning, game versions, archive parity & audit, public domain art, game theming source, screenshot assets, performance budgets.
 
 ## Screenshots
 

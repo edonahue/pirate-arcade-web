@@ -17,7 +17,7 @@ Use this checklist before each release to catch what automation misses.
 ## When to run this checklist
 
 - Before merging a change to `public/_headers` (CSP)
-- Before each Cloudflare Pages deploy that touches `public/play/`
+- Before each Cloudflare Pages deploy that touches a game in `src/games/` or its page in `src/pages/play/`
 
 ## Release Candidate Quick Path (10-minute smoke pass)
 

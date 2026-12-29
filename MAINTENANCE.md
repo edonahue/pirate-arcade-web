@@ -14,13 +14,13 @@ and by multiple scripts (`check-game-cache-versioning.mjs`,
   by `status === "browser-playable"`.
 - All public games are browser-playable; do not add a desktop-only entry
   unless a real product decision restores one.
-- Game IDs must match directory names in `public/play/<id>/`.
+- Game IDs must match the names of the pages in `src/pages/play/`.
 
 ## Original Python sources
 
-The original Python games in `scripts/pygbag-port/` came from Pygbag.
-The referee lives in `scripts/port-referee/`.
-Their tests still run with `npm run test:unit:python`.
+- `scripts/pygbag-port/` holds the original Python games.
+  The referee lives in `scripts/port-referee/`.
+  Their tests still run with `npm run test:unit:python`.
 
 ## Browser game screenshots
 
@@ -209,13 +209,7 @@ Run `npm run test:check-headers` to validate CSP.
 
 ## Dependency hygiene
 
-`scripts/check-dependency-hygiene.mjs` uses **explicit allowlists**:
-
-- `ALLOWED_RUNTIME_DEPS` — contains **phaser** (production dependency).
-  Race to Treasure Island imports it at runtime/build time. Only add to this
-  list for genuine runtime packages needed by browser-playable games.
-- `ALLOWED_DEV_DEPS` — 56 intentional dev-only packages (build, test,
-  lint, validation tooling).
+`scripts/check-dependency-hygiene.mjs` compares `package.json` with what the code really uses. `allowedRuntimeDeps` in the script names the packages players may download: **phaser** and **three**.
 
 The validator scans every `import`/`require` in `src/` and `scripts/` and
 fails if any resolved package is not in the allowlists. It skips Node.js
@@ -224,8 +218,7 @@ built-ins, `astro:` imports, and relative/glob imports.
 **If you add a new dev dependency:**
 
 1. `npm install --save-dev <package>` (never `--save`)
-2. Add the package name to `ALLOWED_DEV_DEPS` in `check-dependency-hygiene.mjs`
-3. Run `npm run check:dependency-hygiene` to verify
+2. Run `npm run check:dependency-hygiene` to verify
 
 ## Dependabot
 
@@ -336,7 +329,7 @@ Checks site copy against the project tone rules.
   Original fourth-browser-game decision (Pygame in browser). **Superseded by ADR 0002.**
 - **ADR 0002** (`docs/adr/0002-race-to-treasure-island-phaser.md`):
   Documents the decision to build Race to Treasure Island as a web-native
-  Phaser 3 game instead of continuing with the previous browser runtime.
+  Phaser 4 game instead of continuing with the previous browser runtime.
 - **New game checklist** (`docs/new-browser-game-checklist.md`): 22-step
   checklist covering everything from source setup through post-release
   verification.
