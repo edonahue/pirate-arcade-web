@@ -5,10 +5,10 @@
 //     awaited cache writes, versioned cache-key consistency.
 //
 // NOTE: This is a CLASSIC service worker (not module). The CACHE_VERSION
-// constant is populated by scripts/apply-game-asset-versions.mjs when
-// versions change. Do NOT add top-level import statements.
+// constant has to match scripts/game-asset-versions.mjs. Do NOT add
+// top-level import statements.
 
-const CACHE_VERSION = "pirate-arcade-games-v18";
+const CACHE_VERSION = "pirate-arcade-games-v19";
 const CACHE_NAME = CACHE_VERSION;
 
 // Lightweight shell/shared assets to cache on install.
@@ -18,13 +18,7 @@ const CACHE_NAME = CACHE_VERSION;
 // (The ~12-15 MB cost is the external Python/Pygame runtime,
 // which the service worker intentionally does not cache.)
 // Only assets loaded WITHOUT a version query param are listed here.
-const ASSETS_TO_CACHE = [
-  "/play/shared/game-boot-metrics.js",
-  "/play/shared/pygame-input-bridge.js",
-  "/play/shared/mobile-controls.js",
-  "/play/shared/mobile-controls.css",
-  "/favicon.svg",
-];
+const ASSETS_TO_CACHE = ["/favicon.svg"];
 
 // Install: cache each asset individually so one failure does not
 // reject the whole promise. On failure we log and move on.
@@ -263,7 +257,6 @@ self.addEventListener("fetch", (event) => {
   // Network-first for game shell JS/CSS so mobile controls update immediately
   // Web-native (Phaser) game routes also use network-first for JS/CSS bundles.
   const isGameShell =
-    url.pathname.startsWith("/play/shared/") ||
     url.pathname.startsWith("/play/cannonball-clash/") ||
     url.pathname.startsWith("/play/treasure-cove/") ||
     url.pathname.startsWith("/play/krakens-wake/") ||

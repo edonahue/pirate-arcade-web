@@ -10,7 +10,7 @@
  *  6. WARM_CACHE posts result message to client.
  *  7. ASSETS_TO_CACHE only includes Pygbag browser-playable games (no desktop-only, no web-native).
  *  8. SW registration in game HTMLs does NOT use type: "module".
- *  9. isGameShell fetch strategy only covers Pygbag games and shared paths.
+ *  9. isGameShell fetch strategy only covers Pygbag games.
  *
  * Usage:
  *   node scripts/check-service-worker-compat.mjs
@@ -189,20 +189,6 @@ if (assetsSectionStart !== -1 && assetsSectionEnd !== -1) {
     }
   }
 
-  const SHARED_ASSETS = [
-    "/play/shared/game-boot-metrics.js",
-    "/play/shared/pygame-input-bridge.js",
-    "/play/shared/mobile-controls.js",
-    "/play/shared/mobile-controls.css",
-  ];
-  for (const asset of SHARED_ASSETS) {
-    if (assetsSection.includes(asset)) {
-      console.log(`  [PASS] ASSETS_TO_CACHE includes shared: ${asset}`);
-    } else {
-      fail(`ASSETS_TO_CACHE missing shared asset: ${asset}`);
-    }
-  }
-
   for (const game of PYGAMES) {
     const audioBridge = `/play/${game.id}/audio-bridge.js`;
     if (assetsSection.includes(audioBridge)) {
@@ -224,7 +210,7 @@ if (assetsSectionStart !== -1 && assetsSectionEnd !== -1) {
   }
 }
 
-// 9. Fetch strategy: isGameShell must cover Pygbag games and shared paths,
+// 9. Fetch strategy: isGameShell must cover Pygbag games,
 //    and should NOT include web-native games (handled by Astro/Vite)
 const isGameShellBlock = swCode.match(/const isGameShell\s*=[\s\S]*?;\n/);
 if (isGameShellBlock) {
@@ -244,11 +230,6 @@ if (isGameShellBlock) {
     if (block.includes(pathPattern)) {
       console.log(`  [INFO] isGameShell includes web-native ${game.id} route`);
     }
-  }
-  if (block.includes("/play/shared/")) {
-    console.log(`  [PASS] isGameShell includes shared assets path`);
-  } else {
-    fail(`isGameShell fetch strategy missing shared assets path`);
   }
 } else {
   fail("sw.js must have isGameShell variable in fetch strategy");

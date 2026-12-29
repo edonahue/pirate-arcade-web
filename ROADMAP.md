@@ -6,17 +6,16 @@
 
 **Four browser-playable games:**
 
-| Game                    | Engine                  | Platform          |
-| ----------------------- | ----------------------- | ----------------- |
-| Cannonball Clash        | Pygbag / WebAssembly    | Browser + Desktop |
-| Treasure Cove           | Pygbag / WebAssembly    | Browser + Desktop |
-| Kraken's Wake           | Pygbag / WebAssembly    | Browser + Desktop |
-| Race to Treasure Island | Phaser 4.3 (web-native) | Browser only      |
+| Game                    | Engine     | Platform          |
+| ----------------------- | ---------- | ----------------- |
+| Cannonball Clash        | three.js   | Browser + Desktop |
+| Treasure Cove           | three.js   | Browser + Desktop |
+| Kraken's Wake           | three.js   | Browser + Desktop |
+| Race to Treasure Island | Phaser 4.3 | Browser only      |
 
-Race to Treasure Island is the first web-native Phaser 4.3 game — loads instantly,
-no WASM download. Fortress Siege (3-stage Breakout with 4 brick types and
+Race to Treasure Island is a web-native Phaser 4.3 game. Fortress Siege (3-stage Breakout with 4 brick types and
 falling pickups) and Rally Fever (rally-tier system with Cursed Powder pickup)
-are the latest Pygbag game features on the existing three ports.
+are game features in Treasure Cove and Cannonball Clash.
 
 ---
 
@@ -66,7 +65,6 @@ are the latest Pygbag game features on the existing three ports.
 - [x] Play page refactor: browser vs desktop sections, "Before you launch" panel, porting roadmap
 - [x] ArcadeStatusPanel: data-driven per-game compatibility matrix
 - [x] Agent guardrails (AGENTS.md + .opencode/skill)
-- [x] Browser-game shell drift safety (consistency script + manifest comments)
 - [x] A11y pass: heading hierarchy, focus-visible, reduced-motion confirmed
 - [x] Elegant pirate ship paddle visuals (Pong side-profile ships with
       hull/deck/sail/flag/cannon ports, player teal vs AI rum accents)
@@ -74,7 +72,6 @@ are the latest Pygbag game features on the existing three ports.
       treasure crate/crow's nest/lantern)
 - [x] Fortress brick visuals (stone bevel effect, pirate stone palette,
       joint/crack details)
-- [x] Archives repacked with updated Python source for all three games
 - [x] visual/art direction smoke checklist added to manual test docs
 - [ ] CRT scanline user-facing toggle in site settings (in-game toggle already exists)
 - [ ] Pixel/arcade accent animations (score counter, selection highlight)
@@ -102,7 +99,6 @@ are the latest Pygbag game features on the existing three ports.
 - [x] ADR 0001: Fourth browser game architecture (Pygame/Pygbag recommended) — Superseded by ADR 0002
 - [x] ADR 0002: Race to Treasure Island — Phaser 3 decision
 - [x] New browser game checklist (22-step onboarding)
-- [x] Scaffold script (`create-browser-game-scaffold.mjs`)
 
 ## Phase 6: Race to Treasure Island Polish ✓ (Live)
 
@@ -149,14 +145,14 @@ are the latest Pygbag game features on the existing three ports.
 
 ## Next Priorities
 
-- [ ] **Real iPad Safari playtest** — verify Race touch controls, Pygbag cold start, and orientation lock on physical hardware
+- [ ] **Real iPad Safari playtest** — verify Race touch controls, game load, and orientation lock on physical hardware
 - [ ] **Player feedback first pass** — watch someone play through all four games, identify friction points
 - [ ] **Kraken's Wake depth review** — gameplay variety, difficulty curve, visual variety
 - [ ] **Full accessibility audit** — screen reader, color blindness, motion sensitivity beyond axe-core
 - [x] **Lighthouse CI execution** — hosted runs, Chrome stable, artifact upload
 - [ ] **Meaningful CI threshold calibration** — inspect multiple CI artifacts, establish medians/percentiles, ratchet one category at a time
 - [x] **budget.json removed** — dead LHCI budget config, never connected in `lighthouserc.cjs`; asset-size budgets remain via `check-performance-budgets.mjs`
-- [x] **Pygbag playable-readiness measurement** — truthful milestones (game-ready, loader-hidden, active-play, first-user-input) via PirateArcadeMetrics.markOnce(); game-state observer in pygame-input-bridge.js
+- [x] **Playable-readiness measurement** — truthful milestones (game-ready, loader-hidden, active-play, first-user-input) via PirateArcadeMetrics.markOnce()
 - [ ] **CRT scanline user-facing toggle** in site settings
 - [x] **Migrated to Phaser 4.2** — currently using Phaser 4.3 in production; migration complete
 

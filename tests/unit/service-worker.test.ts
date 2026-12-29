@@ -150,7 +150,7 @@ describe("service-worker", () => {
     expect(installSection).toContain('r.status === "rejected"');
   });
 
-  it("sw.js ASSETS_TO_CACHE includes page routes and shared scripts", () => {
+  it("sw.js ASSETS_TO_CACHE holds the icon and no old shared scripts", () => {
     const code = readFileSync(
       resolve(__dirname, "../../public/sw.js"),
       "utf-8",
@@ -167,7 +167,7 @@ describe("service-worker", () => {
     for (const g of gamesJson.filter((g: any) => g.engine !== "pygbag")) {
       expect(assetsStr).not.toContain(`/play/${g.id}/`);
     }
-    expect(assetsStr).toContain("/play/shared/game-boot-metrics.js");
+    expect(assetsStr).not.toContain("/play/shared/");
     expect(assetsStr).toContain("/favicon.svg");
   });
 

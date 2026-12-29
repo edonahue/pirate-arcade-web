@@ -21,14 +21,12 @@ These come from this repository's own history ([evidence](./docs/free-models.md)
 ## Traps that keep coming back
 
 - **Browser storage** can be blocked, empty or broken. Nothing may throw because of it, and one bad value never throws away the good ones beside it.
-- **Hashes, versions and game lists** come from their source (`games.json`, `game-asset-versions.mjs`, the generated shell). Never type a second copy.
+- **Hashes, versions and game lists** come from their source (`games.json`, `game-asset-versions.mjs`). Never type a second copy.
 - **Browser tests wait for a state, not for time.** Poll the game's published state. It doesn't refresh while a game is paused, and keys are ignored in the short pause between points.
 - **A key, button or touch that goes down always gets its release,** also when the page is hidden or the touch is cancelled.
 
 ## Handle with care
 
-- `public/play/cannonball-clash`, `treasure-cove` and `krakens-wake` hold **generated** shells. Never edit them by hand. Change `scripts/pygbag-shell-template.mjs` or `scripts/pygbag-game-config.mjs`, then run `npm run generate:pygbag-shells`. Pygbag stays at 0.9.3.
-- `scripts/pygbag-boot-program.mjs` is the only source of the Python boot code, and `public/play/shared/pygbag-loading.js` the only loading screen.
 - `public/_headers`: `unsafe-eval` only on `/play/*`. Everything else stays strict.
 - `public/sw.js` is a classic service worker without imports.
 - `src/data/games.json` is the source of truth for all four games: cannonball-clash, treasure-cove, krakens-wake and race-to-treasure-island (Phaser 4.3, no Python).
@@ -38,13 +36,13 @@ These come from this repository's own history ([evidence](./docs/free-models.md)
 
 ## Read when you need it
 
-| Your task                                        | Read                                                                       |
-| ------------------------------------------------ | -------------------------------------------------------------------------- |
-| A 3D game, a camera, light or touch steering     | `.opencode/skills/arcade-3d/SKILL.md`                                      |
-| Boot, state bridge, loops, shells or screenshots | [docs/pygbag-internals.md](./docs/pygbag-internals.md)                     |
-| Words on the site                                | [COPY_GUIDE.md](./COPY_GUIDE.md), then `npm run test:copy-tone`            |
-| Tests                                            | [TESTING.md](./TESTING.md)                                                 |
-| Releases and upkeep                              | [MAINTENANCE.md](./MAINTENANCE.md)                                         |
-| A new game                                       | [docs/new-browser-game-checklist.md](./docs/new-browser-game-checklist.md) |
-| Giving work to a free model                      | [docs/free-models.md](./docs/free-models.md)                               |
-| A new picture, sound or 3D model file            | Stop and ask. The owner brings them in, with their license and credit      |
+| Your task                                    | Read                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------- |
+| A 3D game, a camera, light or touch steering | `.opencode/skills/arcade-3d/SKILL.md`                                      |
+| Screenshots                                  | `npm run capture:screenshots` writes `public/images/screenshot-*.png`      |
+| Words on the site                            | [COPY_GUIDE.md](./COPY_GUIDE.md), then `npm run test:copy-tone`            |
+| Tests                                        | [TESTING.md](./TESTING.md)                                                 |
+| Releases and upkeep                          | [MAINTENANCE.md](./MAINTENANCE.md)                                         |
+| A new game                                   | [docs/new-browser-game-checklist.md](./docs/new-browser-game-checklist.md) |
+| Giving work to a free model                  | [docs/free-models.md](./docs/free-models.md)                               |
+| A new picture, sound or 3D model file        | Stop and ask. The owner brings them in, with their license and credit      |
