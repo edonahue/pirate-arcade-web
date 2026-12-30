@@ -1,25 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
+import { readRecording } from "../helpers/recorded";
 import { chance } from "../../src/games/cannonball-clash/core/chance";
 
-const script = resolve(__dirname, "../../scripts/port-referee/krakens-wake.py");
-
-function pythonChance(seed: number): number[] {
-  const result = spawnSync(
-    "python3",
-    [script, "--seed", String(seed), "--chance", "1000"],
-    { encoding: "utf-8", timeout: 15000 },
-  );
-  expect(result.status, result.stderr).toBe(0);
-  return JSON.parse(result.stdout) as number[];
+interface ChanceRecording {
+  first: Record<string, number[]>;
+  uniform: number[];
+  choice: string[];
+  randint: number[];
 }
 
+const recording = readRecording<ChanceRecording>("chance");
+
 describe("kraken's wake chance", () => {
-  it("matches the Python generator for 1000 numbers across three seeds", () => {
+  it("matches the recorded generator for 1000 numbers across three seeds", () => {
     const seeds = [1, 7, 424242];
     for (const seed of seeds) {
-      const expected = pythonChance(seed);
+      const expected = recording.first[String(seed)];
       const rng = chance(seed);
       const actual = Array.from({ length: 1000 }, () => rng.random());
       expect(actual).toHaveLength(expected.length);

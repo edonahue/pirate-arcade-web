@@ -132,7 +132,7 @@ export type MatchEvent =
   | { type: "wave"; wave: number; kraken: boolean };
 
 // One frame of the old game's recording, in the same order as
-// scripts/port-referee/krakens-wake.py (seen()).
+// the original Python game (seen()).
 export type BossSnapshot = [
   number,
   number,

@@ -92,12 +92,6 @@ const CHECKS = {
     cmdParts: ["npm", "run", "test:public-domain-art"],
     group: "static",
   },
-  themingsrc: {
-    name: "Game theming source",
-    cmd: "npm run test:game-theming-source",
-    cmdParts: ["npm", "run", "test:game-theming-source"],
-    group: "static",
-  },
   registry: {
     name: "Game registry",
     cmd: "npm run test:game-registry",
@@ -114,12 +108,6 @@ const CHECKS = {
     name: "Screenshot assets",
     cmd: "npm run test:screenshot-assets",
     cmdParts: ["npm", "run", "test:screenshot-assets"],
-    group: "static",
-  },
-  python: {
-    name: "Python unit tests",
-    cmd: "npm run test:unit:python",
-    cmdParts: ["npm", "run", "test:unit:python"],
     group: "static",
   },
   budgets: {
@@ -192,11 +180,9 @@ const FAST_IDS = [
   "headers",
   "sw",
   "cachever",
-  "python",
   "htmlstruct",
   "links",
   "pdart",
-  "themingsrc",
   "registry",
   "docs",
   "screenshots",

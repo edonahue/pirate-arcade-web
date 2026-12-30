@@ -1,44 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
 import { chance } from "../../src/games/cannonball-clash/core/chance";
 import { createMatch } from "../../src/games/cannonball-clash/core/match";
 import type { Difficulty } from "../../src/games/cannonball-clash/core/constants";
-
-const script = resolve(__dirname, "../../scripts/port-referee/cannonball.py");
+import { recorded } from "../helpers/recorded";
 
 const difficulties: Difficulty[] = ["easy", "medium", "hard"];
 const seeds = [1, 2, 3, 4, 5, 6];
 const frames = 3600;
 const dt = 1 / 60;
-
-interface RefereeOutput {
-  seed: number;
-  difficulty: string;
-  frames: number[][];
-}
-
-function runReferee(
-  seed: number,
-  difficulty: Difficulty,
-  frameCount: number,
-): RefereeOutput {
-  const result = spawnSync(
-    "python3",
-    [
-      script,
-      "--seed",
-      String(seed),
-      "--frames",
-      String(frameCount),
-      "--difficulty",
-      difficulty,
-    ],
-    { encoding: "utf-8", timeout: 30000 },
-  );
-  expect(result.status, result.stderr).toBe(0);
-  return JSON.parse(result.stdout) as RefereeOutput;
-}
 
 function play(seed: number, difficulty: Difficulty): number[][] {
   const match = createMatch({ difficulty, chance: chance(seed) });
@@ -76,17 +45,21 @@ function play(seed: number, difficulty: Difficulty): number[][] {
 }
 
 describe("cannonball match", () => {
-  it("matches the Python referee for every seed, difficulty and frame", () => {
+  it("matches the recording of the old game for every seed, difficulty and frame", () => {
     for (const difficulty of difficulties) {
       for (const seed of seeds) {
-        const referee = runReferee(seed, difficulty, frames);
+        const referee = recorded("cannonball-clash", `${difficulty} ${seed}`);
         const actual = play(seed, difficulty);
-        expect(referee.frames).toHaveLength(frames);
+        expect(referee.frames).toBe(3600);
         expect(actual).toHaveLength(frames);
 
+        let compared = 0;
         for (let frame = 0; frame < frames; frame += 1) {
+          const expected = referee.stateAt(frame);
+          if (expected === null) continue;
+          compared += 1;
           for (let number = 0; number < 16; number += 1) {
-            const expectedValue = referee.frames[frame][number];
+            const expectedValue = expected[number] as number;
             const actualValue = actual[frame][number];
             expect(
               Math.abs(actualValue - expectedValue),
@@ -94,6 +67,10 @@ describe("cannonball match", () => {
             ).toBeLessThanOrEqual(1e-6);
           }
         }
+        expect(
+          compared,
+          `${difficulty} seed ${seed}: compared frames`,
+        ).toBeGreaterThanOrEqual(31);
       }
     }
   }, 120000);

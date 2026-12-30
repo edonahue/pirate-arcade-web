@@ -79,7 +79,6 @@ No separate build step is needed. The site build bundles the game.
 npm run test:service-worker
 npm run test:cache-versioning
 npm run test:public-domain-art
-npm run test:game-theming-source
 ```
 
 ## 6. Capture screenshots
@@ -153,16 +152,15 @@ npm run verify:release:full
 
 ## Template files reference
 
-| File                 | Purpose                  | Location                          |
-| -------------------- | ------------------------ | --------------------------------- |
-| Play page            | Mounts a browser game    | `src/pages/play/`                 |
-| Game code            | Game logic and rendering | `src/games/`                      |
-| Game data entry      | Schema reference         | `src/data/games.json`             |
-| Game detail page     | Auto-generates from data | `src/pages/games/[id].astro`      |
-| CSP headers          | Per-game CSP blocks      | `public/_headers`                 |
-| Service worker       | Cache list               | `public/sw.js`                    |
-| Asset versions       | Version constants        | `scripts/game-asset-versions.mjs` |
-| Game theming markers | Source verification      | `scripts/check-game-theming.mjs`  |
+| File             | Purpose                  | Location                          |
+| ---------------- | ------------------------ | --------------------------------- |
+| Play page        | Mounts a browser game    | `src/pages/play/`                 |
+| Game code        | Game logic and rendering | `src/games/`                      |
+| Game data entry  | Schema reference         | `src/data/games.json`             |
+| Game detail page | Auto-generates from data | `src/pages/games/[id].astro`      |
+| CSP headers      | Per-game CSP blocks      | `public/_headers`                 |
+| Service worker   | Cache list               | `public/sw.js`                    |
+| Asset versions   | Version constants        | `scripts/game-asset-versions.mjs` |
 
 ## Common pitfalls
 
@@ -193,7 +191,6 @@ npm run verify:release:fast
 npm run test:service-worker
 npm run test:cache-versioning
 npm run test:public-domain-art
-npm run test:game-theming-source
 npm run test:screenshot-assets
 npm run test:performance-budgets
 npm run test:visual-contrast

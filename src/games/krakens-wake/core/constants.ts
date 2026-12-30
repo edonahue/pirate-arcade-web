@@ -1,6 +1,6 @@
 // Kraken's Wake: Asteroids rule numbers.
 //
-// Ported from scripts/pygbag-port/krakens-wake/constants.py.
+// Ported from the original Python game.
 // Only the Asteroids values the rules need: field size, ship,
 // cannonball, barrel, treasure, kraken, wave and timing values.
 // Nothing from Pong, Breakout or Pirate Dominion, and no colour

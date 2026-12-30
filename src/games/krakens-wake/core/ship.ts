@@ -1,7 +1,7 @@
 // Kraken's Wake: the ship world.
 //
 // Pure rules: no drawing, sound, timers, browser access, or randomness.
-// Numbers mirror scripts/pygbag-port/krakens-wake/games/asteroids/.
+// Numbers mirror the original Python game.
 //
 // Traps to keep in sync with the old game:
 //   - rotation is in degrees; thrust and firing use radians(angle - 90)

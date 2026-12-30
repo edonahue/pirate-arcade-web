@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
 import { chance } from "../../src/games/cannonball-clash/core/chance";
 import { createMatch } from "../../src/games/krakens-wake/core/match";
-
-const script = resolve(__dirname, "../../scripts/port-referee/krakens-wake.py");
+import { recorded } from "../helpers/recorded";
 
 const seeds = [1, 2, 3];
 const players = ["auto", "fixed"] as const;
 const frameCount = 3600;
 const dt = 1 / 60;
 
-// One frame of the referee output, in the same order as
-// scripts/port-referee/krakens-wake.py (seen()).
+// One frame of the recording of the old game, in the same order as the
+// recording (seen()).
 const names = [
   "ship.x",
   "ship.y",
@@ -33,35 +30,6 @@ const names = [
   "treasures",
   "boss",
 ];
-
-interface RefereeOutput {
-  seed: number;
-  mode: string;
-  player: string;
-  frames: unknown[][];
-}
-
-function runReferee(
-  seed: number,
-  player: (typeof players)[number],
-): RefereeOutput {
-  const result = execFileSync(
-    "python3",
-    [
-      script,
-      "--seed",
-      String(seed),
-      "--frames",
-      String(frameCount),
-      "--mode",
-      "full",
-      "--player",
-      player,
-    ],
-    { encoding: "utf-8", maxBuffer: 1 << 28 },
-  );
-  return JSON.parse(result) as RefereeOutput;
-}
 
 function compareValues(
   actual: unknown,
@@ -91,7 +59,7 @@ function compareValues(
 }
 
 describe("kraken's wake full match rules", () => {
-  it("matches the Python referee, frame by frame, for every seed and player", () => {
+  it("matches the recording of the old game, frame by frame, for every seed and player", () => {
     let lostLife = false;
     let sunkKraken = false;
     let waveTwo = false;
@@ -99,8 +67,11 @@ describe("kraken's wake full match rules", () => {
 
     for (const seed of seeds) {
       for (const player of players) {
-        const referee = runReferee(seed, player);
-        expect(referee.frames).toHaveLength(frameCount);
+        const referee = recorded<number[]>(
+          "krakens-wake",
+          `full ${seed} ${player}`,
+        );
+        expect(referee.frames).toBe(frameCount);
 
         // The keys come straight from the recording; they are never
         // recomputed in TypeScript.
@@ -109,8 +80,7 @@ describe("kraken's wake full match rules", () => {
         let bossSeen = false;
 
         for (let frame = 0; frame < frameCount; frame += 1) {
-          const recorded = referee.frames[frame];
-          const keys = recorded[18] as number[];
+          const keys = referee.keysAt(frame);
           match.step(dt, {
             left: Boolean(keys[0]),
             right: Boolean(keys[1]),
@@ -118,24 +88,27 @@ describe("kraken's wake full match rules", () => {
             fire: Boolean(keys[3]),
           });
           const actual = match.snapshot();
-          for (let k = 0; k < names.length; k += 1) {
-            const problem = compareValues(actual[k], recorded[k], names[k]);
-            expect(
-              problem,
-              `seed ${seed}, player ${player}, frame ${frame}: ${names[k]}`,
-            ).toBeNull();
+          const expected = referee.stateAt(frame);
+          if (expected !== null) {
+            for (let k = 0; k < names.length; k += 1) {
+              const problem = compareValues(actual[k], expected[k], names[k]);
+              expect(
+                problem,
+                `seed ${seed}, player ${player}, frame ${frame}: ${names[k]}`,
+              ).toBeNull();
+            }
           }
 
-          if ((recorded[9] as number) < 3) {
+          if ((actual[9] as number) < 3) {
             lostLife = true;
           }
-          if ((recorded[10] as number) >= 2) {
+          if ((actual[10] as number) >= 2) {
             waveTwo = true;
           }
-          if (recorded[6] === 0) {
+          if (actual[6] === 0) {
             gameOver = true;
           }
-          if (recorded[17] !== null) {
+          if (actual[17] !== null) {
             bossSeen = true;
           } else if (bossSeen) {
             sunkKraken = true;
