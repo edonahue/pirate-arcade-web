@@ -469,7 +469,7 @@ export function setupCannonballClash(): void {
     sound.unlock();
     sound.hush();
     sound.setSea(true);
-    sound.play("cannon");
+    sound.play("cannon", { volume: 0.55 });
     match = newMatch();
     running = true;
     won = false;
@@ -525,16 +525,16 @@ export function setupCannonballClash(): void {
         accumulator -= FIXED_STEP;
         steps += 1;
         if (pointPause > 0 && match.state.pointPause <= 0) {
-          sound.play("cannon");
+          sound.play("cannon", { volume: 0.55 });
         }
         if (events.includes("paddle")) {
           sound.play("hull");
         }
         if (events.includes("wall")) {
-          sound.play("rail");
+          sound.play("rail", { volume: 0.8 });
         }
         if (events.includes("point")) {
-          sound.play("point");
+          sound.play("point", { volume: 0.7 });
         }
         if (events.includes("powerup")) {
           sound.play("bonus");
