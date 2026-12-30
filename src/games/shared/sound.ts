@@ -99,15 +99,14 @@ export function createSound(
     try {
       const source = context.createBufferSource();
       source.buffer = buffer;
-      source.playbackRate.value = vary ? 0.95 + Math.random() * 0.1 : 1;
-      if (volume !== 1) {
-        const gain = context.createGain();
-        gain.gain.value = volume;
-        source.connect(gain);
-        gain.connect(compressor);
-      } else {
-        source.connect(compressor);
-      }
+      source.playbackRate.value = vary ? 0.9 + Math.random() * 0.2 : 1;
+      const level = vary
+        ? volume * 10 ** ((Math.random() * 3 - 1.5) / 20)
+        : volume;
+      const gain = context.createGain();
+      gain.gain.value = level;
+      source.connect(gain);
+      gain.connect(compressor);
       sources.add(source);
       source.onended = (): void => {
         sources.delete(source);
@@ -219,7 +218,7 @@ export function createSound(
 
       const swell = ctx.createGain();
       swell.gain.setValueAtTime(0, now);
-      swell.gain.linearRampToValueAtTime(0.32, now + 0.8);
+      swell.gain.linearRampToValueAtTime(0.2, now + 0.8);
 
       const fade = ctx.createGain();
       fade.gain.setValueAtTime(1, now);
@@ -231,8 +230,8 @@ export function createSound(
 
       const oscillators: OscillatorNode[] = [];
       for (const [frequency, depth] of [
-        [0.11, 0.12],
-        [0.17, 0.08],
+        [0.11, 0.075],
+        [0.17, 0.05],
       ] as const) {
         const oscillator = ctx.createOscillator();
         oscillator.type = "sine";

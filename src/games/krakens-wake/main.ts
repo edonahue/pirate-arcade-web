@@ -582,22 +582,22 @@ export function setupKrakensWake(): void {
     for (const event of events) {
       switch (event.type) {
         case "fire":
-          playOnce("cannon", { volume: 0.55 });
+          playOnce("cannon", { volume: 0.36 });
           break;
         case "barrel":
-          playOnce("rail");
+          playOnce("rail", { volume: 0.45 });
           break;
         case "treasure":
-          playOnce("point");
+          playOnce("point", { volume: 0.7 });
           break;
         case "ship-hit":
-          playOnce("hull");
+          playOnce("hull", { volume: 0.7 });
           break;
         case "kraken-hit":
-          playOnce("rail");
+          playOnce("rail", { volume: 0.6 });
           break;
         case "kraken-sunk":
-          playOnce("bonus");
+          playOnce("bonus", { volume: 0.7 });
           break;
         default:
           break;

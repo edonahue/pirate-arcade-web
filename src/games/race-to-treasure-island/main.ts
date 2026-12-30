@@ -301,7 +301,7 @@ export function setupRaceChase(): void {
       sound.play("point", { volume: 0.5 });
     }
     if (isInGust() && !prevInGust) {
-      sound.play("gust", { volume: 0.5 });
+      sound.play("gust", { volume: 0.35 });
     }
   };
 

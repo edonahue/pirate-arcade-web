@@ -472,17 +472,17 @@ export function setupTreasureCove(): void {
     }
 
     const played = new Set<string>();
-    const playOnce = (name: string): void => {
+    const playOnce = (name: string, options?: { volume?: number }): void => {
       if (played.has(name)) {
         return;
       }
       played.add(name);
-      sound.play(name);
+      sound.play(name, options);
     };
     for (const event of events) {
       switch (event.type) {
         case "launch":
-          playOnce("cannon");
+          playOnce("cannon", { volume: 0.55 });
           break;
         case "boat":
           playOnce("hull");
@@ -490,10 +490,10 @@ export function setupTreasureCove(): void {
         case "wall":
         case "break":
         case "crack":
-          playOnce("rail");
+          playOnce("rail", { volume: 0.7 });
           break;
         case "burst":
-          playOnce("cannon");
+          playOnce("cannon", { volume: 0.55 });
           break;
         case "catch":
           playOnce("bonus");
