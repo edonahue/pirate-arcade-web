@@ -371,7 +371,10 @@ test.describe("Game Prewarm", () => {
     }
   });
 
-  test("detail links are not treated as launches", async ({ page }) => {
+  test("detail links are not treated as launches", async ({
+    page,
+    isMobile,
+  }) => {
     await page.goto("/play/");
 
     const screenshotLink = page
@@ -392,11 +395,16 @@ test.describe("Game Prewarm", () => {
       "data-game-title",
       "Kraken's Wake",
     );
-    await expect(launchLink).toHaveAttribute("target", "_blank");
 
-    const rel = await launchLink.getAttribute("rel");
-    expect(rel).toContain("noopener");
-    expect(rel).toContain("noreferrer");
+    if (isMobile) {
+      await expect(launchLink).not.toHaveAttribute("target", "_blank");
+    } else {
+      await expect(launchLink).toHaveAttribute("target", "_blank");
+
+      const rel = await launchLink.getAttribute("rel");
+      expect(rel).toContain("noopener");
+      expect(rel).toContain("noreferrer");
+    }
 
     // Game detail links are not launch links and carry no launch semantics
     const detailLinks = page.locator(
