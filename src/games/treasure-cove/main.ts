@@ -31,6 +31,7 @@ const SOUNDS: Readonly<Record<string, string>> = {
   bonus: "/sounds/cannonball-clash/bonus.mp3",
   won: "/sounds/cannonball-clash/won.mp3",
   lost: "/sounds/cannonball-clash/lost.mp3",
+  chest: "/sounds/treasure-cove/chest.mp3",
 };
 
 function createSeed(): number {
@@ -488,9 +489,16 @@ export function setupTreasureCove(): void {
           playOnce("hull");
           break;
         case "wall":
-        case "break":
         case "crack":
           playOnce("rail", { volume: 0.7 });
+          break;
+        case "break":
+          if (event.kind === "treasure") {
+            playOnce("hull", { volume: 0.6 });
+            playOnce("chest", { volume: 0.8 });
+          } else {
+            playOnce("rail", { volume: 0.7 });
+          }
           break;
         case "burst":
           playOnce("cannon", { volume: 0.55 });

@@ -51,6 +51,12 @@ Treasure Cove, Kraken's Wake and Race to Treasure Island play these sounds too.
 | ------------------------------------------------ | ------------------------------------------------------------------------- | ------- | ------------------------------------------------------ |
 | `public/sounds/race-to-treasure-island/gust.mp3` | crashoverride6, https://freesound.org/people/crashoverride6/sounds/146932 | CC0     | Cut, made equally loud and saved as MP3 for this site. |
 
+### Treasure Cove
+
+| File                                    | Source                                                     | License | Notes                                                                                |
+| --------------------------------------- | ---------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `public/sounds/treasure-cove/chest.mp3` | rubberduck, https://opengameart.org/content/80-cc0-rpg-sfx | CC0     | Cut, tuned lower, mixed with soft tones made in code and saved as MP3 for this site. |
+
 The sea in the background is made in code.
 
 ## Game Screenshots
