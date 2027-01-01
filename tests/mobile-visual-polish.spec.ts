@@ -134,155 +134,6 @@ test.describe("Header/Nav mobile layout", () => {
   }
 });
 
-test.describe("Game card mobile layout", () => {
-  for (const viewport of VIEWPORTS.filter((v) => v.width <= 640)) {
-    test(`${viewport.name} - game card footer stacks as column`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({
-        width: viewport.width,
-        height: viewport.height,
-      });
-      await page.goto("/play/", { waitUntil: "domcontentloaded" });
-
-      const footer = page.locator(".game-card__footer").first();
-      await expect(footer).toBeVisible();
-
-      const flexDir = await footer.evaluate((el) => {
-        return window.getComputedStyle(el).flexDirection;
-      });
-      expect(flexDir).toBe("column");
-    });
-
-    test(`${viewport.name} - game card feature chips do not overflow`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({
-        width: viewport.width,
-        height: viewport.height,
-      });
-      await page.goto("/play/", { waitUntil: "domcontentloaded" });
-
-      const chips = page.locator(".game-card__feature-chip");
-      const count = await chips.count();
-
-      for (let i = 0; i < count; i++) {
-        const chip = chips.nth(i);
-        const box = await chip.boundingBox();
-        expect(box).not.toBeNull();
-        if (box) {
-          expect(box.width).toBeLessThanOrEqual(280);
-          expect(box.height).toBeGreaterThan(0);
-        }
-      }
-    });
-  }
-
-  for (const viewport of VIEWPORTS.filter((v) => v.width > 640)) {
-    test(`${viewport.name} - game card footer uses row layout`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({
-        width: viewport.width,
-        height: viewport.height,
-      });
-      await page.goto("/play/", { waitUntil: "domcontentloaded" });
-
-      const footer = page.locator(".game-card__footer").first();
-      await expect(footer).toBeVisible();
-
-      const flexDir = await footer.evaluate((el) => {
-        return window.getComputedStyle(el).flexDirection;
-      });
-      expect(flexDir).toBe("row");
-    });
-  }
-});
-
-test.describe("Badge colors on parchment", () => {
-  for (const viewport of VIEWPORTS.filter((v) => v.width <= 640)) {
-    test(`${viewport.name} - touch difficulty badges have visible colors`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({
-        width: viewport.width,
-        height: viewport.height,
-      });
-      await page.goto("/play/", { waitUntil: "domcontentloaded" });
-
-      for (const cls of [
-        "game-card__touch-difficulty--easy",
-        "game-card__touch-difficulty--medium",
-        "game-card__touch-difficulty--harder",
-      ]) {
-        const badge = page.locator(`.${cls}`).first();
-        const count = await badge.count();
-        if (count === 0) continue;
-
-        const color = await badge.evaluate((el) => {
-          return window.getComputedStyle(el).color;
-        });
-
-        expect(color).not.toBe("rgba(0, 0, 0, 0)");
-        expect(color).not.toBe("");
-      }
-    });
-  }
-});
-
-test.describe("Feature chip text fit", () => {
-  for (const viewport of VIEWPORTS.filter((v) => v.width <= 640)) {
-    test(`${viewport.name} - feature chips do not overflow card`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({
-        width: viewport.width,
-        height: viewport.height,
-      });
-      await page.goto("/play/", { waitUntil: "domcontentloaded" });
-
-      const cards = page.locator(".game-chart-frame");
-      const count = await cards.count();
-
-      for (let i = 0; i < count; i++) {
-        const card = cards.nth(i);
-        const cardBox = await card.boundingBox();
-        expect(cardBox).not.toBeNull();
-
-        const chips = card.locator(".game-card__feature-chip");
-        const chipCount = await chips.count();
-
-        for (let j = 0; j < chipCount; j++) {
-          const chip = chips.nth(j);
-          const chipBox = await chip.boundingBox();
-          expect(chipBox).not.toBeNull();
-
-          if (chipBox && cardBox) {
-            expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(
-              cardBox.x + cardBox.width + 2,
-            );
-          }
-        }
-      }
-    });
-  }
-});
-
-const THEME_COLORS = {
-  dark: {
-    paperBadgeAvailable: "rgb(20, 10, 4)",
-    paperBadgeEasy: "rgb(20, 10, 4)",
-    paperBadgeMedium: "rgb(20, 10, 4)",
-    paperBadgeHarder: "rgb(20, 10, 4)",
-  },
-  light: {
-    paperBadgeAvailable: "rgb(26, 18, 8)",
-    paperBadgeEasy: "rgb(26, 18, 8)",
-    paperBadgeMedium: "rgb(26, 18, 8)",
-    paperBadgeHarder: "rgb(26, 18, 8)",
-  },
-};
-
 test.describe("Light/Dark theme readability", () => {
   for (const theme of ["dark", "light"] as const) {
     test(`${theme} theme - badges readable on parchment`, async ({ page }) => {
@@ -298,38 +149,6 @@ test.describe("Light/Dark theme readability", () => {
 
       const badge = page.locator(".status-badge").first();
       await expect(badge).toBeVisible();
-    });
-
-    test(`${theme} theme - touch difficulty badges use correct colors`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto("/play/", { waitUntil: "domcontentloaded" });
-
-      if (theme === "light") {
-        await page.evaluate(() => {
-          document.documentElement.dataset.theme = "light";
-        });
-        await page.waitForTimeout(100);
-      }
-
-      const expected = THEME_COLORS[theme];
-
-      for (const [cls, expectedColor] of [
-        ["game-card__touch-difficulty--easy", expected.paperBadgeEasy],
-        ["game-card__touch-difficulty--medium", expected.paperBadgeMedium],
-        ["game-card__touch-difficulty--harder", expected.paperBadgeHarder],
-      ]) {
-        const badge = page.locator(`.${cls}`).first();
-        const count = await badge.count();
-        if (count === 0) continue;
-
-        const color = await badge.evaluate((el) => {
-          return window.getComputedStyle(el).color;
-        });
-
-        expect(color).toBe(expectedColor);
-      }
     });
   }
 });
@@ -394,40 +213,19 @@ test.describe("CTA button fit on mobile", () => {
       });
       await page.goto("/play/", { waitUntil: "domcontentloaded" });
 
-      const cta = page.locator(".game-card__play-link").first();
+      const cta = page.locator(".chart-card__play").first();
       await expect(cta).toBeVisible();
 
       const ctaBox = await cta.boundingBox();
       expect(ctaBox).not.toBeNull();
 
-      const card = page.locator(".game-chart-frame").first();
+      const card = page.locator(".chart-card").first();
       const cardBox = await card.boundingBox();
 
       if (ctaBox && cardBox) {
         expect(ctaBox.x + ctaBox.width).toBeLessThanOrEqual(
           cardBox.x + cardBox.width + 2,
         );
-      }
-    });
-
-    test(`${viewport.name} - hero CTAs fit on screen`, async ({ page }) => {
-      await page.setViewportSize({
-        width: viewport.width,
-        height: viewport.height,
-      });
-      await page.goto("/", { waitUntil: "domcontentloaded" });
-
-      const ctas = page.locator(".hero__actions .cta");
-      const count = await ctas.count();
-
-      for (let i = 0; i < count; i++) {
-        const cta = ctas.nth(i);
-        const box = await cta.boundingBox();
-        expect(box).not.toBeNull();
-        if (box) {
-          expect(box.width).toBeLessThanOrEqual(viewport.width);
-          expect(box.height).toBeGreaterThan(0);
-        }
       }
     });
 
@@ -440,7 +238,7 @@ test.describe("CTA button fit on mobile", () => {
       });
       await page.goto("/", { waitUntil: "domcontentloaded" });
 
-      const cards = page.locator(".section--games .game-grid article");
+      const cards = page.locator("#games.arcade-grid article");
       const count = await cards.count();
       expect(count).toBeGreaterThanOrEqual(4);
 
@@ -458,4 +256,28 @@ test.describe("CTA button fit on mobile", () => {
       }
     });
   }
+});
+
+test.describe("Homepage first Play on small phone", () => {
+  test("first Play button is inside the screen at 375 by 667", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    const play = page
+      .locator("#games .chart-card")
+      .first()
+      .locator(".chart-card__play");
+    await expect(play).toBeVisible();
+
+    const box = await play.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(375);
+      expect(box.y + box.height).toBeLessThanOrEqual(667);
+    }
+  });
 });

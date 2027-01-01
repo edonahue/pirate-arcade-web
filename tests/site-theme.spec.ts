@@ -6,17 +6,13 @@ test.describe("Site Visual Theme", () => {
   test("Homepage renders main sections", async ({ page }) => {
     await page.goto("/");
 
-    // Check main sections exist (semantic selectors for the
-    // showcase/grid/experiment architecture)
-    await expect(page.locator("h1.hero__title")).toContainText("PIRATE ARCADE");
-    await expect(page.locator(".section--games .section__title")).toContainText(
-      "Pirate Arcade Games",
-    );
-    await expect(page.locator(".section--pyle .section__title")).toContainText(
-      "Free AI, Local Hardware, Open Source",
+    await expect(page.locator("h1.sr-only")).toHaveText("Pirate Arcade");
+    await expect(page.locator(".arcade-pitch")).toContainText(
+      "Four free pirate games. They start at once.",
     );
 
-    // Check all four browser-game cards are visible
+    const cards = page.locator("#games .chart-card");
+    await expect(cards).toHaveCount(4);
     await expect(
       page.locator('article:has-text("Cannonball Clash") h3 a'),
     ).toBeVisible();
@@ -29,13 +25,11 @@ test.describe("Site Visual Theme", () => {
     await expect(
       page.locator('article:has-text("Race to Treasure Island") h3 a'),
     ).toBeVisible();
-
-    // No desktop-only exception exists: four games, all browser-playable
-    await expect(page.locator(".desktop-callout")).toHaveCount(0);
-    await expect(page.getByText("Port Royale Tycoon")).toHaveCount(0);
-
-    // Check browser-play CTAs — all four browser-playable games
-    await expect(page.locator("text=Play in Browser →")).toHaveCount(4);
+    await expect(cards.nth(0).locator(".chart-card__play")).toBeVisible();
+    await expect(
+      page.locator('h2:has-text("Play the old versions")'),
+    ).toBeVisible();
+    await expect(page.locator('h2:has-text("How it\'s made")')).toBeVisible();
   });
 
   test("Play page shows browser-playable games", async ({ page }) => {
@@ -193,7 +187,7 @@ test.describe("Chart Overlay", () => {
     expect(hasOverflow).toBe(false);
   });
 
-  test("global backdrop and hero stacking order is correct", async ({
+  test("global backdrop and chart stacking order is correct", async ({
     page,
   }) => {
     await page.goto("/");
@@ -202,53 +196,27 @@ test.describe("Chart Overlay", () => {
     const pageMain = page.locator(".page-main");
     const siteFooter = page.locator(".site-footer");
     const siteHeader = page.locator(".site-header");
-    const heroBg = page.locator(".hero__bg");
-    const heroTitle = page.locator(".hero__title");
-    const heroActions = page.locator(".hero__actions");
 
-    // Chart at base layer
     const chartZ = await chart.evaluate(
       (el) => window.getComputedStyle(el).zIndex,
     );
     expect(chartZ).toBe("0");
 
-    // Page content above chart
     const pageMainZ = await pageMain.evaluate(
       (el) => window.getComputedStyle(el).zIndex,
     );
     expect(parseInt(pageMainZ, 10)).toBeGreaterThan(parseInt(chartZ, 10));
 
-    // Footer above chart
     const footerZ = await siteFooter.evaluate(
       (el) => window.getComputedStyle(el).zIndex,
     );
     expect(parseInt(footerZ, 10)).toBeGreaterThan(parseInt(chartZ, 10));
 
-    // Header above main content
     const headerZ = await siteHeader.evaluate(
       (el) => window.getComputedStyle(el).zIndex,
     );
     expect(parseInt(headerZ, 10)).toBeGreaterThan(parseInt(pageMainZ, 10));
 
-    // Hero bg at base layer
-    const heroBgZ = await heroBg.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(heroBgZ).toBe("0");
-
-    // Hero text above hero bg
-    const heroTitleZ = await heroTitle.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(parseInt(heroTitleZ, 10)).toBeGreaterThan(parseInt(heroBgZ, 10));
-
-    // Hero actions above hero bg
-    const heroActionsZ = await heroActions.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(parseInt(heroActionsZ, 10)).toBeGreaterThan(parseInt(heroBgZ, 10));
-
-    // Chart still non-interactive
     const chartPe = await chart.evaluate(
       (el) => window.getComputedStyle(el).pointerEvents,
     );
