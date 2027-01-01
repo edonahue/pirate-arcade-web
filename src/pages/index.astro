@@ -65,7 +65,7 @@ const latestPosts = posts.slice(0, 3);
     <h2 class="arcade-note__title">Play the old versions</h2>
     <p class="arcade-note__text">
       Three of the games began as Python programs for Windows and Linux. You can
-      still download them.
+      still download them from GitHub.
     </p>
     <CTAButton
       href="https://github.com/edonahue/pirate-arcade/releases"
@@ -78,8 +78,8 @@ const latestPosts = posts.slice(0, 3);
   <section class="arcade-note">
     <h2 class="arcade-note__title">How it's made</h2>
     <p class="arcade-note__text">
-      I build these games with free AI models and the computers I have at home.
-      The build log tells what worked and what didn't.
+      Free AI models write the code, and the games are tested at home before
+      they go live. The build log tells what worked and what didn't.
     </p>
     <ol class="arcade-latest">
       {latestPosts.map((post) => (
@@ -88,7 +88,7 @@ const latestPosts = posts.slice(0, 3);
             <time datetime={formatDateTimeISO(new Date(post.data.pubDate))}>
               {formatDateShort(new Date(post.data.pubDate))}
             </time>
-            {post.data.title}
+            <span class="arcade-latest__title">{post.data.title}</span>
           </a>
         </li>
       ))}

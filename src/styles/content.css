@@ -102,6 +102,21 @@
   align-items: center;
 }
 
+.post-more {
+  border-top: 1px solid var(--chart-line);
+  margin-top: 2.5rem;
+  padding-top: 0.5rem;
+}
+
+.post-more a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Page Hero (inner pages) */
 .page-hero {
   text-align: center;
@@ -218,6 +233,10 @@
   font-weight: 700;
   line-height: 1.25;
   color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--chart-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 
 .ship-log__description {
@@ -231,6 +250,7 @@
 .ship-log__link:focus-visible .ship-log__title {
   color: var(--accent);
   text-decoration: underline;
+  text-decoration-color: var(--accent);
 }
 
 .ship-log__link:focus-visible {

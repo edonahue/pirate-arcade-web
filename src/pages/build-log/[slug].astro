@@ -7,13 +7,25 @@ import { formatDateLong, formatDateTimeISO } from "../../lib/date";
 
 export async function getStaticPaths() {
   const posts = await getCollection("posts", ({ data }) => !data.draft);
-  return posts.map((post) => ({
+  posts.sort(
+    (a, b) =>
+      new Date(b.data.pubDate).getTime() - new Date(a.data.pubDate).getTime(),
+  );
+  return posts.map((post, index) => ({
     params: { slug: post.id },
-    props: { post },
+    props: {
+      post,
+      newer: posts[index - 1]
+        ? { id: posts[index - 1].id, title: posts[index - 1].data.title }
+        : undefined,
+      older: posts[index + 1]
+        ? { id: posts[index + 1].id, title: posts[index + 1].data.title }
+        : undefined,
+    },
   }));
 }
 
-const { post } = Astro.props;
+const { post, newer, older } = Astro.props;
 const { Content } = await render(post);
 const postUrl = `/build-log/${post.id}/`;
 ---
@@ -46,5 +58,10 @@ const postUrl = `/build-log/${post.id}/`;
       {post.data.description}
     </p>
     <Content />
+    <nav class="post-more" aria-label="More from the build log">
+      {older && <a href={`/build-log/${older.id}/`}>Older: {older.title}</a>}
+      {newer && <a href={`/build-log/${newer.id}/`}>Newer: {newer.title}</a>}
+      <a href="/build-log/">All entries</a>
+    </nav>
   </article>
 </BaseLayout>

@@ -720,6 +720,18 @@
   color: var(--accent);
 }
 
+.arcade-latest__title {
+  text-decoration: underline;
+  text-decoration-color: var(--chart-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.arcade-latest a:hover .arcade-latest__title,
+.arcade-latest a:focus-visible .arcade-latest__title {
+  text-decoration-color: var(--accent);
+}
+
 .arcade-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -811,6 +823,10 @@
   font-size: 14px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.chart-card p:last-of-type {
+  margin-bottom: 0.75rem;
 }
 
 .chart-card__play {

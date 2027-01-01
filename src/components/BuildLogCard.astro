@@ -10,7 +10,7 @@ const { post } = Astro.props;
 ---
 
 <li class="ship-log__entry">
-  <a class="ship-log__link" href={`/build-log/${post.slug}`}>
+  <a class="ship-log__link" href={`/build-log/${post.slug}/`}>
     <time class="ship-log__date" datetime={formatDateTimeISO(post.pubDate)}>
       {formatDateShort(post.pubDate)}
     </time>
