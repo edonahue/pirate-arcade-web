@@ -7,6 +7,7 @@ import { createFlotsam } from "./flotsam";
 import { createKraken } from "./kraken";
 import { createSky } from "./sky";
 import { createSea } from "./sea";
+import { createShadow } from "./shadow";
 import { createShip } from "./ship";
 import { createStorm } from "./storm";
 import { waveAt } from "./waves";
@@ -83,6 +84,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
 
   const sky = createSky(scene);
   const seaView = createSea(scene);
+  const shadow = createShadow(scene);
   const flotsam = createFlotsam(scene);
   const effects = createEffects(scene);
   const storm = createStorm(scene);
@@ -383,6 +385,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       }
     }
     kraken.update(state.boss, state.sea, waveTime, dt);
+    shadow.update(state.wave, state.boss !== null, sea, waveTime, dt);
 
     effects.update(time, dt);
 
@@ -411,6 +414,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     }
     storm.dispose();
     seaView.dispose();
+    shadow.dispose();
     sky.dispose();
     flotsam.dispose();
     effects.dispose();
