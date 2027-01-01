@@ -944,6 +944,38 @@ test.describe("Site Game Content", () => {
     await expect(hidden).toHaveText("");
   });
 
+  test("game pages show their plate figure and the race page has none", async ({
+    page,
+  }) => {
+    const expected: Record<string, { title: string; record: string }> = {
+      "cannonball-clash": {
+        title: "The Cannon Shot",
+        record: "https://www.rijksmuseum.nl/en/collection/SK-C-244",
+      },
+      "krakens-wake": {
+        title: "Model of the William Rex",
+        record: "https://www.rijksmuseum.nl/en/collection/NG-MC-651",
+      },
+      "treasure-cove": {
+        title: "El Morro, San Juan, Puerto Rico",
+        record: "https://www.loc.gov/item/2016806692/",
+      },
+    };
+
+    for (const [id, info] of Object.entries(expected)) {
+      await page.goto(`/games/${id}/`);
+      const figure = page.locator("figure.plate");
+      await expect(figure).toBeVisible();
+      await expect(figure.locator("img")).toBeVisible();
+      await expect(figure.locator(".plate__title")).toHaveText(info.title);
+      const link = figure.locator(`a[href="${info.record}"]`);
+      await expect(link).toBeVisible();
+    }
+
+    await page.goto("/games/race-to-treasure-island/");
+    await expect(page.locator(".plate")).toHaveCount(0);
+  });
+
   test.describe("Semantic Regression", () => {
     test("load badges are mutually exclusive per engine type", async ({
       page,

@@ -1032,3 +1032,78 @@
 .maker-card__link--muted {
   color: var(--muted);
 }
+
+/* Plate figure */
+.plate {
+  max-width: 640px;
+  margin: 32px auto;
+}
+
+.plate__frame {
+  padding: 10px;
+  border: 1px solid var(--chart-line);
+  outline: 1px solid var(--chart-line);
+  outline-offset: 3px;
+  background: var(--surface);
+}
+
+.plate__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  object-fit: contain;
+  background: var(--surface);
+}
+
+.plate__caption {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--chart-line);
+  outline: 1px solid var(--chart-line);
+  outline-offset: -5px;
+  background: var(--surface);
+}
+
+.plate__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 17px;
+  font-style: italic;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.plate__by {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.plate__note {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.plate__record {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.plate__record:hover {
+  color: var(--ink);
+}
+
+.plate__record:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

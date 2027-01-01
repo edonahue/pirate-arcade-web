@@ -1,7 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import PlateFigure from "../components/PlateFigure.astro";
 import { webPageNode } from "../lib/schema";
 import { publicDomainArt } from "../data/publicDomainArt";
+import { plates } from "../data/plates";
 ---
 
 <BaseLayout
@@ -27,6 +29,35 @@ import { publicDomainArt } from "../data/publicDomainArt";
         textures are original procedural work.
       </p>
     </div>
+  </section>
+
+  <section class="section">
+    <div class="section__header">
+      <p class="section__eyebrow">Historical sources</p>
+      <h2 class="section__title">Old pictures and a map</h2>
+      <p class="section__description">
+        Five public-domain images used on the game and about pages, with their
+        source records.
+      </p>
+    </div>
+
+    <PlateFigure id="pirates-before-panama" />
+
+    <ul class="plate-list">
+      {plates.map((p) => (
+        <li class="plate-list__item">
+          <p class="plate-list__title">{p.title}</p>
+          <p class="plate-list__by">{p.by}</p>
+          <p class="plate-list__meta">
+            <a href={p.record} target="_blank" rel="noopener noreferrer">
+              {p.holder}
+            </a>
+            {" · "}
+            <span>{p.rights}</span>
+          </p>
+        </li>
+      ))}
+    </ul>
   </section>
 
   <section class="section">
@@ -401,6 +432,50 @@ import { publicDomainArt } from "../data/publicDomainArt";
 
   .mt-2 {
     margin-top: 2rem;
+  }
+
+  .plate-list {
+    list-style: none;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    max-width: 48rem;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .plate-list__item {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .plate-list__item:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .plate-list__title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 1rem;
+    color: var(--ink);
+  }
+
+  .plate-list__by,
+  .plate-list__meta {
+    margin: 0.25rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .plate-list__meta a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .plate-list__meta a:hover {
+    color: var(--ink);
   }
 
   @media (max-width: 700px) {

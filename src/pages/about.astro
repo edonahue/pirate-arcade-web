@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import CTAButton from "../components/CTAButton.astro";
+import PlateFigure from "../components/PlateFigure.astro";
 import { site } from "../data/profile";
 import { games } from "../data/games";
 import { webPageNode } from "../lib/schema";
@@ -47,6 +48,8 @@ const engineCount = new Set(browserGames.map((g) => g.engine)).size;
       </CTAButton>
     </p>
   </section>
+
+  <PlateFigure id="moll-west-indies" />
 
   <section class="section">
     <div class="section__header">

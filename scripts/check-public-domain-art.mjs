@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readFileSync, existsSync } from "fs";
+import { readFileSync, existsSync, readdirSync, statSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 
@@ -85,6 +85,78 @@ for (const block of manifestRaw.match(/{\s*\n[\s\S]*?},\s*\n/g) || []) {
     console.log(`  ${id}: missing author`);
     allPassed = false;
   }
+}
+
+// Plates
+const platesPath = join(root, "src/data/plates.ts");
+console.log("Checking plates manifest and assets...");
+
+let platesRaw;
+try {
+  platesRaw = readFileSync(platesPath, "utf8");
+} catch (err) {
+  console.log(`  Could not read plates manifest at ${platesPath}`);
+  process.exit(1);
+}
+
+const assetCredits = readFileSync(join(root, "ASSET_CREDITS.md"), "utf8");
+const plateBlocks = platesRaw.match(/{\s*\n[\s\S]*?},?\s*\n/g) || [];
+const plateFiles = [];
+
+for (const block of plateBlocks) {
+  const id = block.match(/id:\s*"([^"]+)"/)?.[1];
+  const file = block.match(/file:\s*"([^"]+)"/)?.[1];
+  const record = block.match(/record:\s*"([^"]+)"/)?.[1];
+  const rights = block.match(/rights:\s*"([^"]+)"/)?.[1];
+  if (!id || !file) continue;
+
+  plateFiles.push(file);
+  const filePath = join(root, "public/images/plates", file);
+  if (!existsSync(filePath)) {
+    console.log(`  File not found: public/images/plates/${file}`);
+    allPassed = false;
+    continue;
+  }
+
+  const size = statSync(filePath).size;
+  if (size > 150 * 1024) {
+    console.log(`  ${file}: ${size} bytes, exceeds 150 KB`);
+    allPassed = false;
+  }
+
+  if (
+    !record ||
+    (!record.startsWith("https://www.loc.gov/") &&
+      !record.startsWith("https://www.rijksmuseum.nl/"))
+  ) {
+    console.log(
+      `  ${id}: record must begin with https://www.loc.gov/ or https://www.rijksmuseum.nl/`,
+    );
+    allPassed = false;
+  }
+
+  if (!rights || !rights.trim()) {
+    console.log(`  ${id}: rights is empty`);
+    allPassed = false;
+  }
+
+  if (!assetCredits.includes(file)) {
+    console.log(`  ${file}: not named in ASSET_CREDITS.md`);
+    allPassed = false;
+  }
+}
+
+const platesDir = join(root, "public/images/plates");
+if (existsSync(platesDir)) {
+  for (const name of readdirSync(platesDir)) {
+    if (!plateFiles.includes(name)) {
+      console.log(`  Uncredited file in public/images/plates/: ${name}`);
+      allPassed = false;
+    }
+  }
+} else {
+  console.log("  Missing folder: public/images/plates");
+  allPassed = false;
 }
 
 if (allPassed) {
