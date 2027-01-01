@@ -12,7 +12,6 @@ const requiredFiles = [
 
 const CORE_ROUTES = [
   "/",
-  "/play/",
   "/build-log/",
   "/about/",
   "/source/",

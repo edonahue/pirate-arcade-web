@@ -8,6 +8,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 59px;
 }
 
 body {
@@ -19,25 +20,6 @@ body {
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(
-      ellipse at 50% 0%,
-      rgba(42, 166, 161, 0.04) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse at 50% 100%,
-      rgba(201, 164, 92, 0.03) 0%,
-      transparent 60%
-    );
 }
 
 h1,

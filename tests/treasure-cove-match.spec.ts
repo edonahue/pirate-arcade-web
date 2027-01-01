@@ -314,11 +314,11 @@ test.describe("Treasure Cove (three.js)", () => {
     await expect(page.locator("#leave")).toHaveText("Back to the arcade");
   });
 
-  test("Back link on the title screen points to /play/", async ({ page }) => {
+  test("Back link on the title screen points to /", async ({ page }) => {
     await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
     await waitForMenu(page);
 
-    await expect(page.locator("#back")).toHaveAttribute("href", "/play/");
+    await expect(page.locator("#back")).toHaveAttribute("href", "/");
   });
 
   test("best score saved under pa-treasure-score is shown in #best", async ({
@@ -336,7 +336,7 @@ test.describe("Treasure Cove (three.js)", () => {
     await expect(best).toContainText("8585");
   });
 
-  test("sound switched off in pause menu stays off after reload and pause menu way back leads to /play/", async ({
+  test("sound switched off in pause menu stays off after reload and pause menu way back leads to /", async ({
     page,
   }) => {
     await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
@@ -363,7 +363,7 @@ test.describe("Treasure Cove (three.js)", () => {
     );
 
     await page.locator("#leave").click();
-    await expect(page).toHaveURL(/\/play\/?$/);
+    await expect(page).toHaveURL((url) => new URL(url).pathname === "/");
   });
 
   test("continue resumes the game after pausing with the pause button", async ({

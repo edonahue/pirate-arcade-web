@@ -11,6 +11,11 @@ import {
   type BrickKindName,
 } from "./bricks";
 import {
+  AIM_BASE_TURN_DEGREES,
+  AIM_MAX_BRICKS,
+  AIM_MAX_TURN_DEGREES,
+  AIM_QUIET_SECONDS,
+  AIM_TURN_PER_QUIET_SECOND,
   BALL_BREAKOUT_SLOW_DURATION,
   FIELDS,
   MAX_BALLS,
@@ -271,6 +276,7 @@ export function createMatch(options: CreateMatchOptions): Match {
   let sounds: string[] = [];
   let remainingBricks = 1;
   let hitBricksThisFrame = new Map<Ball, Set<Brick>>();
+  let quietFor = 0;
 
   const state: MatchState = {
     get boat() {
@@ -364,11 +370,13 @@ export function createMatch(options: CreateMatchOptions): Match {
     fallingPickups = [];
     lifeLostHoldTimer = 0;
     roundPhase = "serve";
+    quietFor = 0;
   }
 
   function buildStageBricks(): void {
     bricks = buildBricks(stage, field);
     remainingBricks = bricks.filter((b) => b.alive).length;
+    quietFor = 0;
   }
 
   function wasHitThisFrame(ball: Ball, brick: Brick): boolean {
@@ -531,6 +539,7 @@ export function createMatch(options: CreateMatchOptions): Match {
       return;
     }
     markHitThisFrame(ball, brick);
+    quietFor = 0;
 
     score += brick.points;
     spawnBrickParticles();
@@ -725,6 +734,7 @@ export function createMatch(options: CreateMatchOptions): Match {
     over = "";
     sounds = [];
     fallingPickups = [];
+    quietFor = 0;
     if (mode === "boat") {
       bricks = [];
       remainingBricks = 1;
@@ -837,6 +847,8 @@ export function createMatch(options: CreateMatchOptions): Match {
       return events;
     }
 
+    quietFor += dt;
+
     const targetActive = input.target !== undefined;
     if (targetActive) {
       let half = Math.floor(field.paddleWidth / 2);
@@ -912,7 +924,36 @@ export function createMatch(options: CreateMatchOptions): Match {
         let offset =
           ((ball.x - paddle.x) / (boatRect.right - boatRect.left)) * 2;
         offset = clamp(offset, -1, 1);
-        const angle = offset * 60;
+        let angle = offset * 60;
+        if (
+          bounce === "aimed" &&
+          remainingBricks > 0 &&
+          remainingBricks <= AIM_MAX_BRICKS &&
+          quietFor >= AIM_QUIET_SECONDS
+        ) {
+          let bestWant = angle;
+          let bestDist = Infinity;
+          for (const brick of bricks) {
+            if (!brick.alive) {
+              continue;
+            }
+            const want =
+              Math.atan2(brick.midX() - ball.x, ball.y - brick.midY()) *
+              (180 / Math.PI);
+            const dist = Math.abs(want - angle);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestWant = want;
+            }
+          }
+          const maxTurn = Math.min(
+            AIM_MAX_TURN_DEGREES,
+            AIM_BASE_TURN_DEGREES +
+              AIM_TURN_PER_QUIET_SECOND * (quietFor - AIM_QUIET_SECONDS),
+          );
+          const delta = clamp(bestWant - angle, -maxTurn, maxTurn);
+          angle += delta;
+        }
         const radians = angle * (Math.PI / 180);
         const speed = ball.speed;
         if (bounce === "aimed") {

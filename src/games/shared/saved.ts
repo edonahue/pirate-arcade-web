@@ -40,6 +40,16 @@ export function savedNumber(key: string): number | null {
   return Number(value);
 }
 
+export function savedText(key: string, pattern: RegExp): string | null {
+  const value = read(key);
+  if (value === null) return null;
+  const whole = new RegExp(
+    `^(?:${pattern.source})$`,
+    pattern.flags.replace(/[gy]/g, ""),
+  );
+  return whole.test(value) ? value : null;
+}
+
 export function keepBest(key: string, value: number): boolean {
   if (
     !Number.isInteger(value) ||

@@ -11,10 +11,17 @@ export type TouchDifficulty = "easy" | "medium" | "harder";
 
 export type ChallengeLevel = "easier" | "balanced" | "harder";
 
+export interface GameBest {
+  key: string;
+  label: string;
+}
+
 export interface Game {
   id: string;
   title: string;
   classic: string;
+  pitch?: string;
+  best?: GameBest;
   description: string;
   status: GameStatus;
   statusLabel: string;

@@ -79,7 +79,6 @@ async function runRouteTests(browser, name) {
 
   const routes = [
     { p: "/", n: "Home" },
-    { p: "/play/", n: "Play" },
     { p: "/play/cannonball-clash/", n: "Cannonball" },
     { p: "/play/treasure-cove/", n: "Treasure Cove" },
     { p: "/build-log/browser-port-feasibility", n: "Feasibility post" },

@@ -46,7 +46,7 @@ No separate build step is needed. The site build bundles the game.
   "keyboardControls": "<Keyboard control summary>",
   "howToPlay": "<2-3 sentences for game detail page>",
   "tips": "<1-2 practical tips>",
-  "firstPlayTip": "<One-liner for /play/ page>",
+  "firstPlayTip": "<One-liner for the game's page>",
   "availabilityNote": "Playable in browser now, and also included in the desktop release.",
   "seoDescription": "<150-160 chars for meta description>",
   "features": ["Feature 1", "Feature 2", "Feature 3"]

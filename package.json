@@ -30,7 +30,6 @@
     "test:cache-versioning": "node scripts/check-game-cache-versioning.mjs",
     "test:live-parity": "node scripts/check-live-parity.mjs",
     "test:css-tokens": "node scripts/check-css-tokens.mjs",
-    "test:game-prewarm": "playwright test tests/game-prewarm.spec.ts --project=chromium-desktop",
     "test:site-theme": "playwright test tests/site-theme.spec.ts",
     "test:site-game-content": "playwright test tests/site-game-content.spec.ts",
     "test:captains-log": "playwright test tests/captains-log.spec.ts --project=chromium-desktop",

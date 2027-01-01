@@ -1,152 +1,167 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import Hero from "../components/Hero.astro";
-import CTAButton from "../components/CTAButton.astro";
 import GameCard from "../components/GameCard.astro";
+import CaptainsLog from "../components/CaptainsLog.astro";
+import CTAButton from "../components/CTAButton.astro";
+import { getCollection } from "astro:content";
 import { games } from "../data/games";
+import { formatDateShort, formatDateTimeISO } from "../lib/date";
 import { webPageNode } from "../lib/schema";
-import { isWebNative } from "../lib/gameLaunch";
 
 const browserGames = games.filter((g) => g.status === "browser-playable");
-const webNativeGames = browserGames.filter((g) => isWebNative(g));
+const countWords = [
+  "Zero",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+];
+const countWord =
+  countWords[browserGames.length] ?? String(browserGames.length);
+const description = `Play ${countWord.toLowerCase()} free pirate games in your browser: Pong, Breakout, Asteroids and a chase at sea, all in 3D. Nothing to install.`;
+
+const posts = await getCollection("posts", ({ data }) => !data.draft);
+posts.sort(
+  (a, b) =>
+    new Date(b.data.pubDate).getTime() - new Date(a.data.pubDate).getTime(),
+);
+const latestPosts = posts.slice(0, 3);
 ---
 
 <BaseLayout
   current="home"
-  description={`A pirate-themed arcade collection and public build experiment. Play ${browserGames.length} browser ${browserGames.length === 1 ? "game" : "games"}: ${webNativeGames.length} web-native ${webNativeGames.length === 1 ? "game" : "games"}, made with three.js. Zero-cost, AI-assisted.`}
-  jsonLd={[
-    webPageNode(
-      "/",
-      "Pirate Arcade",
-      `A pirate-themed arcade collection and public build experiment. Play ${browserGames.length} browser ${browserGames.length === 1 ? "game" : "games"}: ${webNativeGames.length} web-native ${webNativeGames.length === 1 ? "game" : "games"}, made with three.js. Zero-cost, AI-assisted.`,
-      "CollectionPage",
-    ),
-  ]}
+  description={description}
+  jsonLd={[webPageNode("/", "Pirate Arcade", description, "CollectionPage")]}
 >
-  <Hero
-    title="PIRATE ARCADE"
-    subtitle={`${games.length} classic arcade games reimagined with a nautical twist. Built in the open as an experiment in zero-cost AI-assisted development.`}
-    eyebrow="Choose Your Course"
-    backgroundImage="/images/art/pyle-marooned.webp"
-    artPosition="50% 25%"
-  >
-    <CTAButton href="/play" variant="primary">
-      Enter the Arcade
-    </CTAButton>
-    <CTAButton href="/build-log" variant="gold">
-      Read the Build Log
-    </CTAButton>
-  </Hero>
-
-  <p class="hero__credit">
-    A playable arcade collection and public build experiment by
-    <a
-      href="https://erichdonahue.com"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Erich Donahue
-    </a>
-    .
-  </p>
-
-  <section class="section section--games">
-    <div class="section__header">
-      <p class="section__eyebrow">On the Chart</p>
-      <h2 class="section__title">{games.length} Pirate Arcade Games</h2>
-      <p class="section__description">
-        {browserGames.length} browser-playable{" "}
-        {browserGames.length === 1 ? "game" : "games"}: {webNativeGames.length}{" "}
-        web-native {webNativeGames.length === 1 ? "game" : "games"}, made with
-        three.js.
-      </p>
-    </div>
-
-    <!-- Stats strip -->
-    <div class="stats-strip">
-      <div class="stats-strip__item">
-        <span class="stats-strip__count">{games.length}</span>
-        <span class="stats-strip__label">Total Games</span>
-      </div>
-      <div class="stats-strip__item">
-        <span class="stats-strip__count">{browserGames.length}</span>
-        <span class="stats-strip__label">Play in Browser</span>
-      </div>
-    </div>
-
-    <div class="game-grid">
-      {browserGames.map((game) => (
-        <GameCard game={game} />
-      ))}
-    </div>
-
-    <!-- Treasure Island cover vignette — edge fragment like old chart plate -->
-    <img
-      class="vignette--treasure-island"
-      src="/images/art/rhead-treasure-island-cover.webp"
-      alt=""
-      aria-hidden="true"
-      decoding="async"
-      loading="lazy"
-      width="400"
-      height="600"
-    />
-  </section>
-
-  <div class="section-divider" aria-hidden="true">
-    <span class="section-divider__line"></span>
-    <span class="section-divider__dot"></span>
-    <span class="section-divider__line"></span>
+  <div class="arcade-intro">
+    <h1 class="arcade-intro__title">Pirate Arcade</h1>
+    <p class="arcade-intro__lead">
+      {countWord} classic arcade games, set at sea. Play them free in your
+      browser, with nothing to install.
+    </p>
+    <p class="arcade-intro__text">
+      It's also my workbench for free AI models and the computers I have at
+      home. <a href="/about/">About the project</a>
+    </p>
   </div>
 
-  <section class="section section--pyle">
-    <div class="section__header">
-      <p class="section__eyebrow">The Experiment</p>
-      <h2 class="section__title">Free AI, Local Hardware, Open Source</h2>
-      <p class="section__description">
-        This project explores how far a zero-cost AI-assisted development
-        workflow can go. For this project: OpenCode terminal coding agent,
-        free-to-use models, a local X600 workstation, GitHub, and Cloudflare's
-        free tier. No paid AI subscriptions, no cloud compute credits, no SaaS
-        lock-in.
-      </p>
-    </div>
+  <section id="games" class="arcade-grid">
+    <h2 class="arcade-intro__games">The games</h2>
+    {browserGames.map((game, index) => (
+      <GameCard game={game} first={index === 0} />
+    ))}
+  </section>
 
-    <div class="proof-strip">
-      <div class="proof-strip__item">
-        <span class="proof-strip__label">Engines</span>
-        <span class="proof-strip__value">three.js</span>
-      </div>
-      <div class="proof-strip__item">
-        <span class="proof-strip__label">Tests</span>
-        <span class="proof-strip__value">Playwright suite</span>
-      </div>
-      <div class="proof-strip__item">
-        <span class="proof-strip__label">Release gate</span>
-        <span class="proof-strip__value">Multi-step automated</span>
-      </div>
-      <div class="proof-strip__item">
-        <span class="proof-strip__label">Screenshots</span>
-        <span class="proof-strip__value">Captured + validated</span>
-      </div>
-      <div class="proof-strip__item">
-        <span class="proof-strip__label">Infrastructure</span>
-        <span class="proof-strip__value">2 repos, free tier</span>
-      </div>
-    </div>
+  <CaptainsLog games={games} />
 
-    <div class="text-center mt-2">
-      <CTAButton href="/build-log" variant="gold">
-        Read the Build Log
-      </CTAButton>
-    </div>
-    <img
-      class="section__art"
-      src="/images/art/pyle-treasure-division.webp"
-      alt=""
-      aria-hidden="true"
-      decoding="async"
-      loading="lazy"
-    />
+  <script is:inline src="/scripts/captains-log.js"></script>
+
+  <section class="arcade-note">
+    <h2 class="arcade-note__title">Play the old versions</h2>
+    <p class="arcade-note__text">
+      Three of the games began as Python programs for Windows and Linux. You can
+      still download them from GitHub.
+    </p>
+    <CTAButton
+      href="https://github.com/edonahue/pirate-arcade/releases"
+      variant="outline"
+    >
+      Download for your computer
+    </CTAButton>
+  </section>
+
+  <section class="arcade-note">
+    <h2 class="arcade-note__title">How it's made</h2>
+    <p class="arcade-note__text">
+      Free AI models write the code, and the games are tested at home before
+      they go live. The build log tells what worked and what didn't.
+    </p>
+    <ol class="arcade-latest">
+      {latestPosts.map((post) => (
+        <li>
+          <a href={`/build-log/${post.id}/`}>
+            <time datetime={formatDateTimeISO(new Date(post.data.pubDate))}>
+              {formatDateShort(new Date(post.data.pubDate))}
+            </time>
+            <span class="arcade-latest__title">{post.data.title}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+    <CTAButton href="/build-log/" variant="outline">
+      Read the build log
+    </CTAButton>
   </section>
 </BaseLayout>
+
+<script>
+  interface PaCaptainsLog {
+    addEntry(id: string, title: string, page: string): void;
+    incrementLaunchCount(id: string): void;
+  }
+
+  declare global {
+    interface Window {
+      __paCaptainsLog?: PaCaptainsLog;
+    }
+  }
+
+  (() => {
+    let store: Storage | null = null;
+    try {
+      store = window.localStorage;
+    } catch {
+      // blocked storage never stops the page
+    }
+    const items = document.querySelectorAll<HTMLElement>("[data-best-key]");
+    items.forEach((el) => {
+      try {
+        const key = el.getAttribute("data-best-key");
+        const label = el.getAttribute("data-best-label");
+        if (!key || !label || !store) return;
+        const raw = store.getItem(key);
+        if (raw == null || !/^\d{1,9}$/.test(raw)) return;
+        const value = Number(raw);
+        if (!Number.isFinite(value)) return;
+        el.textContent = `${label} ${value.toLocaleString("en-US")}`;
+        el.hidden = false;
+      } catch {
+        // ignore bad values or blocked storage
+      }
+    });
+
+    const links = document.querySelectorAll<HTMLAnchorElement>(
+      'a[data-game-launch="true"]',
+    );
+    links.forEach((link) => {
+      link.addEventListener("click", () => {
+        try {
+          const captainsLogId = link.getAttribute("data-captains-log");
+          if (
+            captainsLogId &&
+            window.__paCaptainsLog &&
+            typeof window.__paCaptainsLog.addEntry === "function"
+          ) {
+            window.__paCaptainsLog.addEntry(
+              captainsLogId,
+              link.getAttribute("data-game-title") || captainsLogId,
+              link.getAttribute("data-game-page") || "",
+            );
+            if (
+              typeof window.__paCaptainsLog.incrementLaunchCount === "function"
+            ) {
+              window.__paCaptainsLog.incrementLaunchCount(captainsLogId);
+            }
+          }
+        } catch {
+          // never let a bad log stop the link
+        }
+      });
+    });
+  })();
+</script>

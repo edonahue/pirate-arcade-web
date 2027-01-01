@@ -6,12 +6,14 @@ import type { RaceState } from "./core/race";
 import { TUNING } from "./core/tuning";
 import { createStage, type Stage } from "./view/stage";
 import { publishState } from "../shared/state";
-import { keepChoice, savedChoice } from "../shared/saved";
+import { keepChoice, savedChoice, savedText } from "../shared/saved";
+import { nextTip, readTips, TIPS, writeTips, type Tip } from "./tips";
 import { setupMenu } from "../shared/menu";
 import { createSound } from "../shared/sound";
 import { bestTime, keepTime, timeWords } from "./record";
 
 const SOUND_KEY = "pa-race-chase-sound";
+const TIPS_KEY = "pa-race-tips";
 const SOUNDS: Readonly<Record<string, string>> = {
   gust: "/sounds/race-to-treasure-island/gust.mp3",
   hull: "/sounds/cannonball-clash/hull.mp3",
@@ -23,6 +25,9 @@ const SOUNDS: Readonly<Record<string, string>> = {
 };
 
 const FIXED_STEP = 1 / 60;
+const TIP_SECONDS = 2.5;
+const TIP_KNOWN_AFTER = 1.2;
+const TIP_START_DELAY = 3;
 const MAX_FRAME_SECONDS = 0.1;
 const MAX_STEPS = Math.round(MAX_FRAME_SECONDS / FIXED_STEP);
 const LEVEL_CHOICES = ["1", "2", "3", "4", "5", "6"] as const;
@@ -145,7 +150,11 @@ export function setupRaceChase(): void {
   let accumulator = 0;
   let lastTime: number | null = null;
 
+  const knownTips = readTips(savedText(TIPS_KEY, /^[a-z,]{1,40}$/));
   let momentLeft = 0;
+  let activeTip: Tip | null = null;
+  let tipRest = 0;
+  let restAfterTip = false;
   let prevRams = 0;
   let prevRammed = 0;
   let prevHits = 0;
@@ -246,6 +255,8 @@ export function setupRaceChase(): void {
 
   const hideMoment = (): void => {
     momentLeft = 0;
+    activeTip = null;
+    restAfterTip = false;
     if (momentEl) {
       momentEl.hidden = true;
       momentEl.textContent = "";
@@ -253,14 +264,18 @@ export function setupRaceChase(): void {
     }
   };
 
-  const showMoment = (text: string, kind: "good" | "bad"): void => {
+  const showMoment = (
+    text: string,
+    kind: "good" | "bad",
+    seconds = 1.4,
+  ): void => {
     if (!momentEl) {
       return;
     }
     momentEl.textContent = text;
     momentEl.dataset.kind = kind;
     momentEl.hidden = false;
-    momentLeft = 1.4;
+    momentLeft = seconds;
   };
 
   const isInGust = (): boolean => {
@@ -352,6 +367,7 @@ export function setupRaceChase(): void {
 
   const updateHud = (): void => {
     if (gapEl) {
+      gapEl.classList.toggle("alarm", running && state.warn > 0);
       if (running) {
         if (state.warn > 0) {
           gapEl.textContent = "Barrel! Steer aside";
@@ -620,14 +636,8 @@ export function setupRaceChase(): void {
       return;
     }
     playMoments();
-    if (momentLeft > 0) {
-      momentLeft = Math.max(0, momentLeft - dt);
-      if (momentLeft === 0) {
-        hideMoment();
-      }
-      // Still update previous snapshot so we don't re-trigger after it hides.
-      snapshotMomentState();
-      return;
+    if (tipRest > 0) {
+      tipRest = Math.max(0, tipRest - dt);
     }
 
     const inGust = isInGust();
@@ -635,6 +645,45 @@ export function setupRaceChase(): void {
     const rammedRose = state.rammed > prevRammed;
     const hitsRose = state.me.hits > prevHits;
     const barrelHitsRose = state.barrelHits > prevBarrelHits;
+
+    if (momentLeft > 0) {
+      momentLeft = Math.max(0, momentLeft - dt);
+      if (momentLeft === 0) {
+        const doneTip = activeTip;
+        const rest = doneTip !== null || restAfterTip;
+        restAfterTip = false;
+        hideMoment();
+        if (doneTip !== null) {
+          knownTips.add(doneTip);
+          keepChoice(TIPS_KEY, writeTips(knownTips));
+        }
+        if (rest) {
+          tipRest = 2;
+        }
+      } else if (
+        activeTip !== null &&
+        (rammedRose || hitsRose || barrelHitsRose)
+      ) {
+        const elapsed = TIP_SECONDS - momentLeft;
+        if (elapsed >= TIP_KNOWN_AFTER) {
+          knownTips.add(activeTip);
+          keepChoice(TIPS_KEY, writeTips(knownTips));
+        }
+        activeTip = null;
+        restAfterTip = true;
+        if (rammedRose) {
+          showMoment("He bumped you! Wind lost", "bad");
+        } else if (hitsRose) {
+          showMoment("Rocks! Wind lost", "bad");
+        } else {
+          showMoment("Barrel! Wind lost", "bad");
+        }
+      }
+      // Still update previous snapshot so we don't re-trigger after it hides.
+      snapshotMomentState();
+      return;
+    }
+
     const fastRose = state.me.fast > prevFast;
     const enteredGust = inGust && !prevInGust;
 
@@ -648,10 +697,35 @@ export function setupRaceChase(): void {
       showMoment("Barrel! Wind lost", "bad");
     } else if (fastRose) {
       showMoment("Gold gate! Extra speed", "good");
-    } else if (state.me.locked && !prevLocked) {
+    } else if (state.me.locked && !prevLocked && knownTips.has("mark")) {
       showMoment("Out of wind! Wait for the mark", "bad");
-    } else if (enteredGust) {
+    } else if (enteredGust && knownTips.has("gust")) {
       showMoment("Gust! Full sail costs half", "good");
+    }
+
+    if (
+      momentLeft === 0 &&
+      tipRest === 0 &&
+      state.time >= TIP_START_DELAY &&
+      !restAfterTip
+    ) {
+      const gate = race.course.gates.find((g) => g.at > state.me.s);
+      const tip = nextTip(
+        {
+          goldAhead: gate ? gate.at - state.me.s : null,
+          drafting: state.me.drafting,
+          beside:
+            Math.abs(state.me.s - state.rival.s) < 5 &&
+            Math.abs(state.me.x - state.rival.x) < 6,
+          inGust,
+          locked: state.me.locked,
+        },
+        knownTips,
+      );
+      if (tip !== null) {
+        activeTip = tip;
+        showMoment(TIPS[tip], tip === "mark" ? "bad" : "good", TIP_SECONDS);
+      }
     }
 
     snapshotMomentState();

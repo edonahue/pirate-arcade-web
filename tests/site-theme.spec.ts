@@ -6,17 +6,15 @@ test.describe("Site Visual Theme", () => {
   test("Homepage renders main sections", async ({ page }) => {
     await page.goto("/");
 
-    // Check main sections exist (semantic selectors for the
-    // showcase/grid/experiment architecture)
-    await expect(page.locator("h1.hero__title")).toContainText("PIRATE ARCADE");
-    await expect(page.locator(".section--games .section__title")).toContainText(
-      "Pirate Arcade Games",
-    );
-    await expect(page.locator(".section--pyle .section__title")).toContainText(
-      "Free AI, Local Hardware, Open Source",
+    const title = page.locator("h1.arcade-intro__title");
+    await expect(title).toBeVisible();
+    await expect(title).toHaveText("Pirate Arcade");
+    await expect(page.locator(".arcade-intro__lead")).toContainText(
+      "Four classic arcade games, set at sea. Play them free in your browser, with nothing to install.",
     );
 
-    // Check all four browser-game cards are visible
+    const cards = page.locator("#games .chart-card");
+    await expect(cards).toHaveCount(4);
     await expect(
       page.locator('article:has-text("Cannonball Clash") h3 a'),
     ).toBeVisible();
@@ -29,17 +27,15 @@ test.describe("Site Visual Theme", () => {
     await expect(
       page.locator('article:has-text("Race to Treasure Island") h3 a'),
     ).toBeVisible();
-
-    // No desktop-only exception exists: four games, all browser-playable
-    await expect(page.locator(".desktop-callout")).toHaveCount(0);
-    await expect(page.getByText("Port Royale Tycoon")).toHaveCount(0);
-
-    // Check browser-play CTAs — all four browser-playable games
-    await expect(page.locator("text=Play in Browser →")).toHaveCount(4);
+    await expect(cards.nth(0).locator(".chart-card__play")).toBeVisible();
+    await expect(
+      page.locator('h2:has-text("Play the old versions")'),
+    ).toBeVisible();
+    await expect(page.locator('h2:has-text("How it\'s made")')).toBeVisible();
   });
 
-  test("Play page shows browser-playable games", async ({ page }) => {
-    await page.goto("/play/");
+  test("Home page shows browser-playable games", async ({ page }) => {
+    await page.goto("/");
 
     // Should show the four browser-playable games prominently - use game card titles
     await expect(
@@ -54,25 +50,6 @@ test.describe("Site Visual Theme", () => {
     await expect(page.getByText("desktop-only", { exact: false })).toHaveCount(
       0,
     );
-  });
-
-  test("Play page prewarm fires on game card interaction", async ({ page }) => {
-    await page.goto("/play/");
-
-    // Hover over Cannonball Clash link — prewarm should fire
-    const cbLink = page.locator('a[data-game-id="cannonball-clash"]').first();
-    await expect(cbLink).toBeVisible();
-
-    // Trigger pointerenter to fire prewarm
-    await cbLink.dispatchEvent("pointerenter");
-    await page.waitForTimeout(500);
-
-    // Check that prewarm state was set
-    const prewarmed = await page.evaluate(() => {
-      const state = (window as any).__paGamePrewarmInstalled;
-      return state !== undefined;
-    });
-    expect(prewarmed).toBe(true);
   });
 
   test("About page loads", async ({ page }) => {
@@ -127,181 +104,6 @@ test.describe("Site Visual Theme", () => {
         expect(navBox.width).toBeLessThanOrEqual(viewport.width);
       }
     }
-  });
-});
-
-test.describe("Chart Overlay", () => {
-  test.use({ viewport: { width: 1440, height: 900 } });
-
-  test("chart overlay exists and is inaccessible", async ({ page }) => {
-    await page.goto("/");
-
-    const overlay = page.locator(".chart-overlay");
-    await expect(overlay).toHaveCount(1);
-    await expect(overlay).toHaveAttribute("aria-hidden", "true");
-    await expect(overlay).toHaveAttribute("focusable", "false");
-
-    const pe = await overlay.evaluate(
-      (el) => window.getComputedStyle(el).pointerEvents,
-    );
-    expect(pe).toBe("none");
-  });
-
-  test("chart-overlay groups exist at desktop width", async ({ page }) => {
-    await page.goto("/");
-
-    await expect(page.locator(".chart-grid-lines")).toHaveCount(0);
-    await expect(page.locator(".compass-rose")).toBeVisible();
-    await expect(page.locator(".x-marks")).toBeVisible();
-    await expect(page.locator(".mermaid-glyph")).toBeVisible();
-    await expect(page.locator(".treasure-chest-glyph")).toHaveCount(0);
-    await expect(page.locator(".x-mark--secondary")).toHaveCount(0);
-    // Exactly 8 rhumb bearings: 4 + 4 from the two edge origins
-    await expect(page.locator(".chart-rhumb-lines line")).toHaveCount(8);
-  });
-
-  test("chart overlay visible in dark and light themes", async ({ page }) => {
-    await page.goto("/");
-
-    // Dark
-    await expect(page.locator(".chart-overlay")).toBeVisible();
-
-    // Switch to light
-    await page.evaluate(() => {
-      document.documentElement.dataset.theme = "light";
-    });
-    await page.waitForTimeout(100);
-    await expect(page.locator(".chart-overlay")).toBeVisible();
-  });
-
-  test("chart overlay is hidden on mobile (≤480px)", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-
-    // Decorative chart hidden entirely on phones: clean negative space
-    const overlay = page.locator(".chart-overlay");
-    await expect(overlay).toBeAttached();
-    await expect(overlay).toBeHidden();
-
-    // No horizontal overflow without chart
-    const hasOverflow = await page.evaluate(() => {
-      return (
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth
-      );
-    });
-    expect(hasOverflow).toBe(false);
-  });
-
-  test("global backdrop and hero stacking order is correct", async ({
-    page,
-  }) => {
-    await page.goto("/");
-
-    const chart = page.locator(".chart-overlay");
-    const pageMain = page.locator(".page-main");
-    const siteFooter = page.locator(".site-footer");
-    const siteHeader = page.locator(".site-header");
-    const heroBg = page.locator(".hero__bg");
-    const heroTitle = page.locator(".hero__title");
-    const heroActions = page.locator(".hero__actions");
-
-    // Chart at base layer
-    const chartZ = await chart.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(chartZ).toBe("0");
-
-    // Page content above chart
-    const pageMainZ = await pageMain.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(parseInt(pageMainZ, 10)).toBeGreaterThan(parseInt(chartZ, 10));
-
-    // Footer above chart
-    const footerZ = await siteFooter.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(parseInt(footerZ, 10)).toBeGreaterThan(parseInt(chartZ, 10));
-
-    // Header above main content
-    const headerZ = await siteHeader.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(parseInt(headerZ, 10)).toBeGreaterThan(parseInt(pageMainZ, 10));
-
-    // Hero bg at base layer
-    const heroBgZ = await heroBg.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(heroBgZ).toBe("0");
-
-    // Hero text above hero bg
-    const heroTitleZ = await heroTitle.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(parseInt(heroTitleZ, 10)).toBeGreaterThan(parseInt(heroBgZ, 10));
-
-    // Hero actions above hero bg
-    const heroActionsZ = await heroActions.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(parseInt(heroActionsZ, 10)).toBeGreaterThan(parseInt(heroBgZ, 10));
-
-    // Chart still non-interactive
-    const chartPe = await chart.evaluate(
-      (el) => window.getComputedStyle(el).pointerEvents,
-    );
-    expect(chartPe).toBe("none");
-  });
-
-  test("Play page hero has correct public-domain art and stacking", async ({
-    page,
-  }) => {
-    await page.goto("/play/");
-
-    const heroBg = page.locator(".hero__bg");
-    const heroTitle = page.locator(".hero__title");
-    const heroSubtitle = page.locator(".hero__subtitle");
-
-    // Hero background uses the Blackbeard illustration
-    await expect(heroBg).toBeVisible();
-    const src = await heroBg.getAttribute("src");
-    expect(src).toContain("pyle-blackbeard-buries-treasure.webp");
-    await expect(heroBg).toHaveAttribute("alt", "");
-    await expect(heroBg).toHaveAttribute("aria-hidden", "true");
-
-    // Hero text remains above background by z-index
-    const heroBgZ = await heroBg.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    const heroTitleZ = await heroTitle.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    const heroSubtitleZ = await heroSubtitle.evaluate(
-      (el) => window.getComputedStyle(el).zIndex,
-    );
-    expect(parseInt(heroTitleZ, 10)).toBeGreaterThan(parseInt(heroBgZ, 10));
-    expect(parseInt(heroSubtitleZ, 10)).toBeGreaterThan(parseInt(heroBgZ, 10));
-
-    // No horizontal overflow at desktop
-    let hasOverflow = await page.evaluate(() => {
-      return (
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth
-      );
-    });
-    expect(hasOverflow).toBe(false);
-
-    // No horizontal overflow at mobile
-    await page.setViewportSize({ width: 390, height: 844 });
-    hasOverflow = await page.evaluate(() => {
-      return (
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth
-      );
-    });
-    expect(hasOverflow).toBe(false);
   });
 });
 
@@ -369,7 +171,7 @@ test.describe("Game Detail Page", () => {
     await expect(screenshotLink).toHaveAttribute("data-game-launch", "true");
     await expect(screenshotLink).toHaveAttribute(
       "aria-label",
-      "Race to Treasure Island screenshot — play in browser",
+      "Race to Treasure Island screenshot: play in browser",
     );
   });
 
@@ -381,6 +183,10 @@ test.describe("Game Detail Page", () => {
     const screenshotLink = page.locator(".game-detail__screenshot-link");
     await expect(screenshotLink).toBeVisible();
     await expect(screenshotLink).toHaveAttribute("data-game-launch", "true");
+    await expect(screenshotLink).toHaveAttribute(
+      "aria-label",
+      "Cannonball Clash screenshot: play in browser",
+    );
 
     const href = await screenshotLink.getAttribute("href");
     expect(href).toBe("/play/cannonball-clash/");
@@ -491,13 +297,13 @@ test.describe("Theme Toggle Accessible Name", () => {
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(toggle).toHaveAttribute("aria-label", "Switch to light theme");
-    await expect(themeColor).toHaveAttribute("content", "#071016");
+    await expect(themeColor).toHaveAttribute("content", "#0E141B");
 
     await toggle.press("Enter");
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await expect(toggle).toHaveAttribute("aria-label", "Switch to dark theme");
-    await expect(themeColor).toHaveAttribute("content", "#f8f6f3");
+    await expect(themeColor).toHaveAttribute("content", "#F4EFE6");
   });
 });
 
@@ -512,7 +318,7 @@ test.describe("Theme Color", () => {
     // Default dark state
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(themeColor).toHaveAttribute("content", "#071016");
+    await expect(themeColor).toHaveAttribute("content", "#0E141B");
 
     // Persisted light state on initial load
     await page.evaluate(() => {
@@ -520,12 +326,12 @@ test.describe("Theme Color", () => {
     });
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect(themeColor).toHaveAttribute("content", "#f8f6f3");
+    await expect(themeColor).toHaveAttribute("content", "#F4EFE6");
 
     // Toggle updates both document theme and browser metadata
     const toggle = page.locator("[data-theme-toggle]");
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(themeColor).toHaveAttribute("content", "#071016");
+    await expect(themeColor).toHaveAttribute("content", "#0E141B");
   });
 });

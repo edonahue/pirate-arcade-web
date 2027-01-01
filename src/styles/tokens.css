@@ -1,93 +1,102 @@
+@font-face {
+  font-family: "Libre Baskerville";
+  src: url("/fonts/libre-baskerville.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Libre Baskerville";
+  src: url("/fonts/libre-baskerville-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
 
-  --bg: #071016;
-  --bg-deep: #03070b;
-  --bg-elevated: #0d1a24;
+  --bg: #0e141b;
+  --bg-deep: #0a0f15;
+  --bg-elevated: #161f2a;
 
-  --surface: rgba(16, 28, 38, 0.88);
-  --surface-soft: rgba(25, 42, 54, 0.78);
-  --surface-glass: rgba(16, 28, 38, 0.6);
-  --surface-card: rgba(22, 36, 48, 0.92);
+  --surface: #161f2a;
+  --surface-soft: #1c2733;
+  --surface-glass: #161f2a;
+  --surface-card: #161f2a;
 
-  --paper: #c9b89e;
-  --paper-ink: #2a1d12;
-  --paper-ink-strong: #140a04;
+  --paper: #161f2a;
+  --paper-ink: #f2ecdf;
+  --paper-ink-strong: #f2ecdf;
 
-  --ink: #efe7d3;
-  --ink-strong: #fff7e6;
-  --muted: #a9b3ad;
+  --ink: #f2ecdf;
+  --ink-strong: #f2ecdf;
+  --muted: #aca496;
 
-  --brass: #c9a45c;
-  --brass-strong: #f0cf7a;
-  --sea: #2aa6a1;
-  --sea-deep: #0f5d63;
-  --rum: #8c3428;
-  --glow-sea: 0 0 20px rgba(42, 166, 161, 0.15);
-  --glow-brass: 0 0 20px rgba(201, 164, 92, 0.15);
+  --brass: #e0a84b;
+  --brass-strong: #e0a84b;
+  --sea: #e0a84b;
+  --sea-deep: #e0a84b;
+  --rum: #e0a84b;
+  --glow-sea: none;
+  --glow-brass: none;
 
-  --line: rgba(239, 231, 211, 0.14);
-  --chart-line: rgba(201, 164, 92, 0.18);
+  --line: #2e3a48;
+  --chart-line: #594a32;
 
-  --shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
-  --shadow-soft: 0 18px 50px rgba(0, 0, 0, 0.28);
+  --shadow: none;
+  --shadow-soft: none;
 
-  --radius: 10px;
-  --radius-lg: 18px;
-  --radius-sm: 6px;
+  --radius: 2px;
+  --radius-lg: 2px;
+  --radius-sm: 2px;
 
-  --display: "Cinzel", Georgia, serif;
+  --display: "Libre Baskerville", Georgia, serif;
   --body:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-  --mono:
-    "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Design token aliases for backward compatibility and clarity */
   --gold: var(--brass);
   --gold-strong: var(--brass-strong);
   --accent: var(--sea);
-  /* --accent-strong: #4ddbd6; */ /* Using sea-deep for strong accent; adjust if needed */
   --accent-strong: var(--sea-deep);
-  --focus: var(--brass-strong);
-  --focus-paper: #7a5a20;
+  --focus: #e0a84b;
+  --focus-paper: #e0a84b;
+  --on-accent: #0e141b;
 
-  /* Paper-specific badge/contrast tokens
-     Badge text uses paper-ink-strong for WCAG AA 4.5:1 legibility
-     on parchment backgrounds. Accent colors are preserved via
-     borders and subtle background tints. */
-  --paper-badge-available-fg: var(--paper-ink-strong);
-  --paper-badge-available-bg: rgba(201, 164, 92, 0.12);
-  --paper-badge-available-border: var(--brass);
-  --paper-badge-planned-fg: var(--paper-ink-strong);
-  --paper-badge-planned-bg: rgba(42, 166, 161, 0.12);
-  --paper-badge-planned-border: var(--sea);
-  --paper-badge-experimental-fg: var(--paper-ink-strong);
-  --paper-badge-experimental-bg: rgba(140, 52, 40, 0.12);
-  --paper-badge-experimental-border: var(--rum);
-  --paper-badge-post-fg: var(--paper-ink-strong);
-  --paper-badge-post-bg: rgba(201, 164, 92, 0.12);
-  --paper-badge-post-border: var(--brass);
+  /* Paper-specific badge/contrast tokens */
+  --paper-badge-available-fg: var(--ink);
+  --paper-badge-available-bg: transparent;
+  --paper-badge-available-border: var(--line);
+  --paper-badge-planned-fg: var(--ink);
+  --paper-badge-planned-bg: transparent;
+  --paper-badge-planned-border: var(--line);
+  --paper-badge-experimental-fg: var(--ink);
+  --paper-badge-experimental-bg: transparent;
+  --paper-badge-experimental-border: var(--line);
+  --paper-badge-post-fg: var(--ink);
+  --paper-badge-post-bg: transparent;
+  --paper-badge-post-border: var(--line);
 
-  --paper-badge-easy-fg: var(--paper-ink-strong);
-  --paper-badge-easy-bg: rgba(42, 166, 161, 0.12);
-  --paper-badge-easy-border: var(--sea);
-  --paper-badge-medium-fg: var(--paper-ink-strong);
-  --paper-badge-medium-bg: rgba(201, 164, 92, 0.12);
-  --paper-badge-medium-border: var(--brass);
-  --paper-badge-harder-fg: var(--paper-ink-strong);
-  --paper-badge-harder-bg: rgba(140, 52, 40, 0.12);
-  --paper-badge-harder-border: var(--rum);
+  --paper-badge-easy-fg: var(--ink);
+  --paper-badge-easy-bg: transparent;
+  --paper-badge-easy-border: var(--line);
+  --paper-badge-medium-fg: var(--ink);
+  --paper-badge-medium-bg: transparent;
+  --paper-badge-medium-border: var(--line);
+  --paper-badge-harder-fg: var(--ink);
+  --paper-badge-harder-bg: transparent;
+  --paper-badge-harder-border: var(--line);
 
-  --paper-chip-bg: var(--surface-soft);
+  --paper-chip-bg: transparent;
   --paper-chip-fg: var(--ink);
   --paper-chip-border: var(--line);
 
-  --paper-cta-bg: var(--surface-soft);
+  --paper-cta-bg: transparent;
   --paper-cta-fg: var(--ink);
-  --paper-cta-border: var(--brass);
-
-  --focus: var(--brass-strong);
+  --paper-cta-border: var(--line);
 
   font-family: var(--body);
 }
@@ -95,51 +104,50 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --bg: #f8f6f3;
-  --bg-deep: #f0ebe5;
-  --bg-elevated: #ffffff;
+  --bg: #f4efe6;
+  --bg-deep: #eae3d5;
+  --bg-elevated: #fbf8f1;
 
-  --surface: rgba(240, 235, 225, 0.88);
-  --surface-soft: rgba(245, 240, 230, 0.78);
-  --surface-glass: rgba(240, 235, 225, 0.6);
-  --surface-card: rgba(248, 243, 233, 0.95);
+  --surface: #fbf8f1;
+  --surface-soft: #f1eadc;
+  --surface-glass: #fbf8f1;
+  --surface-card: #fbf8f1;
 
-  --paper: #d4c5a5;
-  --paper-ink: #4a3a22;
-  --paper-ink-strong: #1a1208;
+  --paper: #fbf8f1;
+  --paper-ink: #16181c;
+  --paper-ink-strong: #16181c;
 
-  --ink: #2a2620;
-  --ink-strong: #12100e;
+  --ink: #16181c;
+  --ink-strong: #16181c;
 
-  --muted: #6b7280;
+  --muted: #524b42;
 
-  --brass: #b88d3f;
-  --brass-strong: #d4af37;
-  --sea: #1e8e89;
-  --sea-deep: #0c4a4f;
-  --rum: #6a2820;
-  --glow-sea: 0 0 20px rgba(30, 142, 137, 0.12);
-  --glow-brass: 0 0 20px rgba(184, 141, 63, 0.12);
+  --brass: #9a2e1f;
+  --brass-strong: #9a2e1f;
+  --sea: #9a2e1f;
+  --sea-deep: #9a2e1f;
+  --rum: #9a2e1f;
+  --glow-sea: none;
+  --glow-brass: none;
 
-  --line: rgba(211, 207, 197, 0.14);
-  --chart-line: rgba(181, 148, 83, 0.18);
+  --line: #c9bfa9;
+  --chart-line: #8a7f6e;
 
-  --shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
-  --shadow-soft: 0 12px 30px rgba(0, 0, 0, 0.05);
+  --shadow: none;
+  --shadow-soft: none;
 
-  --radius: 10px;
-  --radius-lg: 18px;
-  --radius-sm: 6px;
+  --radius: 2px;
+  --radius-lg: 2px;
+  --radius-sm: 2px;
 
-  --display: "Cinzel", Georgia, serif;
+  --display: "Libre Baskerville", Georgia, serif;
   --body:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-  --mono:
-    "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --focus: #9a2e1f;
+  --focus-paper: #9a2e1f;
+  --on-accent: #fbf8f1;
 
   font-family: var(--body);
-
-  --focus: #8a6a28;
-  --focus-paper: #7a5a20;
 }

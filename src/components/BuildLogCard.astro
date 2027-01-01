@@ -1,5 +1,4 @@
 ---
-import StatusBadge from "./StatusBadge.astro";
 import type { PostMeta } from "../data/posts";
 import { formatDateShort, formatDateTimeISO } from "../lib/date";
 
@@ -10,15 +9,14 @@ export interface Props {
 const { post } = Astro.props;
 ---
 
-<article class="build-log-card">
-  <a href={`/build-log/${post.slug}`}>
-    <div class="build-log-card__meta">
-      <time datetime={formatDateTimeISO(post.pubDate)}>
-        {formatDateShort(post.pubDate)}
-      </time>
-      <StatusBadge variant="post" label="Build Note" />
+<li class="ship-log__entry">
+  <a class="ship-log__link" href={`/build-log/${post.slug}/`}>
+    <time class="ship-log__date" datetime={formatDateTimeISO(post.pubDate)}>
+      {formatDateShort(post.pubDate)}
+    </time>
+    <div class="ship-log__body">
+      <h2 class="ship-log__title">{post.title}</h2>
+      <p class="ship-log__description">{post.description}</p>
     </div>
-    <h2 class="build-log-card__title">{post.title}</h2>
-    <p class="build-log-card__description">{post.description}</p>
   </a>
-</article>
+</li>

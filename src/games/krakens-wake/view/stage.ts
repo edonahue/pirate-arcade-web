@@ -7,12 +7,14 @@ import { createFlotsam } from "./flotsam";
 import { createKraken } from "./kraken";
 import { createSky } from "./sky";
 import { createSea } from "./sea";
+import { createShadow } from "./shadow";
 import { createShip } from "./ship";
 import { createStorm } from "./storm";
 import { waveAt } from "./waves";
 
 export interface Stage {
   readonly works: boolean;
+  readonly flash: number;
   resize(width: number, height: number, pixelRatio: number, sea: Sea): void;
   render(
     state: MatchState,
@@ -40,6 +42,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   } catch {
     return {
       works: false,
+      flash: 0,
       resize(
         _width: number,
         _height: number,
@@ -81,6 +84,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
 
   const sky = createSky(scene);
   const seaView = createSea(scene);
+  const shadow = createShadow(scene);
   const flotsam = createFlotsam(scene);
   const effects = createEffects(scene);
   const storm = createStorm(scene);
@@ -381,6 +385,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
       }
     }
     kraken.update(state.boss, state.sea, waveTime, dt);
+    shadow.update(state.wave, state.boss !== null, sea, waveTime, dt);
 
     effects.update(time, dt);
 
@@ -409,6 +414,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     }
     storm.dispose();
     seaView.dispose();
+    shadow.dispose();
     sky.dispose();
     flotsam.dispose();
     effects.dispose();
@@ -462,5 +468,13 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     object.visible = false;
   }
 
-  return { works: true, resize, render, dispose };
+  return {
+    works: true,
+    get flash(): number {
+      return storm.flash;
+    },
+    resize,
+    render,
+    dispose,
+  };
 }

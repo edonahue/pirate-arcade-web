@@ -1,14 +1,13 @@
 ---
-title: "Four Games, One More Pass: Gameplay Depth Before Maintenance Mode"
-description: "A final gameplay pass across the four browser games — persistence, Rally Fever, a real rival, an actual Kraken, and the audit that concluded by changing less."
+title: "Four Games, One More Pass: Gameplay Depth"
+description: "A final gameplay pass across the four browser games: persistence, Rally Fever, a real rival, an actual Kraken, and the audit that concluded by changing less."
 pubDate: 2026-09-08
 draft: false
 ---
 
 The four browser games were playable, tested, and shipped. Then I played them
 properly — full runs, keyboard and touch, all stages — and found that
-"playable" was hiding four different depth gaps. This post covers the final
-gameplay pass before the collection enters maintenance mode.
+"playable" was hiding four different depth gaps. This post covers that gameplay pass.
 
 ## Personal bests first
 
@@ -72,7 +71,4 @@ reproducible seeded state, not a lucky frame.
 
 Zero-cost framing, stated plainly: a terminal coding agent, free-to-use
 models, local hardware, GitHub, and Cloudflare's free tier. No paid AI
-subscriptions, no cloud compute. From here the collection is in maintenance
-mode — future gameplay changes need real player feedback, an observed bug,
-or a platform breakage. The release gate stays green; the games stay as
-they are.
+subscriptions, no cloud compute.

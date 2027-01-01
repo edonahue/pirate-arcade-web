@@ -8,6 +8,8 @@ How much of a real software project can a single developer ship using only free 
 
 ## The Constraint
 
+These were the rules when the experiment began. Today: free models develop and build the code, human and machine review.
+
 - No paid AI subscriptions (no ChatGPT Pro, no Claude Pro, no Copilot paid tier)
 - No cloud compute credits (no AWS/GCP/Azure GPU instances)
 - No SaaS subscriptions for tooling

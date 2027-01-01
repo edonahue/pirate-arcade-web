@@ -10,7 +10,7 @@ A pirate-themed arcade collection and a public build experiment exploring zero-c
 - **Product judgment**: Choosing three.js for browser games in 3D that start at once
 - **Design competence**: Dark-first pirate arcade aesthetic, mobile-responsive, accessible
 - **Engineering discipline**: Playwright test suite, multi-step automated release gate, screenshot validation
-- **AI workflow**: OpenCode + free models (DeepSeek V4, Nemotron) on local hardware, no paid subscriptions
+- **AI workflow**: Free models develop and build the code (through OpenCode), human and machine review
 - **Shipping on free tiers**: Cloudflare Pages, GitHub Actions, zero cloud compute costs
 
 ## The Games
@@ -100,8 +100,8 @@ The site is static and exposes:
 - `https://pirate-arcade.com/llms-full.txt`
 
 Submit the sitemap in Google Search Console and Bing Webmaster Tools after
-deploy. Use URL inspection/submission for the home page, `/play/`,
-`/build-log/`, `/source/`, and the individual `/games/.../` pages.
+deploy. Use URL inspection/submission for the home page, `/build-log/`,
+`/source/`, and the individual `/games/.../` pages.
 
 Optional IndexNow support is available after build:
 

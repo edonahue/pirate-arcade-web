@@ -49,6 +49,11 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     };
   }
 
+  const reducedMotion =
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false;
+
   // Render colours as written (sRGB output).
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -197,6 +202,7 @@ export function createStage(canvas: HTMLCanvasElement, course: Course): Stage {
     sky.place(camera);
     sky.update(time, storm, slope);
     sea.update(state, time, storm);
+    marks?.update(reducedMotion ? 0 : time);
 
     renderer.render(scene, camera);
   }

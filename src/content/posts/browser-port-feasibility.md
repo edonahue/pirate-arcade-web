@@ -1,5 +1,5 @@
 ---
-title: "Browser Port Feasibility — Pygbag vs Canvas Rewrite"
+title: "Browser Port Feasibility: Pygbag or a Canvas Rewrite"
 description: "Evaluating strategies for bringing Pirate Arcade games to the browser: Pygbag/WebAssembly with minimal code changes vs full TypeScript/Canvas rewrite."
 pubDate: 2026-05-31
 draft: false

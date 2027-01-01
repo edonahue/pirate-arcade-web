@@ -1,6 +1,6 @@
 ---
-title: "Porting the Second Game — Treasure Cove via Pygbag"
-description: "Treasure Cove (Breakout) is now playable in the browser. The second port took a fraction of the first — most of the infrastructure was already in place."
+title: "Porting the Second Game: Treasure Cove via Pygbag"
+description: "Treasure Cove (Breakout) is now playable in the browser. The second port took a fraction of the first. Most of the infrastructure was already in place."
 pubDate: 2026-06-01
 draft: false
 ---

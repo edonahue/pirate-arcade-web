@@ -130,7 +130,7 @@ try {
 
 // ——— Core routes ———
 console.log(`\n─── Core routes ───`);
-for (const route of ["/", "/play/", "/about/", "/source/", "/build-log/"]) {
+for (const route of ["/", "/about/", "/source/", "/build-log/"]) {
   try {
     const txt = await fetchText(LIVE_BASE + route);
     check(`${route} responds`, txt.length > 1000);
@@ -185,7 +185,7 @@ for (const game of BROWSER_GAMES) {
     if (game.engine === "pygbag") {
       check(
         `${game.id} has data-no-touch-control on back link`,
-        txt.includes('<a id="back-link" href="/play/" data-no-touch-control>'),
+        txt.includes('<a id="back-link" href="/" data-no-touch-control>'),
       );
       check(`${game.id} has game-ready marker`, txt.includes("game-ready"));
       check(

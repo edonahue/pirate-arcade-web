@@ -19,6 +19,16 @@ Sources, authors, licenses, and transformation notes for all shipped visual asse
 | ---------------------------------------------------- | ----------------- | ------------------------------------------------ | ---------------------------------------------------- |
 | `public/images/art/rhead-treasure-island-cover.webp` | Project Gutenberg | Public domain (published 1915, author died 1926) | 1000×1491, converted from JPEG to WebP at quality 75 |
 
+### Old pictures and a map
+
+| File                                                 | Title and maker                                                                                                                   | Holder and record                                                            | Rights                               | Notes                                |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------ |
+| `public/images/plates/pirates-before-panama.webp`    | The battle between the Spaniards and the buccaneers before Panama — Engraving from Exquemelin, Bucaniers of America, London, 1684 | [Library of Congress](https://www.loc.gov/item/2004672308/)                  | No known restrictions on publication | Cropped, made smaller, saved as WebP |
+| `public/images/plates/cannon-shot-van-de-velde.webp` | The Cannon Shot — Willem van de Velde the Younger, about 1680                                                                     | [Rijksmuseum, Amsterdam](https://www.rijksmuseum.nl/en/collection/SK-C-244)  | Public domain (CC0)                  | Cropped, made smaller, saved as WebP |
+| `public/images/plates/william-rex-model.webp`        | Model of the William Rex — Made at the dockyards in Vlissingen, 1698                                                              | [Rijksmuseum, Amsterdam](https://www.rijksmuseum.nl/en/collection/NG-MC-651) | Public domain (CC0)                  | Cropped, made smaller, saved as WebP |
+| `public/images/plates/el-morro-san-juan.webp`        | El Morro, San Juan, Puerto Rico — Detroit Publishing Co., between 1890 and 1910                                                   | [Library of Congress](https://www.loc.gov/item/2016806692/)                  | No known restrictions on publication | Cropped, made smaller, saved as WebP |
+| `public/images/plates/moll-west-indies.webp`         | A map of the West-Indies — Herman Moll, London, 1715                                                                              | [Library of Congress](https://www.loc.gov/item/gm71005442/)                  | Public domain (published 1715)       | Cropped, made smaller, saved as WebP |
+
 ## Title Pictures
 
 ### Cannonball Clash
@@ -50,6 +60,12 @@ Treasure Cove, Kraken's Wake and Race to Treasure Island play these sounds too.
 | File                                             | Source                                                                    | License | Notes                                                  |
 | ------------------------------------------------ | ------------------------------------------------------------------------- | ------- | ------------------------------------------------------ |
 | `public/sounds/race-to-treasure-island/gust.mp3` | crashoverride6, https://freesound.org/people/crashoverride6/sounds/146932 | CC0     | Cut, made equally loud and saved as MP3 for this site. |
+
+### Treasure Cove
+
+| File                                    | Source                                                     | License | Notes                                                                                |
+| --------------------------------------- | ---------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `public/sounds/treasure-cove/chest.mp3` | rubberduck, https://opengameart.org/content/80-cc0-rpg-sfx | CC0     | Cut, tuned lower, mixed with soft tones made in code and saved as MP3 for this site. |
 
 The sea in the background is made in code.
 

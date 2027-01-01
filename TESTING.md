@@ -81,8 +81,6 @@ npm run test:site-game-content
 # Captain's Log checks
 npm run test:captains-log
 
-# Game prewarm verification (standalone CTAs, GameCard, WARM_CACHE, single-installer, dedup)
-npm run test:game-prewarm
 
 # CSS token validation (ensure all var() references are defined)
 npm run test:css-tokens
@@ -211,11 +209,11 @@ debugging with `npm run preview` outside of Playwright convenient.
 
 - Uses `@axe-core/playwright` to scan all 4 browser game pages on initial DOM
   (Kraken's Wake and Race to Treasure Island added in Phase 8).
-- All 5 static pages scanned: `/`, `/play/`, `/about/`, `/source/`, `/credits/`.
+- All 4 static pages scanned: `/`, `/about/`, `/source/`, `/credits/`.
 - All 5 game detail pages scanned: `/games/*/`.
 - Four keyboard-navigation tests: skip-to-content link, visible focus indicators
   on all focusable elements, main nav link reachability, homepage tab focus
-  visibility, `/play/` tab-focus trap detection.
+  visibility, tab-focus trap detection on the home page.
 - Asserts no **critical** or **serious** WCAG 2.1 AA violations.
 - Rules disabled (game shells only): `color-contrast` — canvas overlays
   have fixed non-theme colors; `meta-viewport` — `user-scalable=no` required
@@ -239,10 +237,6 @@ debugging with `npm run preview` outside of Playwright convenient.
 ### `npm run test:captains-log` (Captain's Log)
 
 - Checks the Captain's Log page and its content.
-
-### `npm run test:game-prewarm` (game prewarm)
-
-- Checks game prewarm behavior, including standalone calls to action, game card prewarm, and warm cache deduplication.
 
 ### `npm run test:mobile-layout` (mobile layout)
 
@@ -469,7 +463,7 @@ visual tweaks.
 ### Desktop screenshots
 
 Desktop-only captures are out of scope for this site; only
-browser-playable games are captured from `/play/`.
+browser-playable games are captured from the home page.
 
 ---
 
@@ -477,7 +471,7 @@ browser-playable games are captured from `/play/`.
 
 `npm run test:lhci` runs Lighthouse audits on 8 key routes as a **smoke and baseline audit**. Browser resolution: `CHROME_PATH` wins when explicitly supplied; otherwise local testing uses the installed Playwright Chromium (`scripts/run-lhci.mjs`). Run `npx playwright install chromium` if it is missing:
 
-- `/` (homepage), `/play/` (game listing), `/about/` (static info)
+- `/` (homepage with the games), `/about/` (static info)
 - `/play/cannonball-clash/` (game page)
 - `/play/race-to-treasure-island/` (game page)
 - `/games/cannonball-clash/` (game detail page)

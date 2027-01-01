@@ -315,11 +315,11 @@ test.describe("Kraken's Wake (three.js)", () => {
     await expect(page.locator("#leave")).toHaveText("Back to the arcade");
   });
 
-  test("Back link on the title screen points to /play/", async ({ page }) => {
+  test("Back link on the title screen points to /", async ({ page }) => {
     await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
     await waitForMenu(page);
 
-    await expect(page.locator("#back")).toHaveAttribute("href", "/play/");
+    await expect(page.locator("#back")).toHaveAttribute("href", "/");
   });
 
   test("a best score saved by the old game is shown in #best", async ({
@@ -340,7 +340,7 @@ test.describe("Kraken's Wake (three.js)", () => {
     await expect(best).toContainText("8585");
   });
 
-  test("sound switched off in pause menu stays off after reload and #back leads to /play/", async ({
+  test("sound switched off in pause menu stays off after reload and #back leads to /", async ({
     page,
   }) => {
     await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
@@ -358,7 +358,7 @@ test.describe("Kraken's Wake (three.js)", () => {
     await page.reload({ waitUntil: "domcontentloaded" });
     await waitForMenu(page);
 
-    await expect(page.locator("#back")).toHaveAttribute("href", "/play/");
+    await expect(page.locator("#back")).toHaveAttribute("href", "/");
 
     await startGame(page);
     await page.keyboard.press("Escape");

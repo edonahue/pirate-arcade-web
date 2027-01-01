@@ -1,0 +1,37 @@
+---
+import { plate } from "../data/plates";
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const p = plate(id);
+---
+
+<figure class="plate">
+  <div class="plate__frame">
+    <img
+      class="plate__image"
+      src={`/images/plates/${p.file}`}
+      width={p.width}
+      height={p.height}
+      alt={p.alt}
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+  <figcaption class="plate__caption">
+    <p class="plate__title">{p.title}</p>
+    <p class="plate__by">{p.by}</p>
+    {p.note && <p class="plate__note">{p.note}</p>}
+    <a
+      class="plate__record"
+      href={p.record}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {p.holder}
+    </a>
+  </figcaption>
+</figure>

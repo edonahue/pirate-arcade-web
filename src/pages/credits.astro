@@ -1,7 +1,9 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import PlateFigure from "../components/PlateFigure.astro";
 import { webPageNode } from "../lib/schema";
 import { publicDomainArt } from "../data/publicDomainArt";
+import { plates } from "../data/plates";
 ---
 
 <BaseLayout
@@ -11,7 +13,7 @@ import { publicDomainArt } from "../data/publicDomainArt";
   jsonLd={[
     webPageNode(
       "/credits/",
-      "Asset Credits — Pirate Arcade",
+      "Asset Credits: Pirate Arcade",
       "Asset credits, sources, authors, and licenses for Pirate Arcade.",
       "WebPage",
     ),
@@ -19,39 +21,64 @@ import { publicDomainArt } from "../data/publicDomainArt";
 >
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Attribution</p>
       <h1 class="section__title">Asset Credits</h1>
       <p class="section__description">
-        Sources, authors, licenses, and transformation notes for all shipped
-        visual assets. All illustrations are public domain. Game sprites and
-        textures are original procedural work.
+        Where the pictures and sounds come from, who made them and under which
+        license. The book illustrations are in the public domain. What you see
+        in the games is made in code or in Blender. Sounds come from CC0
+        recordings or are made in code.
       </p>
     </div>
   </section>
 
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Public Domain Art</p>
+      <h2 class="section__title">Old pictures and a map</h2>
+      <p class="section__description">
+        Five old pictures on this site, each with the museum or library that
+        keeps it.
+      </p>
+    </div>
+
+    <PlateFigure id="pirates-before-panama" />
+
+    <ul class="plate-list">
+      {plates.map((p) => (
+        <li class="plate-list__item">
+          <p class="plate-list__title">{p.title}</p>
+          <p class="plate-list__by">{p.by}</p>
+          <p class="plate-list__meta">
+            <a href={p.record} target="_blank" rel="noopener noreferrer">
+              {p.holder}
+            </a>
+            {" · "}
+            <span>{p.rights}</span>
+          </p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section__header">
       <h2 class="section__title">Howard Pyle &amp; Louis Rhead</h2>
       <p class="section__description">
-        Pirate and Treasure Island illustrations by Howard Pyle (1853–1911) and
-        Louis Rhead (1857–1926). All are public domain in the United States as
-        pre-1931 publications.
+        Pirate and Treasure Island illustrations by Howard Pyle (1853 to 1911)
+        and Louis Rhead (1857 to 1926). All are public domain in the United
+        States as pre-1931 publications.
       </p>
       <div class="provenance-note">
         <p>
           <strong>Louis Rhead</strong> illustrated the 1915 edition of Robert
-          Louis Stevenson's <em>Treasure Island</em> — the primary visual
+          Louis Stevenson's <em>Treasure Island</em>, the primary visual
           inspiration for this project's aesthetic. Rhead's bold woodcut-style
           engravings of Hispaniola, Long John Silver, and the treasure map
           anchor the site's nautical-pirate look.
         </p>
         <p>
-          <strong>Howard Pyle</strong>'s <em>Book of Pirates</em> (1921)
-          provides additional swashbuckling scene art. Both artists' work is
-          sourced from scans at Project Gutenberg and Wikimedia Commons,
-          converted to WebP at
-          <code>quality: 85</code>.
+          More illustrations come from Howard Pyle's <em>Book of Pirates</em>{" "}
+          (1921). The scans are from Project Gutenberg and Wikimedia Commons,
+          saved as WebP.
         </p>
       </div>
     </div>
@@ -102,29 +129,32 @@ import { publicDomainArt } from "../data/publicDomainArt";
 
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Game Assets</p>
       <h2 class="section__title">Sprites &amp; Textures</h2>
     </div>
 
     <div class="credits-tables">
       <h3 class="credits-subtitle">Cannonball Clash Title Pictures</h3>
-      <table class="credits-table">
+      <table class="credits-table" role="table">
         <thead>
-          <tr>
-            <th>File</th>
-            <th>Source</th>
-            <th>License</th>
-            <th>Notes</th>
+          <tr role="row">
+            <th role="cell">File</th>
+            <th role="cell">Source</th>
+            <th role="cell">License</th>
+            <th role="cell">Notes</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>title-tall.webp</code>, <code>title-wide.webp</code>
             </td>
-            <td>Made for this site in Blender, from scripts</td>
-            <td>Original work</td>
-            <td>
+            <td role="cell" data-label="Source">
+              Made for this site in Blender, from scripts
+            </td>
+            <td role="cell" data-label="License">
+              Original work
+            </td>
+            <td role="cell" data-label="Notes">
               The ship and the tall scene were written by Mistral 5 Nano, the
               wide scene by Qwen4 35B. Both ran on a free monthly credit, so
               nothing was paid. Rendered on the owner's computer.
@@ -134,22 +164,22 @@ import { publicDomainArt } from "../data/publicDomainArt";
       </table>
 
       <h3 class="credits-subtitle">Cannonball Clash Sounds</h3>
-      <table class="credits-table">
+      <table class="credits-table" role="table">
         <thead>
-          <tr>
-            <th>File</th>
-            <th>Source</th>
-            <th>License</th>
-            <th>Notes</th>
+          <tr role="row">
+            <th role="cell">File</th>
+            <th role="cell">Source</th>
+            <th role="cell">License</th>
+            <th role="cell">Notes</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>cannon.mp3</code>
             </td>
-            <td>
-              rubberduck,
+            <td role="cell" data-label="Source">
+              rubberduck,{" "}
               <a
                 href="https://opengameart.org/content/25-cc0-bang-firework-sfx"
                 target="_blank"
@@ -158,15 +188,19 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 25 CC0 bang/firework SFX
               </a>
             </td>
-            <td>CC0</td>
-            <td>Cut, made equally loud and saved as MP3 for this site.</td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, made equally loud and saved as MP3 for this site.
+            </td>
           </tr>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>hull.mp3</code>, <code>point.mp3</code>
             </td>
-            <td>
-              rubberduck,
+            <td role="cell" data-label="Source">
+              rubberduck,{" "}
               <a
                 href="https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
                 target="_blank"
@@ -175,15 +209,19 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 75 CC0 breaking/falling/hit sfx
               </a>
             </td>
-            <td>CC0</td>
-            <td>Cut, made equally loud and saved as MP3 for this site.</td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, made equally loud and saved as MP3 for this site.
+            </td>
           </tr>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>rail.mp3</code>
             </td>
-            <td>
-              rubberduck,
+            <td role="cell" data-label="Source">
+              rubberduck,{" "}
               <a
                 href="https://opengameart.org/content/100-cc0-metal-and-wood-sfx"
                 target="_blank"
@@ -192,15 +230,19 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 100 CC0 metal &amp; wood SFX
               </a>
             </td>
-            <td>CC0</td>
-            <td>Cut, made equally loud and saved as MP3 for this site.</td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, made equally loud and saved as MP3 for this site.
+            </td>
           </tr>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>bonus.mp3</code>
             </td>
-            <td>
-              artisticdude,
+            <td role="cell" data-label="Source">
+              artisticdude,{" "}
               <a
                 href="https://opengameart.org/content/rpg-sound-pack"
                 target="_blank"
@@ -209,15 +251,41 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 RPG Sound Pack
               </a>
             </td>
-            <td>CC0</td>
-            <td>Cut, made equally loud and saved as MP3 for this site.</td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, made equally loud and saved as MP3 for this site.
+            </td>
           </tr>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
+              <code>chest.mp3</code>
+            </td>
+            <td role="cell" data-label="Source">
+              rubberduck,{" "}
+              <a
+                href="https://opengameart.org/content/80-cc0-rpg-sfx"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                80 CC0 RPG SFX
+              </a>
+            </td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, tuned lower, mixed with soft tones made in code and saved as
+              MP3 for this site.
+            </td>
+          </tr>
+          <tr role="row">
+            <td role="cell">
               <code>won.mp3</code>, <code>lost.mp3</code>
             </td>
-            <td>
-              Kenney,
+            <td role="cell" data-label="Source">
+              Kenney,{" "}
               <a
                 href="https://opengameart.org/content/85-short-music-jingles"
                 target="_blank"
@@ -226,8 +294,12 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 85 short music jingles
               </a>
             </td>
-            <td>CC0</td>
-            <td>Cut, made equally loud and saved as MP3 for this site.</td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, made equally loud and saved as MP3 for this site.
+            </td>
           </tr>
         </tbody>
       </table>
@@ -242,23 +314,24 @@ import { publicDomainArt } from "../data/publicDomainArt";
       </p>
 
       <h3 class="credits-subtitle">Game Screenshots</h3>
-      <table class="credits-table">
+      <table class="credits-table" role="table">
         <thead>
-          <tr>
-            <th>File</th>
-            <th>Source</th>
-            <th>Notes</th>
+          <tr role="row">
+            <th role="cell">File</th>
+            <th role="cell">Source</th>
+            <th role="cell">Notes</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>screenshot-*.png</code>
             </td>
-            <td>Captured via Playwright</td>
-            <td>
-              1280&times;720 PNG at compressionLevel 9. Captured by
-              <code>capture-browser-game-screenshots.mjs</code>.
+            <td role="cell" data-label="Source">
+              Captured via Playwright
+            </td>
+            <td role="cell" data-label="Notes">
+              1280×720, taken in the running game.
             </td>
           </tr>
         </tbody>
@@ -266,13 +339,12 @@ import { publicDomainArt } from "../data/publicDomainArt";
     </div>
 
     <p class="art-provenance__note mt-2">
-      All images are optimized WebP conversions of the original public-domain
-      scans used with <code>aria-hidden="true"</code> or empty alt where
-      appropriate. See the
+      The old pictures were saved as WebP, so that they load faster. The full
+      list is in{" "}
       <a href="https://github.com/edonahue/pirate-arcade-web/blob/main/ASSET_CREDITS.md">
-        full ASSET_CREDITS.md
-      </a>
-      for the complete inventory.
+        ASSET_CREDITS.md
+      </a>{" "}
+      in the website's repository.
     </p>
   </section>
 </BaseLayout>
@@ -353,5 +425,96 @@ import { publicDomainArt } from "../data/publicDomainArt";
 
   .mt-2 {
     margin-top: 2rem;
+  }
+
+  .plate-list {
+    list-style: none;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    max-width: 48rem;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .plate-list__item {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .plate-list__item:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .plate-list__title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 1rem;
+    color: var(--ink);
+  }
+
+  .plate-list__by,
+  .plate-list__meta {
+    margin: 0.25rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .plate-list__meta a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .plate-list__meta a:hover {
+    color: var(--ink);
+  }
+
+  @media (max-width: 700px) {
+    .credits-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    .credits-table tbody tr {
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .credits-table tbody td {
+      display: block;
+      width: 100%;
+      border: none;
+      padding: 0;
+    }
+
+    .credits-table tbody td:first-child {
+      font-weight: 600;
+    }
+
+    .credits-table tbody td:not(:first-child) {
+      padding-top: 8px;
+    }
+
+    .credits-table tbody td:not(:first-child)::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .credits-table code {
+      overflow-wrap: anywhere;
+    }
   }
 </style>

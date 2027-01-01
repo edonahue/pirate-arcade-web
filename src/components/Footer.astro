@@ -3,6 +3,7 @@ import { site } from "../data/profile";
 ---
 
 <footer class="site-footer">
+  <div class="neatline" aria-hidden="true"></div>
   <div class="site-shell site-footer__grid">
     <div>
       <span class="site-footer__col-label">Project</span>
@@ -14,7 +15,7 @@ import { site } from "../data/profile";
         <a href={site.authorUrl} target="_blank" rel="noopener noreferrer">
           {site.author}
         </a>
-        {" \u2014 "}
+        {" \u00B7 "}
         <a
           href={site.personalSiteUrl}
           target="_blank"
@@ -22,47 +23,31 @@ import { site } from "../data/profile";
         >
           erichdonahue.com
         </a>
-        {" \u2014 "}
+        {" \u00B7 "}
         <a href={site.githubUrl} target="_blank" rel="noopener noreferrer">
           github/edonahue
         </a>
       </p>
     </div>
     <div>
-      <span class="site-footer__col-label">Repositories</span>
+      <span class="site-footer__col-label">More</span>
       <div class="site-footer__links">
+        <a href="/source/">Source</a>
+        <a href="/credits/">Credits</a>
         <a href={site.desktopRepoUrl} target="_blank" rel="noopener noreferrer">
-          Desktop Repo
+          Desktop game repo
         </a>
         <a href={site.websiteRepoUrl} target="_blank" rel="noopener noreferrer">
-          Website Repo
+          Website repo
+        </a>
+        <a
+          href={site.buyMeACoffeeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Buy me a coffee
         </a>
       </div>
-    </div>
-    <div>
-      <span class="site-footer__col-label">Art Credits</span>
-      <p>
-        Illustrations by
-        <a
-          href="https://commons.wikimedia.org/wiki/Category:Howard_Pyle%27s_Book_of_Pirates_(1921)"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Howard Pyle
-        </a>
-        {" and "}
-        <a
-          href="https://en.wikipedia.org/wiki/Louis_Rhead"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Louis Rhead
-        </a>{" "}
-        (public domain).
-      </p>
-      <p class="mt-1">
-        <a href="/credits/">Full asset credits &rarr;</a>
-      </p>
     </div>
   </div>
 </footer>

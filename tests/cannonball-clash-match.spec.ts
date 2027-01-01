@@ -239,9 +239,7 @@ test.describe("Cannonball Clash (three.js)", () => {
     await expect(best).toContainText("7");
   });
 
-  test("pause button and then the way back lead to /play/", async ({
-    page,
-  }) => {
+  test("pause button and then the way back lead to /", async ({ page }) => {
     await page.goto(GAME_PATH, { waitUntil: "domcontentloaded" });
     await startGame(page);
 
@@ -249,6 +247,6 @@ test.describe("Cannonball Clash (three.js)", () => {
     await expect(page.locator("#menu")).toBeVisible();
 
     await page.locator("#leave").click();
-    await expect(page).toHaveURL(/\/play\/?$/);
+    await expect(page).toHaveURL((url) => new URL(url).pathname === "/");
   });
 });

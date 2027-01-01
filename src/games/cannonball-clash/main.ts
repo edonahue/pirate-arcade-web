@@ -4,6 +4,8 @@ import {
   BOAT_LENGTH,
   CURSED_POWDER_DURATION,
   PADDLE_BIG_DURATION,
+  POWERUP_TYPE_CURSED_POWDER,
+  POWERUP_TYPE_LARGE_PADDLE,
   WINDOW_HEIGHT,
   type Difficulty,
 } from "./core/constants";
@@ -19,7 +21,9 @@ import {
   keepChoice,
   savedChoice,
   savedNumber,
+  savedText,
 } from "../shared/saved";
+import { tipFor } from "./bonusTip";
 
 const FIXED_STEP = 1 / 60;
 const MAX_STEPS_PER_FRAME = 5;
@@ -35,6 +39,39 @@ const SOUNDS: Readonly<Record<string, string>> = {
   won: "/sounds/cannonball-clash/won.mp3",
   lost: "/sounds/cannonball-clash/lost.mp3",
 };
+
+const TOLD_KEY = "pa-cannonball-told";
+
+function readTold(): Record<string, number> {
+  const raw = savedText(TOLD_KEY, /[a-z0-9:,]*/);
+  const told: Record<string, number> = {};
+  if (raw === null) return told;
+  for (const part of raw.split(",")) {
+    if (!part) continue;
+    const [key, value] = part.split(":");
+    if (
+      (key === "compass" || key === "powder") &&
+      /^[0-9]+$/.test(value ?? "")
+    ) {
+      const n = Number(value);
+      if (Number.isFinite(n) && n >= 0) {
+        told[key] = n;
+      }
+    }
+  }
+  return told;
+}
+
+function writeTold(told: Record<string, number>): void {
+  const parts: string[] = [];
+  for (const key of ["compass", "powder"] as const) {
+    const n = told[key];
+    if (typeof n === "number" && Number.isFinite(n) && n > 0) {
+      parts.push(`${key}:${Math.floor(n)}`);
+    }
+  }
+  keepChoice(TOLD_KEY, parts.join(","));
+}
 let difficulty: Difficulty = savedChoice(
   LEVEL_KEY,
   ["easy", "medium", "hard"] as const,
@@ -95,6 +132,22 @@ export function setupCannonballClash(): void {
   const aiPips = document.querySelector<HTMLElement>("#pips-ai");
   const bonusPlayerEl = document.querySelector<HTMLElement>("#bonus-player");
   const bonusAiEl = document.querySelector<HTMLElement>("#bonus-ai");
+  const bonusTipEl = document.querySelector<HTMLElement>("#bonus-tip");
+  const told = readTold();
+  let tipSecondsLeft = 0;
+
+  const showTip = (text: string): void => {
+    if (!bonusTipEl) return;
+    bonusTipEl.textContent = text;
+    bonusTipEl.hidden = false;
+  };
+
+  const hideTip = (): void => {
+    tipSecondsLeft = 0;
+    if (!bonusTipEl) return;
+    bonusTipEl.hidden = true;
+    bonusTipEl.textContent = "";
+  };
   const no3d = document.querySelector<HTMLElement>("#no-3d");
   const slideHint = document.querySelector<HTMLElement>("#slide-hint");
   const levelsEl = document.querySelector<HTMLElement>("#levels");
@@ -361,6 +414,11 @@ export function setupCannonballClash(): void {
   };
 
   const updateBonus = (): void => {
+    if (won) {
+      if (bonusPlayerEl) bonusPlayerEl.hidden = true;
+      if (bonusAiEl) bonusAiEl.hidden = true;
+      return;
+    }
     const bonus = match.state.bonus;
     const playerLeft = bonus?.player ?? 0;
     const aiLeft = bonus?.ai ?? 0;
@@ -399,6 +457,7 @@ export function setupCannonballClash(): void {
     releaseAllInputs();
     accumulator = 0;
     lastTime = null;
+    hideTip();
     menuApi.open();
     showChrome();
   };
@@ -430,6 +489,7 @@ export function setupCannonballClash(): void {
     updateScores();
     updateBonus();
     clearRally();
+    hideTip();
     if (resultEl) {
       resultEl.hidden = true;
     }
@@ -481,6 +541,7 @@ export function setupCannonballClash(): void {
     updateScores();
     updateBonus();
     clearRally();
+    hideTip();
     if (resultEl) {
       resultEl.hidden = true;
     }
@@ -521,9 +582,28 @@ export function setupCannonballClash(): void {
       let steps = 0;
       while (accumulator >= FIXED_STEP && steps < MAX_STEPS_PER_FRAME) {
         const pointPause = match.state.pointPause;
+        const beforePowerup = match.state.powerup;
         const events = match.step(FIXED_STEP, inputForStep());
         accumulator -= FIXED_STEP;
         steps += 1;
+        const afterPowerup = match.state.powerup;
+        if (!beforePowerup && afterPowerup) {
+          const kind =
+            afterPowerup.type === POWERUP_TYPE_LARGE_PADDLE
+              ? "compass"
+              : "powder";
+          const tip = tipFor(kind, told);
+          if (tip !== null) {
+            showTip(tip);
+            tipSecondsLeft = 3;
+          } else {
+            hideTip();
+          }
+          told[kind] = (told[kind] ?? 0) + 1;
+          writeTold(told);
+        } else if (beforePowerup && !afterPowerup) {
+          hideTip();
+        }
         if (pointPause > 0 && match.state.pointPause <= 0) {
           sound.play("cannon", { volume: 0.55 });
         }
@@ -582,6 +662,7 @@ export function setupCannonballClash(): void {
             slideHint.hidden = true;
           }
           clearRally();
+          hideTip();
           if (newBestThisMatch && bestEl) {
             bestEl.textContent = `Longest rally: ${lastLongest}, a new best`;
           }
@@ -598,6 +679,13 @@ export function setupCannonballClash(): void {
         rallyClearSeconds -= deltaSeconds;
         if (rallyClearSeconds <= 0) {
           clearRally();
+        }
+      }
+
+      if (tipSecondsLeft > 0) {
+        tipSecondsLeft -= deltaSeconds;
+        if (tipSecondsLeft <= 0) {
+          hideTip();
         }
       }
     }

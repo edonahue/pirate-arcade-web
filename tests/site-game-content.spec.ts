@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pygbagGameIds } from "./helpers/gameRegistry";
@@ -17,6 +17,16 @@ const projectLicense = pkg.license || "MIT";
 
 const browserGames = games.filter((g: any) => g.status === "browser-playable");
 const instantGame = browserGames.find((g: any) => g.engine !== "pygbag");
+const postFiles = readdirSync(
+  join(__dirname, "..", "src/content/posts"),
+).filter((f) => /\.(md|mdx)$/.test(f));
+const postCount = postFiles.filter((f) => {
+  const raw = readFileSync(
+    join(__dirname, "..", "src/content/posts", f),
+    "utf-8",
+  );
+  return !/^draft:\s*true/m.test(raw);
+}).length;
 
 type Rect = { x: number; y: number; width: number; height: number };
 function rectanglesDoNotOverlap(a: Rect, b: Rect): boolean {
@@ -40,13 +50,14 @@ test.describe("Site Game Content", () => {
         'a.cta--primary:has-text("Play in Browser")',
       );
       const keepPlayBtn = page.locator(
-        '.game-detail__keep-playing-link--primary:has-text("Play in Browser")',
+        ".game-detail__keep-playing a.chart-card__play",
       );
-      const dlLink = page.locator('a:has-text("Desktop download")');
+      const dlLink = page.locator('a:has-text("Download the old version")');
 
       if (isBrowser) {
         await expect(playBtn.first()).toBeVisible();
         await expect(keepPlayBtn.first()).toBeVisible();
+        await expect(keepPlayBtn.first()).toHaveText(`Play ${game.title}`);
       } else {
         const heroDownload = page.locator(
           '.game-detail__hero-cta a.cta--primary:has-text("Download Desktop Release")',
@@ -79,7 +90,7 @@ test.describe("Site Game Content", () => {
 
       // Only browser-playable games should have launch metadata on play link
       const playLink = page.locator(
-        `.game-detail__keep-playing-link--primary[data-game-launch="true"]`,
+        `.game-detail__keep-playing a.chart-card__play[data-game-launch="true"]`,
       );
       if (game.status === "browser-playable") {
         await expect(playLink.first()).toBeVisible();
@@ -106,48 +117,6 @@ test.describe("Site Game Content", () => {
       expect(src).toBeTruthy();
       expect(src!.startsWith("/images/")).toBe(true);
     }
-  });
-
-  test("play page explains how browser games run", async ({ page }) => {
-    await page.goto("/play/");
-
-    const section = page.locator("#browser-games");
-    await expect(section).toBeVisible();
-    await expect(section).toContainText("How browser games run");
-    await expect(section).toContainText(
-      "start at once with no runtime download",
-    );
-    await expect(section).not.toContainText("cached");
-    await expect(section).not.toContainText("12 MB");
-
-    for (const game of browserGames) {
-      await expect(
-        page.locator(`a[href="${game.browserUrl}"]`).first(),
-      ).toBeVisible();
-    }
-  });
-
-  test("home page stats strip has 2 registry-derived counts", async ({
-    page,
-  }) => {
-    await page.goto("/");
-
-    const statsItems = page.locator(".stats-strip__item");
-    await expect(statsItems).toHaveCount(2);
-
-    const totalLabel = page.locator(
-      '.stats-strip__item:has-text("Total Games")',
-    );
-    await expect(totalLabel.locator(".stats-strip__count")).toHaveText(
-      String(games.length),
-    );
-
-    const browserLabel = page.locator(
-      '.stats-strip__item:has-text("Play in Browser")',
-    );
-    await expect(browserLabel.locator(".stats-strip__count")).toHaveText(
-      String(browserGames.length),
-    );
   });
 
   test("source page license claim matches package.json", async ({ page }) => {
@@ -222,23 +191,19 @@ test.describe("Site Game Content", () => {
         const text = (await facts.textContent()) || "";
         if (game.challenge) {
           expect(text).toContain(
-            `Challenge: ${challengeLabels[game.challenge]}`,
+            `Challenge: ${challengeLabels[game.challenge]}.`,
           );
         }
         if (game.touchDifficultyLabel) {
-          expect(text).toContain(`Touch: ${game.touchDifficultyLabel}`);
+          const shortTouch = game.touchDifficultyLabel.replace(
+            / on touch$/i,
+            "",
+          );
+          expect(text).toContain(`Touch: ${shortTouch}.`);
         }
       } else {
         await expect(facts).toHaveCount(0);
       }
-    }
-  });
-
-  test("status panel shows all games", async ({ page }) => {
-    await page.goto("/play/");
-
-    for (const game of games) {
-      await expect(page.locator(`text=${game.title}`).first()).toBeVisible();
     }
   });
 
@@ -260,16 +225,6 @@ test.describe("Site Game Content", () => {
     }
   });
 
-  test("play page game cards show first-play tips", async ({ page }) => {
-    await page.goto("/play/");
-
-    for (const game of browserGames) {
-      if (!game.firstPlayTip) continue;
-      const card = page.locator(`article:has([data-game-id="${game.id}"])`);
-      await expect(card.locator(".game-card__first-play")).toBeVisible();
-    }
-  });
-
   test("game detail pages show quick-start callout", async ({ page }) => {
     for (const game of games) {
       if (!game.firstPlayTip) continue;
@@ -286,107 +241,19 @@ test.describe("Site Game Content", () => {
     expect(title).toContain("Race to Treasure Island");
   });
 
-  test("homepage has builder credit and proof strip", async ({ page }) => {
-    await page.goto("/");
-
-    // Builder credit link (href may not have trailing slash)
-    await expect(
-      page.locator('.hero__credit a[href*="erichdonahue.com"]'),
-    ).toBeVisible();
-
-    // Proof strip in Experiment section
-    await expect(page.locator("text=Engines").last()).toBeVisible();
-    await expect(page.locator("text=Tests").last()).toBeVisible();
-    await expect(page.locator("text=Release gate").last()).toBeVisible();
-    await expect(page.locator("text=Screenshots").last()).toBeVisible();
-    await expect(page.locator("text=Infrastructure").last()).toBeVisible();
-
-    // Proof strip values should be maintainable (no exact counts)
-    await expect(page.locator("text=Playwright suite")).toBeVisible();
-    await expect(page.locator("text=Multi-step automated")).toBeVisible();
-  });
-
-  test("homepage Rhead vignette does not intersect game cards at desktop", async ({
+  test("the home page shows every browser game with a Play link", async ({
     page,
   }) => {
     await page.goto("/");
 
-    const vignette = page.locator(".vignette--treasure-island");
-    const vignetteBox = await vignette.boundingBox();
-    expect(vignetteBox).not.toBeNull();
-
-    const gameCards = page.locator(".game-chart-frame");
-    const cardCount = await gameCards.count();
-
-    for (let i = 0; i < cardCount; i++) {
-      const cardBox = await gameCards.nth(i).boundingBox();
-      if (cardBox) {
-        expect(rectanglesDoNotOverlap(vignetteBox!, cardBox)).toBe(true);
-      }
-    }
-
-    // Section title and description not overlapped
-    const sectionTitle = page.locator(".section--games .section__title");
-    const sectionDesc = page.locator(".section--games .section__description");
-    const titleBox = await sectionTitle.boundingBox();
-    const descBox = await sectionDesc.boundingBox();
-    if (titleBox) {
-      expect(rectanglesDoNotOverlap(vignetteBox!, titleBox)).toBe(true);
-    }
-    if (descBox) {
-      expect(rectanglesDoNotOverlap(vignetteBox!, descBox)).toBe(true);
-    }
-  });
-
-  test("homepage Pyle experiment art does not cover CTA or proof-strip text", async ({
-    page,
-  }) => {
-    await page.goto("/");
-
-    const art = page.locator(".section__art").last();
-    const artBox = await art.boundingBox();
-    expect(artBox).not.toBeNull();
-
-    // Check proof strip items not covered
-    const proofItems = page.locator(".proof-strip__item");
-    const proofCount = await proofItems.count();
-    for (let i = 0; i < proofCount; i++) {
-      const itemBox = await proofItems.nth(i).boundingBox();
-      if (itemBox) {
-        expect(rectanglesDoNotOverlap(artBox!, itemBox)).toBe(true);
-      }
-    }
-
-    // Check the experiment CTA not covered
-    const cta = page.locator('a[href="/build-log"]').last();
-    const ctaBox = await cta.boundingBox();
-    if (ctaBox) {
-      expect(rectanglesDoNotOverlap(artBox!, ctaBox)).toBe(true);
-    }
-  });
-
-  test("homepage primary CTA is Enter the Arcade", async ({ page }) => {
-    await page.goto("/");
-
-    const primaryCta = page.locator(
-      'a.cta--primary:has-text("Enter the Arcade")',
-    );
-    await expect(primaryCta.first()).toBeVisible();
-  });
-
-  test("play page game grid shows every browser game with a launch CTA", async ({
-    page,
-  }) => {
-    await page.goto("/play/");
-
-    const grid = page.locator("#game-selection .game-grid");
+    const grid = page.locator("#games");
     await expect(grid).toBeVisible();
 
     for (const game of browserGames) {
       const card = grid.locator("article", { hasText: game.title });
       await expect(card).toBeVisible();
       const playLink = card.locator(
-        `a.game-card__play-link[data-game-id="${game.id}"]`,
+        `a.chart-card__play[data-game-id="${game.id}"]`,
       );
       await expect(playLink).toBeVisible();
       await expect(playLink).toHaveAttribute("href", game.browserUrl);
@@ -398,57 +265,6 @@ test.describe("Site Game Content", () => {
       grid.locator("article", { hasText: "Port Royale Tycoon" }),
     ).toHaveCount(0);
     await expect(page.getByText("Port Royale Tycoon")).toHaveCount(0);
-  });
-
-  test("play page hero has primary Play Instantly action with derived instant game", async ({
-    page,
-  }) => {
-    await page.goto("/play/");
-
-    const primaryCta = page.locator(
-      '.hero__actions .cta--primary:has-text("Play Instantly:")',
-    );
-    await expect(primaryCta.first()).toBeVisible();
-    await expect(primaryCta.first()).toHaveAttribute(
-      "href",
-      instantGame.browserUrl,
-    );
-    await expect(primaryCta.first()).toContainText(
-      `Play Instantly: ${instantGame.title}`,
-    );
-  });
-
-  test("play page hero has secondary Help Me Choose action linking to start-here", async ({
-    page,
-  }) => {
-    await page.goto("/play/");
-
-    const secondaryCta = page.locator(
-      '.hero__actions .cta--outline:has-text("Help Me Choose")',
-    );
-    await expect(secondaryCta.first()).toBeVisible();
-    await expect(secondaryCta.first()).toHaveAttribute("href", "#start-here");
-  });
-
-  test("play page hero actions work on mobile viewport", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/play/");
-
-    const primaryCta = page.locator(
-      '.hero__actions .cta--primary:has-text("Play Instantly:")',
-    );
-    const secondaryCta = page.locator(
-      '.hero__actions .cta--outline:has-text("Help Me Choose")',
-    );
-
-    await expect(primaryCta.first()).toBeVisible();
-    await expect(secondaryCta.first()).toBeVisible();
-
-    await expect(primaryCta.first()).toHaveAttribute(
-      "href",
-      instantGame.browserUrl,
-    );
-    await expect(secondaryCta.first()).toHaveAttribute("href", "#start-here");
   });
 
   test("homepage has no stale engine or runtime claims", async ({ page }) => {
@@ -463,7 +279,7 @@ test.describe("Site Game Content", () => {
   }) => {
     await page.goto("/");
 
-    const grid = page.locator(".section--games .game-grid");
+    const grid = page.locator("#games.arcade-grid");
     await expect(grid).toBeVisible();
 
     for (const game of browserGames) {
@@ -472,51 +288,7 @@ test.describe("Site Game Content", () => {
       ).toBeVisible();
     }
 
-    // Removed game appears nowhere; no desktop-only exception exists
     await expect(page.getByText("Port Royale Tycoon")).toHaveCount(0);
-    await expect(page.locator(".desktop-callout")).toHaveCount(0);
-
-    // No duplicate recommendation surfaces remain
-    await expect(page.locator(".recommended-first")).toHaveCount(0);
-    await expect(page.locator(".featured-game")).toHaveCount(0);
-    await expect(page.locator(".start-here")).toHaveCount(0);
-  });
-
-  test("Rhead vignette does not intersect content at tablet width", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 768, height: 900 });
-    await page.goto("/");
-
-    const vignette = page.locator(".vignette--treasure-island");
-    const vignetteBox = await vignette.boundingBox();
-    expect(vignetteBox).not.toBeNull();
-
-    // Section title and description not overlapped
-    const sectionTitle = page.locator(".section--games .section__title");
-    const sectionDesc = page.locator(".section--games .section__description");
-    const titleBox = await sectionTitle.boundingBox();
-    const descBox = await sectionDesc.boundingBox();
-    if (titleBox) {
-      expect(rectanglesDoNotOverlap(vignetteBox!, titleBox)).toBe(true);
-    }
-    if (descBox) {
-      expect(rectanglesDoNotOverlap(vignetteBox!, descBox)).toBe(true);
-    }
-
-    // Document has no horizontal overflow
-    const hasOverflow = await page.evaluate(() => {
-      return (
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth
-      );
-    });
-    expect(hasOverflow).toBe(false);
-
-    // Section description retains practical readable width
-    if (descBox) {
-      expect(descBox.width).toBeGreaterThanOrEqual(300);
-    }
   });
 
   test("about page links to builder sites", async ({ page }) => {
@@ -533,13 +305,19 @@ test.describe("Site Game Content", () => {
     ).toBeVisible();
   });
 
-  test("about page has builder positioning section", async ({ page }) => {
+  test("about page says what the arcade is and who made it", async ({
+    page,
+  }) => {
     await page.goto("/about/");
 
+    await expect(page.locator("text=The Project").first()).toBeVisible();
+    await expect(page.locator("text=Why Pirate Arcade?").first()).toBeVisible();
     await expect(
-      page.locator("text=Product-Minded Engineering").first(),
+      page.locator("text=Made by Erich Donahue").first(),
     ).toBeVisible();
-    await expect(page.locator("text=decision science").first()).toBeVisible();
+    await expect(
+      page.locator("text=four classic arcade games set at sea").first(),
+    ).toBeVisible();
   });
 
   test("source page has engineering proof cards", async ({ page }) => {
@@ -615,13 +393,10 @@ test.describe("Site Game Content", () => {
     );
   });
 
-  test("game detail pages show Behind the build", async ({ page }) => {
+  test("game detail pages do not show Behind the build", async ({ page }) => {
     for (const game of games) {
       await page.goto(`/games/${game.id}/`);
-
-      if (game.demonstrates && game.demonstrates.length > 0) {
-        await expect(page.locator("text=Behind the build")).toBeVisible();
-      }
+      await expect(page.locator("text=Behind the build")).toHaveCount(0);
     }
   });
 
@@ -665,43 +440,35 @@ test.describe("Site Game Content", () => {
     expect(countAll).toBe(countTable);
   });
 
-  test("try-next suggests a different challenge with an explanatory tag", async ({
+  test("keep playing suggests a different challenge for try next", async ({
     page,
   }) => {
-    const challengeLabels: Record<string, string> = {
-      easier: "Easier",
-      balanced: "Balanced",
-      harder: "Harder",
-    };
     const browserPlayable = games.filter(
       (g: any) => g.status === "browser-playable",
     );
     for (const game of browserPlayable) {
       await page.goto(`/games/${game.id}/`);
-      const card = page.locator(".game-detail__keep-playing-card", {
-        hasText: "Try next",
-      });
-      await expect(card).toBeVisible();
-      const tag = await card
-        .locator(".game-detail__keep-playing-tag")
-        .textContent();
-      expect(tag).toContain("Different challenge:");
-      const link = card.locator("a.game-detail__keep-playing-link");
-      const title = (await link.textContent()) || "";
-      const next = browserPlayable.find((g: any) => title.includes(g.title));
+      const keepPlaying = page.locator(".game-detail__keep-playing");
+      await expect(keepPlaying).toBeVisible();
+      const tryLink = keepPlaying.locator("a", { hasText: /^Try / });
+      await expect(tryLink).toBeVisible();
+      const text = (await tryLink.textContent()) || "";
+      const next = browserPlayable.find((g: any) =>
+        text.includes(`Try ${g.title}`),
+      );
       expect(next).toBeTruthy();
       expect(next!.id).not.toBe(game.id);
       expect(next!.challenge).not.toBe(game.challenge);
-      expect(tag).toContain(challengeLabels[next!.challenge]);
     }
   });
 
   test("header support link is icon-only with accessible label and title", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
 
-    const supportLink = page.locator(".support-link");
+    const supportLink = page.locator(".site-header .support-link");
     await expect(supportLink).toBeVisible();
     await expect(supportLink).toHaveAttribute(
       "aria-label",
@@ -718,6 +485,24 @@ test.describe("Site Game Content", () => {
     expect(linkText?.trim()).toContain("Buy me a coffee");
   });
 
+  test("support link is visible in the header at every width and in the footer on phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/");
+
+    await expect(page.locator(".site-header .support-link")).toBeVisible();
+    await expect(
+      page.locator(
+        '.site-footer a[href="https://buymeacoffee.com/erichdonahue"]',
+      ),
+    ).toBeVisible();
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+    await expect(page.locator(".site-header .support-link")).toBeVisible();
+  });
+
   test("metadata descriptions within reasonable length and contain registry-derived counts", async ({
     page,
   }) => {
@@ -725,7 +510,6 @@ test.describe("Site Game Content", () => {
       { path: "/", maxLen: 200 },
       { path: "/about/", maxLen: 200 },
       { path: "/source/", maxLen: 300 },
-      { path: "/play/", maxLen: 200 },
     ];
 
     for (const { path, maxLen } of pages) {
@@ -736,9 +520,8 @@ test.describe("Site Game Content", () => {
       expect(desc).toBeTruthy();
       expect(desc!.length).toBeLessThanOrEqual(maxLen);
 
-      // Homepage and Play page descriptions should contain derived browser count
-      if (path === "/" || path === "/play/") {
-        expect(desc).toContain(String(browserGames.length));
+      if (path === "/") {
+        expect(desc).toContain("four");
       }
     }
 
@@ -753,34 +536,24 @@ test.describe("Site Game Content", () => {
     }
   });
 
-  test("font links load Cinzel, Inter, and IBM Plex Mono", async ({ page }) => {
+  test("letters come from our own server", async ({ page }) => {
     await page.goto("/");
 
-    // Check live font link (preload with onload) - first stylesheet link to Google Fonts
-    const liveLink = page
-      .locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]')
-      .first();
-    await expect(liveLink).toHaveAttribute("href", /family=Cinzel/);
-    await expect(liveLink).toHaveAttribute("href", /family=Inter/);
-    await expect(liveLink).toHaveAttribute("href", /family=IBM\+Plex\+Mono/);
-  });
-
-  test("proof strip does not overflow on mobile", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-
-    const proofStrip = page.locator(".proof-strip");
-    await expect(proofStrip).toBeVisible();
-
-    const box = await proofStrip.boundingBox();
-    expect(box?.width).toBeLessThanOrEqual(390);
+    await expect(
+      page.locator('link[href*="fonts.googleapis.com"]'),
+    ).toHaveCount(0);
+    await expect(
+      page.locator(
+        'link[rel="preload"][href="/fonts/libre-baskerville.woff2"]',
+      ),
+    ).toHaveCount(1);
   });
 
   test("game cards do not overflow on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
-    const gameGrid = page.locator(".game-grid");
+    const gameGrid = page.locator(".arcade-grid");
     await expect(gameGrid).toBeVisible();
 
     const box = await gameGrid.boundingBox();
@@ -816,141 +589,13 @@ test.describe("Site Game Content", () => {
     await expect(page.locator(".game-detail__sidebar")).toHaveCount(0);
   });
 
-  test("play page section IDs exist and are not nested", async ({ page }) => {
-    await page.goto("/play/");
-
-    const ids = [
-      "game-selection",
-      "browser-games",
-      "desktop-collection",
-      "roadmap",
-      "captains-log",
-    ];
-    for (const id of ids) {
-      await expect(page.locator(`#${id}`)).toHaveCount(1);
-    }
-
-    // #desktop-collection not inside #browser-games
-    const browserGames = page.locator("#browser-games");
-    await expect(browserGames.locator("#desktop-collection")).toHaveCount(0);
-
-    // #roadmap not inside #browser-games
-    await expect(browserGames.locator("#roadmap")).toHaveCount(0);
-
-    // .status-panel not inside #browser-games
-    await expect(browserGames.locator(".status-panel")).toHaveCount(0);
-
-    // #captains-log not inside #browser-games
-    await expect(browserGames.locator("#captains-log")).toHaveCount(0);
-  });
-
-  test("status matrix compares load, challenge, touch, and audio", async ({
-    page,
-  }) => {
-    await page.goto("/play/");
-
-    const table = page.locator(".status-panel__table");
-    await expect(table).toBeVisible();
-
-    for (const header of ["Game", "Load", "Challenge", "Touch", "Audio"]) {
-      await expect(table.locator("th", { hasText: header })).toBeVisible();
-    }
-
-    // Check each row's Touch column has correct difficulty labels
-    const rows = table.locator("tbody tr");
-    const rowCount = await rows.count();
-    expect(rowCount).toBe(4);
-
-    for (let i = 0; i < rowCount; i++) {
-      const row = rows.nth(i);
-      const touchCell = row.locator("td").nth(3); // Touch column is 4th (0-indexed: 3)
-      const touchText = await touchCell.textContent();
-
-      // All games should have touch difficulty labels, not Desktop-native
-      expect(touchText).not.toContain("Desktop-native");
-
-      // Specific touch difficulty labels per game position
-      if (i === 0) {
-        // Cannonball Clash: Easiest on touch
-        expect(touchText).toContain("Easiest on touch");
-      } else if (i === 1) {
-        // Treasure Cove: Medium on touch
-        expect(touchText).toContain("Medium on touch");
-      } else if (i === 2) {
-        // Kraken's Wake: Medium on touch
-        expect(touchText).toContain("Medium on touch");
-      } else if (i === 3) {
-        // Race to Treasure Island: Medium on touch
-        expect(touchText).toContain("Medium on touch");
-      } else {
-        throw new Error(`Unexpected status matrix row ${i}`);
-      }
-    }
-
-    // Challenge labels from explicit challenge metadata - check from body text
-    const bodyText = await table.textContent();
-    expect(bodyText).toContain("Easier");
-    expect(bodyText).toContain("Balanced");
-    expect(bodyText).toContain("Harder");
-  });
-
-  test("play page no horizontal overflow on mobile", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/play/");
-
-    const hasOverflow = await page.evaluate(() => {
-      return (
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth
-      );
-    });
-    expect(hasOverflow).toBe(false);
-
-    // Load badges remain visible on game cards
-    await expect(
-      page.locator(".game-card__load-badge--instant").first(),
-    ).toBeVisible();
-    if (hasPythonGame) {
-      await expect(
-        page.locator(".game-card__load-badge--runtime").first(),
-      ).toBeVisible();
-    }
-
-    // Game-selection inner padding does not force overflow
-    const inner = page.locator(".game-selection__inner");
-    const box = await inner.boundingBox();
-    expect(box?.width).toBeLessThanOrEqual(390);
-
-    // In-page anchor destinations retain positive scroll-margin-top
-    const scrollMargin = await page
-      .locator("#browser-games")
-      .evaluate((el) => window.getComputedStyle(el).scrollMarginTop);
-    expect(parseFloat(scrollMargin)).toBeGreaterThan(0);
-  });
-
-  test("status panel scrolls horizontally rather than overflowing", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/play/");
-
-    const wrapper = page.locator(".status-panel__table-wrapper");
-    await expect(wrapper).toBeVisible();
-
-    // Check that overflow-x is auto (scrollable)
-    const overflowX = await wrapper.evaluate(
-      (el) => getComputedStyle(el).overflowX,
-    );
-    expect(overflowX).toBe("auto");
-  });
-
   test("header support/theme/nav controls remain visible and non-overlapping", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
-    const supportLink = page.locator(".support-link");
+    const supportLink = page.locator(".site-header .support-link");
     const themeToggle = page.locator(".theme-toggle");
     const nav = page.locator(".site-nav");
 
@@ -961,24 +606,6 @@ test.describe("Site Game Content", () => {
     // Check no horizontal overflow
     const bodyWidth = await page.evaluate(() => document.body.scrollWidth);
     expect(bodyWidth).toBeLessThanOrEqual(390);
-  });
-
-  test("screenshot captions remain visible and not clipped", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-
-    const captions = page.locator(".game-card__screenshot-caption");
-    const count = await captions.count();
-    expect(count).toBeGreaterThan(0);
-
-    for (let i = 0; i < count; i++) {
-      const caption = captions.nth(i);
-      await expect(caption).toBeVisible();
-      const box = await caption.boundingBox();
-      expect(box?.width).toBeLessThanOrEqual(390);
-    }
   });
 
   test("JSON-LD schema is valid on homepage", async ({ page }) => {
@@ -1052,7 +679,7 @@ test.describe("Site Game Content", () => {
   });
 
   test("every page has OG title, description, and image", async ({ page }) => {
-    const paths = ["/", "/play/", "/about/", "/source/"];
+    const paths = ["/", "/about/", "/source/"];
     for (const game of games) {
       paths.push(`/games/${game.id}/`);
     }
@@ -1075,6 +702,128 @@ test.describe("Site Game Content", () => {
     }
   });
 
+  test("first Play button is inside the screen at 375 by 667", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/");
+
+    const play = page
+      .locator("#games .chart-card")
+      .first()
+      .locator(".chart-card__play");
+    await expect(play).toBeVisible();
+
+    const box = await play.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) {
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(375);
+      expect(box.y + box.height).toBeLessThanOrEqual(667);
+    }
+  });
+
+  test("saved best score shows with comma and hidden without one", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("pa-cannonball-rally", "4210");
+    });
+    await page.goto("/");
+
+    const shown = page.locator(
+      '.chart-card__best[data-best-key="pa-cannonball-rally"]',
+    );
+    await expect(shown).toBeVisible();
+    await expect(shown).toHaveText("Longest rally 4,210");
+
+    const hidden = page.locator(
+      '.chart-card__best[data-best-key="pa-treasure-score"]',
+    );
+    await expect(hidden).toBeHidden();
+    await expect(hidden).toHaveText("");
+  });
+
+  test("game pages show their plate figure and the race page has none", async ({
+    page,
+  }) => {
+    const expected: Record<string, { title: string; record: string }> = {
+      "cannonball-clash": {
+        title: "The Cannon Shot",
+        record: "https://www.rijksmuseum.nl/en/collection/SK-C-244",
+      },
+      "krakens-wake": {
+        title: "Model of the William Rex",
+        record: "https://www.rijksmuseum.nl/en/collection/NG-MC-651",
+      },
+      "treasure-cove": {
+        title: "El Morro, San Juan, Puerto Rico",
+        record: "https://www.loc.gov/item/2016806692/",
+      },
+    };
+
+    for (const [id, info] of Object.entries(expected)) {
+      await page.goto(`/games/${id}/`);
+      const figure = page.locator("figure.plate");
+      await expect(figure).toBeVisible();
+      await expect(figure.locator("img")).toBeVisible();
+      await expect(figure.locator(".plate__title")).toHaveText(info.title);
+      const link = figure.locator(`a[href="${info.record}"]`);
+      await expect(link).toBeVisible();
+    }
+
+    await page.goto("/games/race-to-treasure-island/");
+    await expect(page.locator(".plate")).toHaveCount(0);
+  });
+
+  test("keep playing links stack on mobile and are at least 44px high", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/games/cannonball-clash/");
+
+    const links = page.locator(".game-detail__keep-playing-links a");
+    const count = await links.count();
+    expect(count).toBeGreaterThanOrEqual(3);
+
+    let lastBottom = -1;
+    for (let i = 0; i < count; i++) {
+      const box = await links.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      if (box) {
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        if (i > 0) {
+          expect(box.y).toBeGreaterThanOrEqual(lastBottom - 1);
+        }
+        lastBottom = box.y + box.height;
+      }
+    }
+  });
+
+  test("build log shows ship log entries with dates, newest first", async ({
+    page,
+  }) => {
+    await page.goto("/build-log/");
+
+    const entries = page.locator(".ship-log__entry");
+    const count = await entries.count();
+    expect(count).toBe(postCount);
+
+    const dates: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const time = entries.nth(i).locator("time[datetime]");
+      await expect(time).toBeVisible();
+      const dt = await time.getAttribute("datetime");
+      expect(dt).toBeTruthy();
+      dates.push(new Date(dt!).getTime());
+    }
+
+    for (let i = 1; i < dates.length; i++) {
+      expect(dates[i - 1]).toBeGreaterThanOrEqual(dates[i]);
+    }
+  });
+
   test.describe("Semantic Regression", () => {
     test("load badges are mutually exclusive per engine type", async ({
       page,
@@ -1084,58 +833,25 @@ test.describe("Site Game Content", () => {
 
         const hasInstantStart =
           (await page.locator('.chip:has-text("Instant start")').count()) > 0;
+        const hasPlayableInBrowser =
+          (await page
+            .locator('.chip:has-text("Playable in browser")')
+            .count()) > 0;
         const hasRuntimeLoad =
           (await page
             .locator('.chip.chip--pygbag:has-text("Runtime load")')
             .count()) > 0;
-        const hasDesktopDownload =
-          (await page
-            .locator('.chip.chip--desktop:has-text("Desktop download")')
-            .count()) > 0;
 
-        // Pygbag games: Runtime load present, Instant start absent
+        expect(hasInstantStart).toBe(false);
+        expect(hasPlayableInBrowser).toBe(false);
+
+        // Pygbag games: Runtime load present
         if (game.engine === "pygbag") {
-          await expect(hasRuntimeLoad).toBe(true);
-          await expect(hasInstantStart).toBe(false);
+          expect(hasRuntimeLoad).toBe(true);
         }
-        // three.js games: Instant start present, Runtime load absent
+        // three.js games: no Runtime load
         if (game.engine === "three") {
-          await expect(hasInstantStart).toBe(true);
-          await expect(hasRuntimeLoad).toBe(false);
-        }
-      }
-    });
-
-    test("StatusPanel Touch column has correct difficulty labels", async ({
-      page,
-    }) => {
-      await page.goto("/play/");
-
-      for (const game of games) {
-        if (game.status !== "browser-playable") continue;
-
-        const touchCell = page
-          .locator(`td.status-panel__game-name:has-text("${game.title}")`)
-          .locator("..")
-          .locator("td")
-          .nth(3); // Touch column is 4th
-
-        const touchText = await touchCell.textContent();
-
-        // Pygbag games: touch difficulty labels
-        if (game.engine === "pygbag") {
-          await expect(touchText).not.toContain("Desktop-native");
-          if (game.id === "cannonball-clash") {
-            await expect(touchText).toContain("Easiest on touch");
-          } else if (game.id === "treasure-cove") {
-            await expect(touchText).toContain("Medium on touch");
-          } else if (game.id === "krakens-wake") {
-            await expect(touchText).toContain("Medium on touch");
-          }
-        }
-        // Race game: "Medium on touch"
-        if (game.id === "race-to-treasure-island") {
-          await expect(touchText).toContain("Medium on touch");
+          expect(hasRuntimeLoad).toBe(false);
         }
       }
     });

@@ -6,7 +6,6 @@ import { site } from "../data/profile";
 import { games } from "../data/games";
 import { webPageNode } from "../lib/schema";
 import { isWebNative } from "../lib/gameLaunch";
-import { publicDomainArt } from "../data/publicDomainArt";
 
 const browserGames = games.filter((g) => g.status === "browser-playable");
 const webNativeGames = browserGames.filter((g) => isWebNative(g));
@@ -19,7 +18,7 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
   jsonLd={[
     webPageNode(
       "/source/",
-      "Source Code and Releases — Pirate Arcade",
+      "Source Code and Releases: Pirate Arcade",
       "Source code and engineering proof for Pirate Arcade. Two repos, automated release gate, a three.js engine, screenshot validation, and deterministic test hooks.",
       "WebPage",
     ),
@@ -27,7 +26,6 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
 >
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Code &amp; Releases</p>
       <h1 class="section__title">Source &amp; Roadmap</h1>
       <p class="section__description">
         All code is open source under the MIT license. Contributions, issues,
@@ -146,7 +144,6 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
 
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Proof</p>
       <h2 class="section__title">Engineering Discipline</h2>
       <p class="section__description">
         The project uses a 29-check automated fast gate, extended for full
@@ -181,7 +178,7 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
       <div class="engineering-proof__card">
         <h3 class="engineering-proof__title">Deterministic Test Hooks</h3>
         <p class="engineering-proof__desc">
-          Seeded RNG, debug globals, Captains Log, input capture, and prewarm
+          Seeded RNG, debug globals, the play log, and input capture
           instrumentation for reproducible validation.
         </p>
       </div>
@@ -211,8 +208,8 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
       <div class="engineering-proof__card">
         <h3 class="engineering-proof__title">CSP &amp; Header Hygiene</h3>
         <p class="engineering-proof__desc">
-          Per-route CSP in <code>_headers</code>; <code>unsafe-eval</code>
-          only on <code>/play/*</code>; global CSP is strict.
+          Per-route CSP in <code>_headers</code>; <code>unsafe-eval</code> only
+          on <code>/play/*</code>; global CSP is strict.
         </p>
       </div>
       <div class="engineering-proof__card">
@@ -227,14 +224,11 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
 
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Experiment</p>
       <h2 class="section__title">AI Development Stack</h2>
       <p class="section__description">
-        Every tool used to build this project was free-to-use: open-source
-        frameworks, free-tier cloud services, and local hardware. No paid AI
-        models, no cloud compute, no subscriptions. The {browserGames.length}{" "}
-        browser {browserGames.length === 1 ? "game runs" : "games run"} on
-        three.js.
+        Free models develop and build the code, human and machine review. The
+        rest is open source software, free hosting and the computers at home.
+        The {browserGames.length} browser games run on three.js.
       </p>
     </div>
 
@@ -242,7 +236,7 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
       <h2 class="section__title">Model Run Observations</h2>
       <p class="section__description">
         Notes on what each model was asked to generate and how well it
-        performed. These are historical session notes, not benchmarks — they
+        performed. These are historical session notes, not benchmarks. They
         cover the initial game and website work, not later site sessions.
       </p>
     </div>
@@ -250,21 +244,20 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
     <ModelObservations />
 
     <p class="text-center mt-2" style="font-size:0.8125rem;color:var(--muted);">
-      See the
+      See the{" "}
       <a
         href="https://github.com/edonahue/pirate-arcade-web/blob/main/EXPERIMENT.md"
         target="_blank"
         rel="noopener noreferrer"
       >
         full experiment log
-      </a>
+      </a>{" "}
       in the website repo for the complete methodology.
     </p>
   </section>
 
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Documentation</p>
       <h2 class="section__title">Project Docs</h2>
       <p class="section__description">
         Detailed documentation for the experiment methodology, asset inventory,
@@ -352,82 +345,16 @@ const webNativeGames = browserGames.filter((g) => isWebNative(g));
 
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Art &amp; Attribution</p>
-      <h2 class="section__title">Public-Domain Illustrations</h2>
+      <h2 class="section__title">Pictures</h2>
       <p class="section__description">
-        This site uses public-domain pirate and Treasure Island illustrations by
-        Howard Pyle (1853–1911) and Louis Rhead (1857–1926). Howard Pyle's
-        illustrations are from <em>Howard Pyle's Book of Pirates</em> (1921).
-        Louis Rhead's illustration is from the 1915 edition of
-        <em>Treasure Island</em> by Robert Louis Stevenson (Project Gutenberg).
-        All are public domain in the United States. See
-        <a href="/credits">the Credits page</a>
-        for the full breakdown or
-        <a
-          href="https://github.com/edonahue/pirate-arcade-web/blob/main/ASSET_CREDITS.md"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          ASSET_CREDITS.md
-        </a>
-        for the complete inventory.
+        All pictures and sounds are on the Credits page, with their makers and
+        licenses. <a href="/credits/">Credits</a>
       </p>
     </div>
-
-    <div class="art-provenance-grid">
-      {publicDomainArt.map((art) => (
-        <article class="art-provenance-card">
-          <img
-            src={`/images/art/${art.filename}`}
-            alt={art.alt}
-            width={art.width}
-            height={art.height}
-            loading="lazy"
-            class="art-provenance__image"
-          />
-          <div class="art-provenance__meta">
-            <h3 class="art-provenance__title">{art.title}</h3>
-            <p class="art-provenance__desc">{art.alt}</p>
-            <dl class="art-provenance__details">
-              <dt>Author</dt>
-              <dd>{art.author}</dd>
-              <dt>Year</dt>
-              <dd>{art.year}</dd>
-              <dt>Collection</dt>
-              <dd>{art.collection}</dd>
-              <dt>License</dt>
-              <dd>{art.license}</dd>
-              <dt>Source</dt>
-              <dd>
-                <a
-                  href={art.sourcePage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {art.sourcePage.includes("wikimedia.org")
-                    ? "Wikimedia Commons"
-                    : art.sourcePage.includes("gutenberg.org")
-                      ? "Project Gutenberg"
-                      : "Source"}
-                </a>
-              </dd>
-            </dl>
-          </div>
-        </article>
-      ))}
-    </div>
-
-    <p class="art-provenance__note">
-      All images are optimized WebP conversions of the original public-domain
-      scans. They are used decoratively on this site (hero backgrounds, section
-      accents) with <code>aria-hidden="true"</code> or empty alt where
-      appropriate.
-    </p>
   </section>
 
   <section class="section section--pyle">
     <div class="section__header">
-      <p class="section__eyebrow">Maker</p>
       <h2 class="section__title">Built by {site.author}</h2>
       <p class="section__description">
         {site.authorDescription} This project is my public workbench for

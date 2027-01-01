@@ -127,8 +127,7 @@ export const tooling: ToolingEntry[] = [
     category: "hardware",
     usedFor: ["All development", "AI model inference", "Builds and testing"],
     cost: "already-owned",
-    notes:
-      "Local consumer workstation. No cloud compute, no GPU instances, no paid compute used for any development or AI inference task in this project.",
+    notes: "Local consumer workstation for development, builds and tests.",
     status: "current",
     asOf: "2026-09",
   },
@@ -157,7 +156,7 @@ export const tooling: ToolingEntry[] = [
     ],
     cost: "free",
     notes:
-      "All four games built with Python 3.10+ and Pygame 2.5.0+. All graphics and audio are generated procedurally at runtime — no external asset files required.",
+      "All four games built with Python 3.10+ and Pygame 2.5.0+. All graphics and audio are generated procedurally at runtime, no external asset files required.",
     status: "current",
     asOf: "2026-09",
   },
@@ -192,11 +191,11 @@ export const tooling: ToolingEntry[] = [
 //
 // Coverage ends with the initial game implementations, the website
 // scaffold, and early Race polish work. Later site sessions are not yet
-// recorded here — do not backfill provenance from guesswork.
+// recorded here, do not backfill provenance from guesswork.
 export const modelRuns: ModelRun[] = [
   {
     model: "DeepSeek V4 Flash Free",
-    task: "Cannonball Clash (Pong variant) — full game implementation",
+    task: "Cannonball Clash (Pong variant): full game implementation",
     era: "historical",
     observed: [
       "First-pass implementation was functional but lacked collision edge cases",
@@ -206,7 +205,7 @@ export const modelRuns: ModelRun[] = [
   },
   {
     model: "DeepSeek V4 Flash Free",
-    task: "Treasure Cove (Breakout variant) — brick layout and ball physics",
+    task: "Treasure Cove (Breakout variant): brick layout and ball physics",
     era: "historical",
     observed: [
       "Solid first-pass brick generation and collision detection",
@@ -216,7 +215,7 @@ export const modelRuns: ModelRun[] = [
   },
   {
     model: "Nemotron 3 Super Free",
-    task: "Kraken's Wake (Asteroids variant) — ship movement and enemy AI",
+    task: "Kraken's Wake (Asteroids variant): ship movement and enemy AI",
     era: "historical",
     observed: [
       "Ship movement was functional but acceleration curve felt wrong",
@@ -226,7 +225,7 @@ export const modelRuns: ModelRun[] = [
   },
   {
     model: "Big Pickle OpenCode Zen",
-    task: "Astro website scaffold — layout, components, styles",
+    task: "Astro website scaffold: layout, components, styles",
     era: "historical",
     observed: [
       "Clean component structure and CSS generation",
@@ -240,24 +239,24 @@ export const modelRuns: ModelRun[] = [
     era: "historical",
     observed: [
       "Generated reasonable first-draft markdown structure",
-      "Tone needed human adjustment — AI defaulted to marketing language",
+      "Tone needed human adjustment. AI defaulted to marketing language.",
       "Factual claims needed verification against actual project state",
     ],
   },
   {
     model: "DeepSeek V4 Flash Free",
-    task: "Race to Treasure Island (Phaser racer) — game scene, physics, AI rival",
+    task: "Race to Treasure Island (Phaser racer): game scene, physics, AI rival",
     era: "historical",
     observed: [
       "Generated a functional Phaser 3 scene with boost/wind/overtake mechanics",
       "Rival AI path and deterministic seed logic needed manual refinement",
       "Obstacle collision and bump mechanic required multiple iteration cycles",
-      "Debug hooks added for deterministic testability — useful pattern",
+      "Debug hooks added for deterministic testability, useful pattern.",
     ],
   },
   {
     model: "DeepSeek V4 Flash Free",
-    task: "Race to Treasure Island — HUD, overlays, finish, touch controls",
+    task: "Race to Treasure Island: HUD, overlays, finish, touch controls",
     era: "historical",
     observed: [
       "HUD layout and boost meter generation were solid on first attempt",

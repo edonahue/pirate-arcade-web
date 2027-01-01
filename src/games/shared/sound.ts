@@ -67,6 +67,7 @@ export function createSound(
   unlock(): void;
   play(name: string, options?: PlayOptions): void;
   setSea(on: boolean): void;
+  rumble(options?: { after?: number; volume?: number }): void;
   hush(): void;
   setMuted(muted: boolean): void;
   readonly muted: boolean;
@@ -86,6 +87,7 @@ export function createSound(
   let isMuted = muted;
   let seaWanted = false;
   let sea: Sea | null = null;
+  let rumbleNoise: AudioBuffer | null = null;
 
   const startSource = (
     buffer: AudioBuffer,
@@ -251,6 +253,69 @@ export function createSound(
     }
   };
 
+  const rumbleNoiseBuffer = (ctx: AudioContext): AudioBuffer => {
+    if (rumbleNoise) {
+      return rumbleNoise;
+    }
+    const rate = ctx.sampleRate || 44100;
+    const noise = ctx.createBuffer(1, Math.floor(rate * 4), rate);
+    const channel = noise.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < channel.length; i += 1) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      channel[i] = last * 3.5;
+    }
+    rumbleNoise = noise;
+    return noise;
+  };
+
+  const rumble = (options: { after?: number; volume?: number } = {}): void => {
+    if (isMuted || !context || !compressor) {
+      return;
+    }
+    try {
+      const ctx = context;
+      const rawAfter = options.after ?? 0;
+      const after = Number.isFinite(rawAfter) ? Math.max(0, rawAfter) : 0;
+      const rawVolume = options.volume ?? 0.9;
+      const volume = Number.isFinite(rawVolume) ? rawVolume : 0.9;
+      const start = ctx.currentTime + after;
+
+      const source = ctx.createBufferSource();
+      source.buffer = rumbleNoiseBuffer(ctx);
+      source.playbackRate.value = 0.85 + Math.random() * 0.25;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 900;
+      if (typeof filter.frequency.setValueAtTime === "function") {
+        filter.frequency.setValueAtTime(900, start);
+      }
+      filter.frequency.linearRampToValueAtTime(180, start + 3);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(volume, start + 0.08);
+      gain.gain.linearRampToValueAtTime(volume * 0.45, start + 0.5);
+      gain.gain.linearRampToValueAtTime(volume * 0.7, start + 0.9);
+      gain.gain.linearRampToValueAtTime(0, start + 3.6);
+
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(compressor);
+
+      sources.add(source);
+      source.onended = (): void => {
+        sources.delete(source);
+      };
+      source.start(start);
+      source.stop(start + 3.7);
+    } catch {
+      // Audio is optional.
+    }
+  };
+
   const ensureContext = (): AudioContext | null => {
     if (context) {
       return context;
@@ -270,6 +335,7 @@ export function createSound(
       node.connect(ctx.destination);
       context = ctx;
       compressor = node;
+      rumbleNoise = null;
       return ctx;
     } catch {
       context = null;
@@ -375,6 +441,7 @@ export function createSound(
         startSea();
       }
     },
+    rumble,
     hush,
     setMuted(value: boolean): void {
       if (value === isMuted) {

@@ -146,12 +146,6 @@ const CHECKS = {
     cmdParts: ["npm", "run", "test:ipad-layout"],
     group: "browser",
   },
-  prewarm: {
-    name: "Game prewarm",
-    cmd: "npm run test:game-prewarm",
-    cmdParts: ["npm", "run", "test:game-prewarm"],
-    group: "browser",
-  },
   captainslog: {
     name: "Captain's Log",
     cmd: "npm run test:captains-log",
@@ -202,7 +196,6 @@ const FULL_IDS = [
   "a11y",
   "mobilelayout",
   "ipadlayout",
-  "prewarm",
   "captainslog",
   "lhci",
 ];

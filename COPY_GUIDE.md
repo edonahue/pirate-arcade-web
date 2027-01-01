@@ -10,7 +10,7 @@ The site has distinct tonal zones. Match your writing to the zone.
 
 | Zone                            | Pages                                  | Tone                               | Pirate Flavor                                                                                                                                                  |
 | ------------------------------- | -------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Play Surface**                | `/`, `/play/`, `/games/*/`             | Playful, arcade-forward, clear     | Restrained. Nautical metaphors OK when they clarify. No "arrr," "matey," "scallywag," "yo-ho-ho," "shiver me timbers," "captain" (except literal game titles). |
+| **Play Surface**                | `/`, `/games/*/`                       | Playful, arcade-forward, clear     | Restrained. Nautical metaphors OK when they clarify. No "arrr," "matey," "scallywag," "yo-ho-ho," "shiver me timbers," "captain" (except literal game titles). |
 | **Game Detail**                 | `/games/[id]/`                         | Instructional first, flavor second | Allowed in descriptions. Controls/availability must be literal.                                                                                                |
 | **About**                       | `/about/`                              | Plainspoken, zero pirate voice     | None. No "arrr," "matey," "scallywag," "yo-ho-ho," "shiver me timbers," "captain" (unless literal), "set sail," "shipshape," "treasure map."                   |
 | **Build Log / Technical**       | `/build-log/*/`                        | Plain technical writing            | None. Allowed: literal terms like "pirate-themed visuals," "Howard Pyle pirate illustrations," game titles.                                                    |
@@ -47,7 +47,7 @@ All per-game copy should live in `src/data/games.json` and typed in `games.ts`. 
 | `touchControls`        | Plain list for touch summary       | "Slide ship up/down • START • PAUSE"                       |
 | `keyboardControls`     | Plain list for keyboard summary    | "ArrowUp/W — move up • ArrowDown/S — move down"            |
 | `tips`                 | 1-2 practical tips                 | "AI ramps up. Power-ups make paddle bigger."               |
-| `firstPlayTip`         | One-liner for /play/ page          | "Slide ship up/down, tap START. Easiest on touch."         |
+| `firstPlayTip`         | One-liner for the game's page      | "Slide ship up/down, tap START. Easiest on touch."         |
 | `touchDifficultyLabel` | Badge text                         | "Easiest on touch" / "Medium on touch" / "Harder on touch" |
 | `availabilityNote`     | One-liner for game detail page     | "Playable in browser now."                                 |
 | `seoDescription`       | Meta description (150-160 chars)   | "Play Cannonball Clash in your browser..."                 |

@@ -9,7 +9,6 @@ const gamesPath = resolve("src/data/games.json");
 const gamesMeta = JSON.parse(readFileSync(gamesPath, "utf-8"));
 
 const EXTRA_STATIC_PATHS = [
-  "/play/",
   ...gamesMeta
     .filter((g) => g.status === "browser-playable")
     .map((g) => `/play/${g.id}/`),
@@ -71,7 +70,6 @@ function frontmatterDate(source) {
 
 const lastmod = new Map([
   ["/", "2026-06-01"],
-  ["/play/", "2026-06-01"],
   ["/about/", "2026-06-01"],
   ["/source/", "2026-06-01"],
   ["/build-log/", "2026-06-01"],

@@ -5,7 +5,6 @@ module.exports = {
       startServerCommand: "astro preview --ignore-lock --port 4321",
       url: [
         "http://localhost:4321/",
-        "http://localhost:4321/play/",
         "http://localhost:4321/play/cannonball-clash/",
         "http://localhost:4321/play/treasure-cove/",
         "http://localhost:4321/play/krakens-wake/",

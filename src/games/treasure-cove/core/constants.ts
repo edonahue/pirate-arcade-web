@@ -87,3 +87,9 @@ export const STAGE_NAMES: Record<number, string> = {
   2: "Inner Fortress",
   3: "Treasure Vault",
 };
+
+export const AIM_QUIET_SECONDS = 3;
+export const AIM_MAX_BRICKS = 3;
+export const AIM_MAX_TURN_DEGREES = 30;
+export const AIM_BASE_TURN_DEGREES = 10;
+export const AIM_TURN_PER_QUIET_SECOND = 3;

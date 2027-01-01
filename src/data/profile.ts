@@ -2,7 +2,7 @@ export const site = {
   title: "Pirate Arcade",
   description:
     "A pirate-themed arcade collection and an experiment in zero-cost AI-assisted development. Built using OpenCode, free-to-use models, local hardware, and open source infrastructure.",
-  tagline: "Retro arcade, reimagined. Built in the open.",
+  tagline: "Classic arcade games, set at sea.",
   url: "https://pirate-arcade.com",
   author: "Erich Donahue",
   authorUrl: "https://erichdonahue.com",
@@ -12,6 +12,5 @@ export const site = {
   websiteRepoUrl: "https://github.com/edonahue/pirate-arcade-web",
   desktopRepoUrl: "https://github.com/edonahue/pirate-arcade",
   buyMeACoffeeUrl: "https://buymeacoffee.com/erichdonahue",
-  authorDescription:
-    "Decision science, data products, practical systems, and creative technical work built in the open. Exploring AI-assisted development as a force multiplier for product-minded engineering.",
+  authorDescription: "I work in decision science, data products and software.",
 } as const;

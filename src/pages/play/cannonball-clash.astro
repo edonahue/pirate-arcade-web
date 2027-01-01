@@ -5,7 +5,7 @@ import { site } from "../../data/profile";
 import { absoluteUrl, canonicalPath } from "../../lib/site";
 
 const game = games.find((g) => g.id === "cannonball-clash")!;
-const title = `${game.title} — Pirate Arcade`;
+const title = `${game.title}: Pirate Arcade`;
 const description = game.seoDescription ?? "";
 const canonicalUrl = new URL(
   canonicalPath(Astro.url.pathname),
@@ -148,6 +148,8 @@ const ogImageUrl = absoluteUrl(game.screenshot ?? "/og-image.png");
     <div id="rally" role="status" hidden></div>
 
     <p id="result" role="status" hidden></p>
+
+    <p id="bonus-tip" role="status" hidden></p>
 
     <script>
       import { setupCannonballClash } from "../../games/cannonball-clash/main";
@@ -337,10 +339,11 @@ const ogImageUrl = absoluteUrl(game.screenshot ?? "/og-image.png");
     padding: 0.75rem 2rem;
     border: 1px solid #ffcb7d;
     border-radius: 8px;
-    background: rgba(12, 20, 34, 0.85);
-    color: #ffcb7d;
+    background: #ffcb7d;
+    color: #0c1422;
     font-family: inherit;
     font-size: 1rem;
+    font-weight: 700;
     letter-spacing: 0.08em;
     cursor: pointer;
     touch-action: manipulation;
@@ -349,7 +352,7 @@ const ogImageUrl = absoluteUrl(game.screenshot ?? "/og-image.png");
 
   @media (hover: hover) {
     #start:hover {
-      background: rgba(60, 48, 40, 0.92);
+      background: #ffdca3;
     }
   }
 
@@ -367,9 +370,14 @@ const ogImageUrl = absoluteUrl(game.screenshot ?? "/og-image.png");
     transform: translateX(-50%);
   }
 
+  #levels .game-button {
+    border: 2px solid rgba(255, 203, 125, 0.4);
+  }
+
   #levels .game-button[aria-pressed="true"] {
-    background: #ffcb7d;
-    color: #0c1422;
+    background: rgba(12, 20, 34, 0.92);
+    color: #fff6dc;
+    border-color: #ffcb7d;
   }
 
   #best {
@@ -459,6 +467,32 @@ const ogImageUrl = absoluteUrl(game.screenshot ?? "/og-image.png");
   }
 
   #result[hidden] {
+    display: none;
+  }
+
+  #bonus-tip {
+    position: fixed;
+    left: 50%;
+    bottom: 17%;
+    z-index: 2;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 0.35rem 0.8rem;
+    border-radius: 8px;
+    background: rgba(8, 14, 32, 0.78);
+    color: #fff6dc;
+    font: 700 17px/1.2 sans-serif;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  @media (orientation: landscape) {
+    #bonus-tip {
+      bottom: 12%;
+    }
+  }
+
+  #bonus-tip[hidden] {
     display: none;
   }
 
