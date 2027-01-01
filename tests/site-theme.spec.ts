@@ -6,9 +6,11 @@ test.describe("Site Visual Theme", () => {
   test("Homepage renders main sections", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.locator("h1.sr-only")).toHaveText("Pirate Arcade");
-    await expect(page.locator(".arcade-pitch")).toContainText(
-      "Four free pirate games. They start at once.",
+    const title = page.locator("h1.arcade-intro__title");
+    await expect(title).toBeVisible();
+    await expect(title).toHaveText("Pirate Arcade");
+    await expect(page.locator(".arcade-intro__lead")).toContainText(
+      "Four classic arcade games, set at sea. Play them free in your browser, with nothing to install.",
     );
 
     const cards = page.locator("#games .chart-card");
