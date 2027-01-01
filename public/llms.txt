@@ -5,7 +5,6 @@ Pirate Arcade is a pirate-themed arcade game collection by Erich Donahue. It inc
 ## Main pages
 
 - Home: https://pirate-arcade.com/
-- Play: https://pirate-arcade.com/play/
 - Build Log: https://pirate-arcade.com/build-log/
 - About: https://pirate-arcade.com/about/
 - Source: https://pirate-arcade.com/source/

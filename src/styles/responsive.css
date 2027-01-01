@@ -43,25 +43,3 @@
     padding: 0.5rem 0.75rem;
   }
 }
-
-/* Status panel mobile improvements */
-@media (max-width: 640px) {
-  .status-panel__table {
-    font-size: 0.75rem;
-  }
-
-  .status-panel__table th,
-  .status-panel__table td {
-    padding: 0.5rem 0.5rem;
-  }
-
-  .status-panel__game-name {
-    gap: 0.25rem;
-  }
-}
-
-/* Play page finder controls: keep corners within site limit */
-body select.game-finder__select,
-body a.game-finder__cta {
-  border-radius: 2px !important;
-}

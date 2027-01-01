@@ -100,8 +100,8 @@ The site is static and exposes:
 - `https://pirate-arcade.com/llms-full.txt`
 
 Submit the sitemap in Google Search Console and Bing Webmaster Tools after
-deploy. Use URL inspection/submission for the home page, `/play/`,
-`/build-log/`, `/source/`, and the individual `/games/.../` pages.
+deploy. Use URL inspection/submission for the home page, `/build-log/`,
+`/source/`, and the individual `/games/.../` pages.
 
 Optional IndexNow support is available after build:
 

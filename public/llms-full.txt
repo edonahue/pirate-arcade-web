@@ -26,7 +26,6 @@ Total: 4 games, all browser-playable (4 web-native three.js games).
 ## Main pages
 
 - Home: https://pirate-arcade.com/
-- Play: https://pirate-arcade.com/play/
 - Build Log: https://pirate-arcade.com/build-log/
 - About: https://pirate-arcade.com/about/
 - Source: https://pirate-arcade.com/source/

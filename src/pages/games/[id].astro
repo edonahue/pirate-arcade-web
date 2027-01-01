@@ -65,7 +65,6 @@ const getNextTag = (g: typeof game): string => {
     gameNode(game),
     breadcrumbNode([
       { name: "Home", url: "/" },
-      { name: "Play", url: "/play/" },
       { name: game.title, url: gameUrl },
     ]),
   ]}
@@ -286,7 +285,7 @@ const getNextTag = (g: typeof game): string => {
         </div>
         <div class="game-detail__keep-playing-card">
           <span class="game-detail__keep-playing-heading">Back to arcade</span>
-          <a href="/play/" class="game-detail__keep-playing-link">
+          <a href="/" class="game-detail__keep-playing-link">
             See all games →
           </a>
         </div>

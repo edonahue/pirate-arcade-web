@@ -6,7 +6,7 @@ interface Props {
 const { title } = Astro.props;
 ---
 
-<a id="back" class="game-button" href="/play/">
+<a id="back" class="game-button" href="/">
   Back
 </a>
 <button id="pause" class="game-button" type="button" aria-label="Pause" hidden>
@@ -29,7 +29,7 @@ const { title } = Astro.props;
   <button id="sound" class="game-button" type="button" aria-pressed="true">
     Sound on
   </button>
-  <a id="leave" class="game-button" href="/play/">
+  <a id="leave" class="game-button" href="/">
     Back to the arcade
   </a>
 </div>
@@ -39,7 +39,7 @@ const { title } = Astro.props;
     {title} needs 3D graphics, and this browser can't show them. Try another
     browser or device.
   </p>
-  <a class="game-button" href="/play/">
+  <a class="game-button" href="/">
     Back to the arcade
   </a>
 </div>
