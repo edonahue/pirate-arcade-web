@@ -169,7 +169,7 @@ test.describe("Game Detail Page", () => {
     await expect(screenshotLink).toHaveAttribute("data-game-launch", "true");
     await expect(screenshotLink).toHaveAttribute(
       "aria-label",
-      "Race to Treasure Island screenshot — play in browser",
+      "Race to Treasure Island screenshot: play in browser",
     );
   });
 
@@ -181,6 +181,10 @@ test.describe("Game Detail Page", () => {
     const screenshotLink = page.locator(".game-detail__screenshot-link");
     await expect(screenshotLink).toBeVisible();
     await expect(screenshotLink).toHaveAttribute("data-game-launch", "true");
+    await expect(screenshotLink).toHaveAttribute(
+      "aria-label",
+      "Cannonball Clash screenshot: play in browser",
+    );
 
     const href = await screenshotLink.getAttribute("href");
     expect(href).toBe("/play/cannonball-clash/");

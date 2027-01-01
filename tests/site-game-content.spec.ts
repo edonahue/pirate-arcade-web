@@ -305,13 +305,19 @@ test.describe("Site Game Content", () => {
     ).toBeVisible();
   });
 
-  test("about page has builder positioning section", async ({ page }) => {
+  test("about page says what the arcade is and who made it", async ({
+    page,
+  }) => {
     await page.goto("/about/");
 
+    await expect(page.locator("text=The Project").first()).toBeVisible();
+    await expect(page.locator("text=Why Pirate Arcade?").first()).toBeVisible();
     await expect(
-      page.locator("text=Product-Minded Engineering").first(),
+      page.locator("text=Made by Erich Donahue").first(),
     ).toBeVisible();
-    await expect(page.locator("text=decision science").first()).toBeVisible();
+    await expect(
+      page.locator("text=four classic arcade games set at sea").first(),
+    ).toBeVisible();
   });
 
   test("source page has engineering proof cards", async ({ page }) => {
