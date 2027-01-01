@@ -1,6 +1,6 @@
 ---
 title: "Launching Pirate Arcade on Free Infrastructure"
-description: "How Pirate Arcade v2.0.0 ships to users with zero cloud spend — GitHub free tier for CI and releases, Cloudflare Pages for the site, and a local workstation for everything else."
+description: "How Pirate Arcade v2.0.0 ships to users with zero cloud spend: GitHub free tier for CI and releases, Cloudflare Pages for the site, and a local workstation for everything else."
 pubDate: 2026-05-31
 draft: false
 ---

@@ -1,6 +1,6 @@
 ---
 title: "Four Games, One More Pass: Gameplay Depth"
-description: "A final gameplay pass across the four browser games — persistence, Rally Fever, a real rival, an actual Kraken, and the audit that concluded by changing less."
+description: "A final gameplay pass across the four browser games: persistence, Rally Fever, a real rival, an actual Kraken, and the audit that concluded by changing less."
 pubDate: 2026-09-08
 draft: false
 ---

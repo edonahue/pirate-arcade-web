@@ -1,6 +1,6 @@
 ---
 title: "An Autumn of Small Repairs"
-description: "No new game came after the gameplay pass. The faults it found show only when saving is blocked or a stored number is broken."
+description: "After the gameplay pass came repairs, not a new game. The faults show only when saving is blocked or a stored number is broken."
 pubDate: 2026-12-15
 draft: false
 ---

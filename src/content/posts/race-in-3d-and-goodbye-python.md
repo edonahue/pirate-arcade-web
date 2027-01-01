@@ -1,6 +1,6 @@
 ---
 title: "A Race in 3D and Goodbye to Python"
-description: "Race to Treasure Island is now a 3D chase, and the old Python games left the site."
+description: "Race to Treasure Island is now a 3D chase, and the old Python games moved to GitHub."
 pubDate: 2026-12-29
 draft: false
 ---

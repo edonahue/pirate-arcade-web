@@ -1,5 +1,5 @@
 ---
-title: "Shipping the First Browser Port — Cannonball Clash via Pygbag"
+title: "Shipping the First Browser Port: Cannonball Clash via Pygbag"
 description: "Cannonball Clash is now playable in the browser. Here's what it took to get a Python+Pygame game running on the web, what broke, what worked, and what's next."
 pubDate: 2026-06-01
 draft: false
