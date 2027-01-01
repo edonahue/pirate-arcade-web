@@ -485,13 +485,13 @@ test.describe("Site Game Content", () => {
     expect(linkText?.trim()).toContain("Buy me a coffee");
   });
 
-  test("support link is in footer on phone and header on desktop", async ({
+  test("support link is visible in the header at every width and in the footer on phone", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/");
 
-    await expect(page.locator(".site-header .support-link")).toBeHidden();
+    await expect(page.locator(".site-header .support-link")).toBeVisible();
     await expect(
       page.locator(
         '.site-footer a[href="https://buymeacoffee.com/erichdonahue"]',
@@ -599,7 +599,7 @@ test.describe("Site Game Content", () => {
     const themeToggle = page.locator(".theme-toggle");
     const nav = page.locator(".site-nav");
 
-    await expect(supportLink).toBeHidden();
+    await expect(supportLink).toBeVisible();
     await expect(themeToggle).toBeVisible();
     await expect(nav).toBeVisible();
 

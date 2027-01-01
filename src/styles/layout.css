@@ -86,16 +86,6 @@
   outline-offset: 2px;
 }
 
-.support-link {
-  display: none;
-}
-
-@media (min-width: 768px) {
-  .support-link {
-    display: inline-flex;
-  }
-}
-
 /* Theme toggle icon follows the action: sun in dark mode (switch to
    light), moon in light mode (switch to dark). */
 .theme-toggle__icon {
@@ -174,6 +164,26 @@
     content: "Log";
     font-size: 0.9375rem;
     font-family: var(--body);
+  }
+}
+
+@media (max-width: 399px) {
+  .site-header .site-shell {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .site-header__inner {
+    gap: 0.375rem;
+  }
+
+  .site-header__right {
+    gap: 0;
+  }
+
+  .site-nav a {
+    padding-left: 0;
+    padding-right: 0;
   }
 }
 
