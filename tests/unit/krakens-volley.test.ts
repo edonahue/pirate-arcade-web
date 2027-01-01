@@ -15,15 +15,30 @@ describe("kraken's wake held cannon volley", () => {
     close(volley.shot(1.6), 0.147456);
   });
 
-  it("never drops below the quiet floor, even after twenty shots", () => {
+  it("only silence or the quiet floor, even after twenty shots", () => {
     const volley = createVolley();
-    let volume = 0;
     for (let i = 0; i < 20; i += 1) {
-      volume = volley.shot(i * 0.4);
-      expect(volume).toBeGreaterThanOrEqual(0.11 - 1e-9);
+      const volume = volley.shot(i * 0.4);
+      expect(volume === 0 || volume >= 0.11 - 1e-9).toBe(true);
       expect(Number.isFinite(volume)).toBe(true);
     }
-    close(volume, 0.11);
+  });
+
+  it("walks through twelve shots and then a new volley after a pause", () => {
+    const volley = createVolley();
+    close(volley.shot(0), 0.36);
+    close(volley.shot(0.4), 0.288);
+    close(volley.shot(0.8), 0.2304);
+    close(volley.shot(1.2), 0.18432);
+    close(volley.shot(1.6), 0.147456);
+    close(volley.shot(2.0), 0);
+    close(volley.shot(2.4), 0.11);
+    close(volley.shot(2.8), 0);
+    close(volley.shot(3.2), 0.11);
+    close(volley.shot(3.6), 0);
+    close(volley.shot(4.0), 0.11);
+    close(volley.shot(4.4), 0);
+    close(volley.shot(5.4), 0.36);
   });
 
   it("a pause of one second begins again at the first volume", () => {

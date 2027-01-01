@@ -589,7 +589,10 @@ export function setupKrakensWake(): void {
       switch (event.type) {
         case "fire":
           if (!played.has("cannon")) {
-            playOnce("cannon", { volume: volley.shot(now) });
+            const volume = volley.shot(now);
+            if (volume > 0) {
+              playOnce("cannon", { volume });
+            }
           }
           break;
         case "barrel":
