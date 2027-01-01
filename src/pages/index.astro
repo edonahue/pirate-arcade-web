@@ -40,6 +40,8 @@ const description = `Play ${countWord.toLowerCase()} free pirate games in your b
 
   <CaptainsLog games={games} />
 
+  <script is:inline src="/scripts/captains-log.js"></script>
+
   <section class="arcade-note">
     <h2 class="arcade-note__title">Play the old versions</h2>
     <p class="arcade-note__text">
@@ -67,12 +69,23 @@ const description = `Play ${countWord.toLowerCase()} free pirate games in your b
 </BaseLayout>
 
 <script>
+  interface PaCaptainsLog {
+    addEntry(id: string, title: string, page: string): void;
+    incrementLaunchCount(id: string): void;
+  }
+
+  declare global {
+    interface Window {
+      __paCaptainsLog?: PaCaptainsLog;
+    }
+  }
+
   (() => {
     let store: Storage | null = null;
     try {
       store = window.localStorage;
     } catch {
-      return;
+      // blocked storage never stops the page
     }
     const items = document.querySelectorAll<HTMLElement>("[data-best-key]");
     items.forEach((el) => {
@@ -89,6 +102,35 @@ const description = `Play ${countWord.toLowerCase()} free pirate games in your b
       } catch {
         // ignore bad values or blocked storage
       }
+    });
+
+    const links = document.querySelectorAll<HTMLAnchorElement>(
+      'a[data-game-launch="true"]',
+    );
+    links.forEach((link) => {
+      link.addEventListener("click", () => {
+        try {
+          const captainsLogId = link.getAttribute("data-captains-log");
+          if (
+            captainsLogId &&
+            window.__paCaptainsLog &&
+            typeof window.__paCaptainsLog.addEntry === "function"
+          ) {
+            window.__paCaptainsLog.addEntry(
+              captainsLogId,
+              link.getAttribute("data-game-title") || captainsLogId,
+              link.getAttribute("data-game-page") || "",
+            );
+            if (
+              typeof window.__paCaptainsLog.incrementLaunchCount === "function"
+            ) {
+              window.__paCaptainsLog.incrementLaunchCount(captainsLogId);
+            }
+          }
+        } catch {
+          // never let a bad log stop the link
+        }
+      });
     });
   })();
 </script>
