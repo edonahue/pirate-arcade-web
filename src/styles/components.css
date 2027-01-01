@@ -825,10 +825,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.chart-card p:last-of-type {
-  margin-bottom: 0.75rem;
-}
-
 .chart-card__play {
   display: flex;
   align-items: center;
@@ -843,6 +839,14 @@
   font-weight: 700;
   text-decoration: none;
   border: 0;
+}
+
+.chart-card__pitch {
+  margin-bottom: 0.75rem;
+}
+
+.chart-card__best:not([hidden]) {
+  margin-bottom: 0.75rem;
 }
 
 .chart-card__play:hover {
