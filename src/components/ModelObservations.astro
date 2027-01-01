@@ -9,28 +9,34 @@ import { modelRuns } from "../data/experiment";
 </p>
 
 <div class="model-obs-wrapper" tabindex="0">
-  <table class="model-obs-table">
+  <table class="model-obs-table" role="table">
     <thead>
-      <tr>
-        <th>Model</th>
-        <th>Task</th>
-        <th>Observations</th>
-        <th>Era</th>
+      <tr role="row">
+        <th role="cell">Model</th>
+        <th role="cell">Task</th>
+        <th role="cell">Observations</th>
+        <th role="cell">Era</th>
       </tr>
     </thead>
     <tbody>
       {modelRuns.map((run) => (
-        <tr>
-          <td class="model-obs-table__model">{run.model}</td>
-          <td class="model-obs-table__task">{run.task}</td>
-          <td>
+        <tr role="row">
+          <td class="model-obs-table__model" role="cell">
+            {run.model}
+          </td>
+          <td class="model-obs-table__task" role="cell" data-label="Task">
+            {run.task}
+          </td>
+          <td role="cell" data-label="Observations">
             <ul class="model-obs-table__list">
               {run.observed.map((obs) => (
                 <li>{obs}</li>
               ))}
             </ul>
           </td>
-          <td class="model-obs-table__era">{run.era}</td>
+          <td class="model-obs-table__era" role="cell" data-label="Era">
+            {run.era}
+          </td>
         </tr>
       ))}
     </tbody>
@@ -133,6 +139,49 @@ import { modelRuns } from "../data/experiment";
     .model-obs-table__list li {
       font-size: 0.75rem;
       padding-left: 0.75rem;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .model-obs-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    .model-obs-table tbody tr {
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .model-obs-table tbody td {
+      display: block;
+      width: 100%;
+      border: none;
+      padding: 0;
+    }
+
+    .model-obs-table tbody td:first-child {
+      font-weight: 600;
+    }
+
+    .model-obs-table tbody td:not(:first-child) {
+      padding-top: 8px;
+    }
+
+    .model-obs-table tbody td:not(:first-child)::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
     }
   }
 </style>

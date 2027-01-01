@@ -108,23 +108,27 @@ import { publicDomainArt } from "../data/publicDomainArt";
 
     <div class="credits-tables">
       <h3 class="credits-subtitle">Cannonball Clash Title Pictures</h3>
-      <table class="credits-table">
+      <table class="credits-table" role="table">
         <thead>
-          <tr>
-            <th>File</th>
-            <th>Source</th>
-            <th>License</th>
-            <th>Notes</th>
+          <tr role="row">
+            <th role="cell">File</th>
+            <th role="cell">Source</th>
+            <th role="cell">License</th>
+            <th role="cell">Notes</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>title-tall.webp</code>, <code>title-wide.webp</code>
             </td>
-            <td>Made for this site in Blender, from scripts</td>
-            <td>Original work</td>
-            <td>
+            <td role="cell" data-label="Source">
+              Made for this site in Blender, from scripts
+            </td>
+            <td role="cell" data-label="License">
+              Original work
+            </td>
+            <td role="cell" data-label="Notes">
               The ship and the tall scene were written by Mistral 5 Nano, the
               wide scene by Qwen4 35B. Both ran on a free monthly credit, so
               nothing was paid. Rendered on the owner's computer.
@@ -134,22 +138,22 @@ import { publicDomainArt } from "../data/publicDomainArt";
       </table>
 
       <h3 class="credits-subtitle">Cannonball Clash Sounds</h3>
-      <table class="credits-table">
+      <table class="credits-table" role="table">
         <thead>
-          <tr>
-            <th>File</th>
-            <th>Source</th>
-            <th>License</th>
-            <th>Notes</th>
+          <tr role="row">
+            <th role="cell">File</th>
+            <th role="cell">Source</th>
+            <th role="cell">License</th>
+            <th role="cell">Notes</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>cannon.mp3</code>
             </td>
-            <td>
-              rubberduck,
+            <td role="cell" data-label="Source">
+              rubberduck,{" "}
               <a
                 href="https://opengameart.org/content/25-cc0-bang-firework-sfx"
                 target="_blank"
@@ -158,15 +162,19 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 25 CC0 bang/firework SFX
               </a>
             </td>
-            <td>CC0</td>
-            <td>Cut, made equally loud and saved as MP3 for this site.</td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, made equally loud and saved as MP3 for this site.
+            </td>
           </tr>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>hull.mp3</code>, <code>point.mp3</code>
             </td>
-            <td>
-              rubberduck,
+            <td role="cell" data-label="Source">
+              rubberduck,{" "}
               <a
                 href="https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
                 target="_blank"
@@ -175,15 +183,19 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 75 CC0 breaking/falling/hit sfx
               </a>
             </td>
-            <td>CC0</td>
-            <td>Cut, made equally loud and saved as MP3 for this site.</td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, made equally loud and saved as MP3 for this site.
+            </td>
           </tr>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>rail.mp3</code>
             </td>
-            <td>
-              rubberduck,
+            <td role="cell" data-label="Source">
+              rubberduck,{" "}
               <a
                 href="https://opengameart.org/content/100-cc0-metal-and-wood-sfx"
                 target="_blank"
@@ -192,15 +204,19 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 100 CC0 metal &amp; wood SFX
               </a>
             </td>
-            <td>CC0</td>
-            <td>Cut, made equally loud and saved as MP3 for this site.</td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, made equally loud and saved as MP3 for this site.
+            </td>
           </tr>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>bonus.mp3</code>
             </td>
-            <td>
-              artisticdude,
+            <td role="cell" data-label="Source">
+              artisticdude,{" "}
               <a
                 href="https://opengameart.org/content/rpg-sound-pack"
                 target="_blank"
@@ -209,15 +225,19 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 RPG Sound Pack
               </a>
             </td>
-            <td>CC0</td>
-            <td>Cut, made equally loud and saved as MP3 for this site.</td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, made equally loud and saved as MP3 for this site.
+            </td>
           </tr>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>chest.mp3</code>
             </td>
-            <td>
-              rubberduck,
+            <td role="cell" data-label="Source">
+              rubberduck,{" "}
               <a
                 href="https://opengameart.org/content/80-cc0-rpg-sfx"
                 target="_blank"
@@ -226,18 +246,20 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 80 CC0 RPG SFX
               </a>
             </td>
-            <td>CC0</td>
-            <td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
               Cut, tuned lower, mixed with soft tones made in code and saved as
               MP3 for this site.
             </td>
           </tr>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>won.mp3</code>, <code>lost.mp3</code>
             </td>
-            <td>
-              Kenney,
+            <td role="cell" data-label="Source">
+              Kenney,{" "}
               <a
                 href="https://opengameart.org/content/85-short-music-jingles"
                 target="_blank"
@@ -246,8 +268,12 @@ import { publicDomainArt } from "../data/publicDomainArt";
                 85 short music jingles
               </a>
             </td>
-            <td>CC0</td>
-            <td>Cut, made equally loud and saved as MP3 for this site.</td>
+            <td role="cell" data-label="License">
+              CC0
+            </td>
+            <td role="cell" data-label="Notes">
+              Cut, made equally loud and saved as MP3 for this site.
+            </td>
           </tr>
         </tbody>
       </table>
@@ -262,21 +288,23 @@ import { publicDomainArt } from "../data/publicDomainArt";
       </p>
 
       <h3 class="credits-subtitle">Game Screenshots</h3>
-      <table class="credits-table">
+      <table class="credits-table" role="table">
         <thead>
-          <tr>
-            <th>File</th>
-            <th>Source</th>
-            <th>Notes</th>
+          <tr role="row">
+            <th role="cell">File</th>
+            <th role="cell">Source</th>
+            <th role="cell">Notes</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
+          <tr role="row">
+            <td role="cell">
               <code>screenshot-*.png</code>
             </td>
-            <td>Captured via Playwright</td>
-            <td>
+            <td role="cell" data-label="Source">
+              Captured via Playwright
+            </td>
+            <td role="cell" data-label="Notes">
               1280&times;720 PNG at compressionLevel 9. Captured by
               <code>capture-browser-game-screenshots.mjs</code>.
             </td>
@@ -288,10 +316,10 @@ import { publicDomainArt } from "../data/publicDomainArt";
     <p class="art-provenance__note mt-2">
       All images are optimized WebP conversions of the original public-domain
       scans used with <code>aria-hidden="true"</code> or empty alt where
-      appropriate. See the
+      appropriate. See the{" "}
       <a href="https://github.com/edonahue/pirate-arcade-web/blob/main/ASSET_CREDITS.md">
         full ASSET_CREDITS.md
-      </a>
+      </a>{" "}
       for the complete inventory.
     </p>
   </section>
@@ -373,5 +401,52 @@ import { publicDomainArt } from "../data/publicDomainArt";
 
   .mt-2 {
     margin-top: 2rem;
+  }
+
+  @media (max-width: 700px) {
+    .credits-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    .credits-table tbody tr {
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .credits-table tbody td {
+      display: block;
+      width: 100%;
+      border: none;
+      padding: 0;
+    }
+
+    .credits-table tbody td:first-child {
+      font-weight: 600;
+    }
+
+    .credits-table tbody td:not(:first-child) {
+      padding-top: 8px;
+    }
+
+    .credits-table tbody td:not(:first-child)::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .credits-table code {
+      overflow-wrap: anywhere;
+    }
   }
 </style>
