@@ -157,24 +157,24 @@
 
 .cta--primary {
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
 }
 
 .cta--primary:hover {
   background: var(--accent-strong);
-  color: var(--bg);
+  color: var(--on-accent);
   transform: translateY(-1px);
-  box-shadow: 0 4px 20px rgba(45, 212, 191, 0.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
 }
 
 .cta--gold {
   background: var(--gold);
-  color: var(--bg);
+  color: var(--on-accent);
 }
 
 .cta--gold:hover {
   background: var(--gold-strong);
-  color: var(--bg);
+  color: var(--on-accent);
   transform: translateY(-1px);
   box-shadow: 0 4px 20px rgba(212, 168, 67, 0.3);
 }
@@ -222,7 +222,7 @@
 .status-badge--planned {
   border-color: var(--sea);
   color: var(--sea);
-  background: rgba(42, 166, 161, 0.08);
+  background: var(--line);
 }
 
 .status-badge--experimental {

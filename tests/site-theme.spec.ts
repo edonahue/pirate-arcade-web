@@ -491,13 +491,13 @@ test.describe("Theme Toggle Accessible Name", () => {
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(toggle).toHaveAttribute("aria-label", "Switch to light theme");
-    await expect(themeColor).toHaveAttribute("content", "#071016");
+    await expect(themeColor).toHaveAttribute("content", "#0E141B");
 
     await toggle.press("Enter");
 
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await expect(toggle).toHaveAttribute("aria-label", "Switch to dark theme");
-    await expect(themeColor).toHaveAttribute("content", "#f8f6f3");
+    await expect(themeColor).toHaveAttribute("content", "#F4EFE6");
   });
 });
 
@@ -512,7 +512,7 @@ test.describe("Theme Color", () => {
     // Default dark state
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(themeColor).toHaveAttribute("content", "#071016");
+    await expect(themeColor).toHaveAttribute("content", "#0E141B");
 
     // Persisted light state on initial load
     await page.evaluate(() => {
@@ -520,12 +520,12 @@ test.describe("Theme Color", () => {
     });
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await expect(themeColor).toHaveAttribute("content", "#f8f6f3");
+    await expect(themeColor).toHaveAttribute("content", "#F4EFE6");
 
     // Toggle updates both document theme and browser metadata
     const toggle = page.locator("[data-theme-toggle]");
     await toggle.click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await expect(themeColor).toHaveAttribute("content", "#071016");
+    await expect(themeColor).toHaveAttribute("content", "#0E141B");
   });
 });

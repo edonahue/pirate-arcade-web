@@ -179,7 +179,7 @@
   z-index: 200;
   padding: 0.5rem 1rem;
   background: var(--brass);
-  color: var(--paper);
+  color: var(--on-accent);
   font-family: var(--mono);
   font-size: 0.875rem;
   border-radius: var(--radius);
@@ -211,6 +211,11 @@
   color: var(--ink-strong);
   background: var(--surface);
   border-color: var(--brass);
+}
+
+.site-nav a[aria-current="page"] {
+  background: var(--brass);
+  color: var(--on-accent);
 }
 
 /* Game card styling - nautical chart frame with brass accents */
@@ -366,15 +371,15 @@
 }
 
 .game-card__engine-badge[data-engine="phaser"] {
-  background: rgba(42, 166, 161, 0.9);
-  color: #fff;
-  border: 1px solid rgba(42, 166, 161, 1);
+  background: var(--line);
+  color: var(--ink);
+  border: 1px solid var(--line);
 }
 
 .game-card__engine-badge[data-engine="pygbag"] {
-  background: rgba(201, 164, 92, 0.9);
-  color: #fff;
-  border: 1px solid rgba(201, 164, 92, 1);
+  background: var(--brass);
+  color: var(--on-accent);
+  border: 1px solid var(--brass);
 }
 
 .game-card__screenshot-caption {

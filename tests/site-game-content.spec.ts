@@ -753,16 +753,17 @@ test.describe("Site Game Content", () => {
     }
   });
 
-  test("font links load Cinzel, Inter, and IBM Plex Mono", async ({ page }) => {
+  test("letters come from our own server", async ({ page }) => {
     await page.goto("/");
 
-    // Check live font link (preload with onload) - first stylesheet link to Google Fonts
-    const liveLink = page
-      .locator('link[rel="stylesheet"][href*="fonts.googleapis.com"]')
-      .first();
-    await expect(liveLink).toHaveAttribute("href", /family=Cinzel/);
-    await expect(liveLink).toHaveAttribute("href", /family=Inter/);
-    await expect(liveLink).toHaveAttribute("href", /family=IBM\+Plex\+Mono/);
+    await expect(
+      page.locator('link[href*="fonts.googleapis.com"]'),
+    ).toHaveCount(0);
+    await expect(
+      page.locator(
+        'link[rel="preload"][href="/fonts/libre-baskerville.woff2"]',
+      ),
+    ).toHaveCount(1);
   });
 
   test("proof strip does not overflow on mobile", async ({ page }) => {
