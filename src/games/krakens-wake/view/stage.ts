@@ -13,6 +13,7 @@ import { waveAt } from "./waves";
 
 export interface Stage {
   readonly works: boolean;
+  readonly flash: number;
   resize(width: number, height: number, pixelRatio: number, sea: Sea): void;
   render(
     state: MatchState,
@@ -40,6 +41,7 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   } catch {
     return {
       works: false,
+      flash: 0,
       resize(
         _width: number,
         _height: number,
@@ -462,5 +464,13 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     object.visible = false;
   }
 
-  return { works: true, resize, render, dispose };
+  return {
+    works: true,
+    get flash(): number {
+      return storm.flash;
+    },
+    resize,
+    render,
+    dispose,
+  };
 }

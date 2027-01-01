@@ -5,6 +5,8 @@ import { createStage, type Stage } from "./view/stage";
 import { setupMenu } from "../shared/menu";
 import { publishState } from "../shared/state";
 import { createSound } from "../shared/sound";
+import { createThunder } from "./thunder";
+import { createVolley } from "./volley";
 import { keepChoice, savedChoice } from "../shared/saved";
 import { bestScore, keepScore } from "./record";
 import { SEAS, type Sea, type SeaName } from "./core/constants";
@@ -199,6 +201,8 @@ export function setupKrakensWake(): void {
   let lastTime: number | null = null;
   let rested = 0;
   let frameEvents: MatchEvent[] = [];
+  const volley = createVolley();
+  const thunder = createThunder();
 
   const input = emptyInput();
   const keysDown = new Set<string>();
@@ -543,6 +547,8 @@ export function setupKrakensWake(): void {
     lastTime = null;
     rested = 0;
     frameEvents = [];
+    volley.reset();
+    thunder.reset();
     releaseAllInputs();
     if (resultEl) {
       resultEl.hidden = true;
@@ -570,7 +576,7 @@ export function setupKrakensWake(): void {
     showChrome();
   };
 
-  const playFrameEvents = (events: MatchEvent[]): void => {
+  const playFrameEvents = (events: MatchEvent[], now: number): void => {
     const played = new Set<string>();
     const playOnce = (name: string, options?: { volume?: number }): void => {
       if (played.has(name)) {
@@ -582,7 +588,9 @@ export function setupKrakensWake(): void {
     for (const event of events) {
       switch (event.type) {
         case "fire":
-          playOnce("cannon", { volume: 0.36 });
+          if (!played.has("cannon")) {
+            playOnce("cannon", { volume: volley.shot(now) });
+          }
           break;
         case "barrel":
           playOnce("rail", { volume: 0.45 });
@@ -636,8 +644,12 @@ export function setupKrakensWake(): void {
   };
 
   const renderNow = (timeSeconds: number, dt: number): void => {
-    playFrameEvents(frameEvents);
+    playFrameEvents(frameEvents, timeSeconds);
     stageView.render(match.state, frameEvents, timeSeconds, dt);
+    const rumble = thunder.hear(stageView.flash);
+    if (rumble && running && !paused && match.state.ship.alive) {
+      sound.rumble(rumble);
+    }
     frameEvents = [];
   };
 
