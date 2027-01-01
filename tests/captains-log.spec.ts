@@ -1,8 +1,8 @@
 /**
  * Captain's Log local play history tests.
  *
- * Tests the localStorage-based play history panel on /play.
- * Does NOT require Pygbag runtime - only tests the /play page
+ * Tests the localStorage-based play history panel on the home page.
+ * Does NOT require Pygbag runtime - only tests the home page
  * launch behavior and localStorage handling.
  */
 
@@ -11,7 +11,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Captain's Log", () => {
   test.beforeEach(async ({ page }) => {
     // Clear localStorage before each test
-    await page.goto("/play/");
+    await page.goto("/");
     await page.evaluate(() => {
       localStorage.clear();
     });
@@ -19,7 +19,7 @@ test.describe("Captain's Log", () => {
   });
 
   test("shows no log panel when localStorage is empty", async ({ page }) => {
-    await page.goto("/play/");
+    await page.goto("/");
     const logPanel = page.locator("#captains-log");
     await expect(logPanel).toBeHidden();
   });
@@ -27,7 +27,7 @@ test.describe("Captain's Log", () => {
   test("clicking a browser-playable game CTA records a local launch before navigation", async ({
     page,
   }) => {
-    await page.goto("/play/");
+    await page.goto("/");
 
     // Click the first browser-playable game CTA
     const playLink = page.locator("a[data-captains-log]").first();
@@ -36,8 +36,8 @@ test.describe("Captain's Log", () => {
     // Click the link (this should record the launch before navigation)
     await playLink.click();
 
-    // Navigate back to /play to check the log
-    await page.goto("/play/");
+    // Navigate back to / to check the log
+    await page.goto("/");
 
     // The log panel should now be visible
     const logPanel = page.locator("#captains-log");
@@ -48,8 +48,8 @@ test.describe("Captain's Log", () => {
     await expect(logItems).toHaveCount(1);
   });
 
-  test("returning to /play shows the local log", async ({ page }) => {
-    await page.goto("/play/");
+  test("returning to / shows the local log", async ({ page }) => {
+    await page.goto("/");
 
     // Manually add a log entry via localStorage (simulating a previous visit)
     await page.evaluate(() => {
@@ -83,7 +83,7 @@ test.describe("Captain's Log", () => {
   });
 
   test("counts increment correctly", async ({ page }) => {
-    await page.goto("/play/");
+    await page.goto("/");
 
     // Add initial entry
     await page.evaluate(() => {
@@ -109,7 +109,7 @@ test.describe("Captain's Log", () => {
       .first();
     if (await playLink.isVisible()) {
       await playLink.click();
-      await page.goto("/play/");
+      await page.goto("/");
     }
 
     const logItems = page.locator(".captains-log__item");
@@ -117,7 +117,7 @@ test.describe("Captain's Log", () => {
   });
 
   test("clear button removes the log", async ({ page }) => {
-    await page.goto("/play/");
+    await page.goto("/");
 
     // Add a log entry
     await page.evaluate(() => {
@@ -162,7 +162,7 @@ test.describe("Captain's Log", () => {
   });
 
   test("corrupted localStorage data is handled safely", async ({ page }) => {
-    await page.goto("/play/");
+    await page.goto("/");
 
     // Corrupt the localStorage
     await page.evaluate(() => {
@@ -181,7 +181,7 @@ test.describe("Captain's Log", () => {
   });
 
   test("removed game has no launch entries anywhere", async ({ page }) => {
-    await page.goto("/play/");
+    await page.goto("/");
 
     // Port Royale Tycoon was removed from the public catalog: no links,
     // no launch entries, no journal references.
@@ -192,7 +192,7 @@ test.describe("Captain's Log", () => {
   });
 
   test("log persists across page reloads", async ({ page }) => {
-    await page.goto("/play/");
+    await page.goto("/");
 
     // Add a log entry
     await page.evaluate(() => {
@@ -215,12 +215,12 @@ test.describe("Captain's Log", () => {
     await expect(page.locator("#captains-log")).toBeVisible();
 
     await page.goto("/");
-    await page.goto("/play/");
+    await page.goto("/");
     await expect(page.locator("#captains-log")).toBeVisible();
   });
 
   test("stores real game title, not CTA text", async ({ page }) => {
-    await page.goto("/play/");
+    await page.goto("/");
 
     const launchLink = page
       .locator('[data-game-launch="true"][data-game-id="cannonball-clash"]')
@@ -243,7 +243,7 @@ test.describe("Captain's Log", () => {
   test("incrementLaunchCount coerces bad type and preserves valid count", async ({
     page,
   }) => {
-    await page.goto("/play/");
+    await page.goto("/");
     await page.evaluate(() => {
       localStorage.setItem(
         "pirate-arcade-captains-log-counts",

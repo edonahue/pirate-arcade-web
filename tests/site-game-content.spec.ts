@@ -108,25 +108,6 @@ test.describe("Site Game Content", () => {
     }
   });
 
-  test("play page explains how browser games run", async ({ page }) => {
-    await page.goto("/play/");
-
-    const section = page.locator("#browser-games");
-    await expect(section).toBeVisible();
-    await expect(section).toContainText("How browser games run");
-    await expect(section).toContainText(
-      "start at once with no runtime download",
-    );
-    await expect(section).not.toContainText("cached");
-    await expect(section).not.toContainText("12 MB");
-
-    for (const game of browserGames) {
-      await expect(
-        page.locator(`a[href="${game.browserUrl}"]`).first(),
-      ).toBeVisible();
-    }
-  });
-
   test("source page license claim matches package.json", async ({ page }) => {
     await page.goto("/source/");
 
@@ -211,14 +192,6 @@ test.describe("Site Game Content", () => {
     }
   });
 
-  test("status panel shows all games", async ({ page }) => {
-    await page.goto("/play/");
-
-    for (const game of games) {
-      await expect(page.locator(`text=${game.title}`).first()).toBeVisible();
-    }
-  });
-
   test("build-log has the Race post", async ({ page }) => {
     await page.goto("/build-log/");
 
@@ -234,16 +207,6 @@ test.describe("Site Game Content", () => {
     for (const game of games) {
       await page.goto(`/games/${game.id}/`);
       await expect(page.locator("text=Best for:")).toHaveCount(0);
-    }
-  });
-
-  test("play page game cards show first-play tips", async ({ page }) => {
-    await page.goto("/play/");
-
-    for (const game of browserGames) {
-      if (!game.firstPlayTip) continue;
-      const card = page.locator(`article:has([data-game-id="${game.id}"])`);
-      await expect(card.locator(".game-card__first-play")).toBeVisible();
     }
   });
 
@@ -287,57 +250,6 @@ test.describe("Site Game Content", () => {
       grid.locator("article", { hasText: "Port Royale Tycoon" }),
     ).toHaveCount(0);
     await expect(page.getByText("Port Royale Tycoon")).toHaveCount(0);
-  });
-
-  test("play page hero has primary Play Instantly action with derived instant game", async ({
-    page,
-  }) => {
-    await page.goto("/play/");
-
-    const primaryCta = page.locator(
-      '.hero__actions .cta--primary:has-text("Play Instantly:")',
-    );
-    await expect(primaryCta.first()).toBeVisible();
-    await expect(primaryCta.first()).toHaveAttribute(
-      "href",
-      instantGame.browserUrl,
-    );
-    await expect(primaryCta.first()).toContainText(
-      `Play Instantly: ${instantGame.title}`,
-    );
-  });
-
-  test("play page hero has secondary Help Me Choose action linking to start-here", async ({
-    page,
-  }) => {
-    await page.goto("/play/");
-
-    const secondaryCta = page.locator(
-      '.hero__actions .cta--outline:has-text("Help Me Choose")',
-    );
-    await expect(secondaryCta.first()).toBeVisible();
-    await expect(secondaryCta.first()).toHaveAttribute("href", "#start-here");
-  });
-
-  test("play page hero actions work on mobile viewport", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/play/");
-
-    const primaryCta = page.locator(
-      '.hero__actions .cta--primary:has-text("Play Instantly:")',
-    );
-    const secondaryCta = page.locator(
-      '.hero__actions .cta--outline:has-text("Help Me Choose")',
-    );
-
-    await expect(primaryCta.first()).toBeVisible();
-    await expect(secondaryCta.first()).toBeVisible();
-
-    await expect(primaryCta.first()).toHaveAttribute(
-      "href",
-      instantGame.browserUrl,
-    );
-    await expect(secondaryCta.first()).toHaveAttribute("href", "#start-here");
   });
 
   test("homepage has no stale engine or runtime claims", async ({ page }) => {
@@ -672,122 +584,6 @@ test.describe("Site Game Content", () => {
     await expect(page.locator(".game-detail__sidebar")).toHaveCount(0);
   });
 
-  test("play page section IDs exist and are not nested", async ({ page }) => {
-    await page.goto("/play/");
-
-    const ids = [
-      "game-selection",
-      "browser-games",
-      "desktop-collection",
-      "roadmap",
-      "captains-log",
-    ];
-    for (const id of ids) {
-      await expect(page.locator(`#${id}`)).toHaveCount(1);
-    }
-
-    // #desktop-collection not inside #browser-games
-    const browserGames = page.locator("#browser-games");
-    await expect(browserGames.locator("#desktop-collection")).toHaveCount(0);
-
-    // #roadmap not inside #browser-games
-    await expect(browserGames.locator("#roadmap")).toHaveCount(0);
-
-    // .status-panel not inside #browser-games
-    await expect(browserGames.locator(".status-panel")).toHaveCount(0);
-
-    // #captains-log not inside #browser-games
-    await expect(browserGames.locator("#captains-log")).toHaveCount(0);
-  });
-
-  test("status matrix compares load, challenge, touch, and audio", async ({
-    page,
-  }) => {
-    await page.goto("/play/");
-
-    const table = page.locator(".status-panel__table");
-    await expect(table).toBeVisible();
-
-    for (const header of ["Game", "Load", "Challenge", "Touch", "Audio"]) {
-      await expect(table.locator("th", { hasText: header })).toBeVisible();
-    }
-
-    // Check each row's Touch column has correct difficulty labels
-    const rows = table.locator("tbody tr");
-    const rowCount = await rows.count();
-    expect(rowCount).toBe(4);
-
-    for (let i = 0; i < rowCount; i++) {
-      const row = rows.nth(i);
-      const touchCell = row.locator("td").nth(3); // Touch column is 4th (0-indexed: 3)
-      const touchText = await touchCell.textContent();
-
-      // All games should have touch difficulty labels, not Desktop-native
-      expect(touchText).not.toContain("Desktop-native");
-
-      // Specific touch difficulty labels per game position
-      if (i === 0) {
-        // Cannonball Clash: Easiest on touch
-        expect(touchText).toContain("Easiest on touch");
-      } else if (i === 1) {
-        // Treasure Cove: Medium on touch
-        expect(touchText).toContain("Medium on touch");
-      } else if (i === 2) {
-        // Kraken's Wake: Medium on touch
-        expect(touchText).toContain("Medium on touch");
-      } else if (i === 3) {
-        // Race to Treasure Island: Medium on touch
-        expect(touchText).toContain("Medium on touch");
-      } else {
-        throw new Error(`Unexpected status matrix row ${i}`);
-      }
-    }
-
-    // Challenge labels from explicit challenge metadata - check from body text
-    const bodyText = await table.textContent();
-    expect(bodyText).toContain("Easier");
-    expect(bodyText).toContain("Balanced");
-    expect(bodyText).toContain("Harder");
-  });
-
-  test("play page no horizontal overflow on mobile", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/play/");
-
-    const hasOverflow = await page.evaluate(() => {
-      return (
-        document.documentElement.scrollWidth >
-        document.documentElement.clientWidth
-      );
-    });
-    expect(hasOverflow).toBe(false);
-
-    const inner = page.locator(".game-selection__inner");
-    const box = await inner.boundingBox();
-    expect(box?.width).toBeLessThanOrEqual(390);
-
-    const scrollMargin = await page
-      .locator("#browser-games")
-      .evaluate((el) => window.getComputedStyle(el).scrollMarginTop);
-    expect(parseFloat(scrollMargin)).toBeGreaterThan(0);
-  });
-
-  test("status panel scrolls horizontally rather than overflowing", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/play/");
-
-    const wrapper = page.locator(".status-panel__table-wrapper");
-    await expect(wrapper).toBeVisible();
-
-    // Check that overflow-x is auto (scrollable)
-    const overflowX = await wrapper.evaluate(
-      (el) => getComputedStyle(el).overflowX,
-    );
-    expect(overflowX).toBe("auto");
-  });
-
   test("header support/theme/nav controls remain visible and non-overlapping", async ({
     page,
   }) => {
@@ -1003,40 +799,6 @@ test.describe("Site Game Content", () => {
         if (game.engine === "three") {
           await expect(hasInstantStart).toBe(true);
           await expect(hasRuntimeLoad).toBe(false);
-        }
-      }
-    });
-
-    test("StatusPanel Touch column has correct difficulty labels", async ({
-      page,
-    }) => {
-      await page.goto("/play/");
-
-      for (const game of games) {
-        if (game.status !== "browser-playable") continue;
-
-        const touchCell = page
-          .locator(`td.status-panel__game-name:has-text("${game.title}")`)
-          .locator("..")
-          .locator("td")
-          .nth(3); // Touch column is 4th
-
-        const touchText = await touchCell.textContent();
-
-        // Pygbag games: touch difficulty labels
-        if (game.engine === "pygbag") {
-          await expect(touchText).not.toContain("Desktop-native");
-          if (game.id === "cannonball-clash") {
-            await expect(touchText).toContain("Easiest on touch");
-          } else if (game.id === "treasure-cove") {
-            await expect(touchText).toContain("Medium on touch");
-          } else if (game.id === "krakens-wake") {
-            await expect(touchText).toContain("Medium on touch");
-          }
-        }
-        // Race game: "Medium on touch"
-        if (game.id === "race-to-treasure-island") {
-          await expect(touchText).toContain("Medium on touch");
         }
       }
     });

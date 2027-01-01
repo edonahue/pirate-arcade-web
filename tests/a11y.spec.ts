@@ -50,14 +50,7 @@ const GAMES: GameSpec[] = [
   },
 ];
 
-const STATIC_PAGES = [
-  "/",
-  "/play/",
-  "/about/",
-  "/source/",
-  "/credits/",
-  "/404/",
-];
+const STATIC_PAGES = ["/", "/about/", "/source/", "/credits/", "/404/"];
 
 const BUILD_LOG_PAGES = [
   "/build-log/",
@@ -333,8 +326,8 @@ test.describe("Keyboard navigation", () => {
     }
   });
 
-  test("/play/ tab sequence does not trap focus", async ({ page }) => {
-    await page.goto("/play/", { waitUntil: "domcontentloaded" });
+  test("/ tab sequence does not trap focus", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     for (let i = 0; i < 20; i++) {
       await page.keyboard.press("Tab");

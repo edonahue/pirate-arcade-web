@@ -32,7 +32,7 @@ test("each game leaves the next one ready to start", async ({ page }) => {
   });
 
   for (const game of playableGames) {
-    await page.goto("/play/");
+    await page.goto("/");
     const link = page.locator(`a[href="${game.browserUrl}"]:visible`).first();
     await link.evaluate((element) => {
       element.setAttribute("target", "_self");
@@ -49,7 +49,7 @@ test("each game leaves the next one ready to start", async ({ page }) => {
     await expect.poll(() => readPhase(page)).toBe("paused");
 
     await page.locator("#leave").click();
-    await expect(page).toHaveURL(/\/play\/$/);
+    await expect(page).toHaveURL((url) => new URL(url).pathname === "/");
 
     await page.goBack();
     await expect.poll(() => readPhase(page)).toMatch(/^(menu|paused|playing)$/);

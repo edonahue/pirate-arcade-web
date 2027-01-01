@@ -15,7 +15,6 @@ const MOBILE_VP_NAMES = ["Small iPhone", "iPhone 13", "iPhone 13 Pro Max"];
 
 const PAGES = [
   { path: "/", name: "Home" },
-  { path: "/play/", name: "Play" },
   { path: "/games/cannonball-clash/", name: "Cannonball Clash" },
   { path: "/games/treasure-cove/", name: "Treasure Cove" },
   { path: "/games/krakens-wake/", name: "Kraken's Wake" },
@@ -138,7 +137,7 @@ test.describe("Light/Dark theme readability", () => {
   for (const theme of ["dark", "light"] as const) {
     test(`${theme} theme - badges readable on parchment`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto("/play/", { waitUntil: "domcontentloaded" });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
 
       if (theme === "light") {
         await page.evaluate(() => {
@@ -188,17 +187,6 @@ test.describe("Mobile screenshot comparison", () => {
         animations: "disabled",
       });
     });
-
-    test(`${vpName} - play page screenshots match`, async ({ page }) => {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto("/play/", { waitUntil: "networkidle" });
-      await page.waitForTimeout(500);
-
-      await expect(page).toHaveScreenshot(`${vpName}-play.png`, {
-        maxDiffPixels: 500,
-        animations: "disabled",
-      });
-    });
   }
 });
 
@@ -211,7 +199,7 @@ test.describe("CTA button fit on mobile", () => {
         width: viewport.width,
         height: viewport.height,
       });
-      await page.goto("/play/", { waitUntil: "domcontentloaded" });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
 
       const cta = page.locator(".chart-card__play").first();
       await expect(cta).toBeVisible();
