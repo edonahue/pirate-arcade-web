@@ -119,7 +119,7 @@ test.describe("Header/Nav mobile layout", () => {
 
       const items = page.locator(".site-nav a");
       const count = await items.count();
-      expect(count).toBe(5);
+      expect(count).toBe(3);
 
       for (let i = 0; i < count; i++) {
         const item = items.nth(i);

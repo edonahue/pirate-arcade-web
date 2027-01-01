@@ -699,9 +699,10 @@ test.describe("Site Game Content", () => {
   test("header support link is icon-only with accessible label and title", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
 
-    const supportLink = page.locator(".support-link");
+    const supportLink = page.locator(".site-header .support-link");
     await expect(supportLink).toBeVisible();
     await expect(supportLink).toHaveAttribute(
       "aria-label",
@@ -716,6 +717,24 @@ test.describe("Site Game Content", () => {
     const linkText = await supportLink.textContent();
     // The sr-only span text is the only visible text content
     expect(linkText?.trim()).toContain("Buy me a coffee");
+  });
+
+  test("support link is in footer on phone and header on desktop", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    await expect(page.locator(".site-header .support-link")).toBeHidden();
+    await expect(
+      page.locator(
+        '.site-footer a[href="https://buymeacoffee.com/erichdonahue"]',
+      ),
+    ).toBeVisible();
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+    await expect(page.locator(".site-header .support-link")).toBeVisible();
   });
 
   test("metadata descriptions within reasonable length and contain registry-derived counts", async ({
@@ -951,11 +970,11 @@ test.describe("Site Game Content", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
 
-    const supportLink = page.locator(".support-link");
+    const supportLink = page.locator(".site-header .support-link");
     const themeToggle = page.locator(".theme-toggle");
     const nav = page.locator(".site-nav");
 
-    await expect(supportLink).toBeVisible();
+    await expect(supportLink).toBeHidden();
     await expect(themeToggle).toBeVisible();
     await expect(nav).toBeVisible();
 

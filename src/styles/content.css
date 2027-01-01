@@ -60,7 +60,7 @@
 .prose code {
   background: var(--surface);
   padding: 0.125rem 0.375rem;
-  border-radius: 4px;
+  border-radius: 2px;
   font-size: 0.8125rem;
 }
 
@@ -175,4 +175,8 @@
 .source-list__item-link {
   font-family: var(--mono);
   font-size: 0.75rem;
+}
+
+.astro-code span[style*="#6A737D"] {
+  color: #a3adb8 !important;
 }
