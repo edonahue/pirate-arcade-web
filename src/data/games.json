@@ -54,7 +54,7 @@
     "touchDifficulty": "medium",
     "touchDifficultyLabel": "Medium on touch",
     "challenge": "balanced",
-    "touchControls": "Drag to steer  •  Lift to fire  •  PAUSE",
+    "touchControls": "Drag to steer  •  Lift to launch  •  PAUSE",
     "keyboardControls": "ArrowLeft / A: move left • ArrowRight / D: move right • Space: fire • Escape: pause • Enter: start",
     "howToPlay": "Slide your ship and fire cannonballs at El Morro. Break through the Outer Wall, Inner Fortress, and Treasure Vault. Each stage starts faster. You have 3 ships and lose one if the last ball gets past. Stone blocks with metal bands take two hits. Powder kegs blow up nearby blocks and can set off another. Catch power-ups: More cannonballs (up to 3), Bigger boat (8 seconds), Slow seas (6 seconds).",
     "tips": "Hit powder kegs early to break open groups of blocks. Chain blasts can set off more kegs. Stone blocks with metal bands take two hits. Catch dropped power-ups with your ship. The ball gets faster as you play, up to a limit.",
