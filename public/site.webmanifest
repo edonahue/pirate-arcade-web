@@ -1,11 +1,11 @@
 {
   "name": "Pirate Arcade",
   "short_name": "Pirate Arcade",
-  "description": "A pirate-themed arcade collection — four classic games reimagined with a nautical twist. Built as an experiment in zero-cost AI-assisted development.",
+  "description": "Four classic arcade games, set at sea. Free, in your browser.",
   "start_url": "/",
   "display": "minimal-ui",
-  "background_color": "#0a0e17",
-  "theme_color": "#071016",
+  "background_color": "#0E141B",
+  "theme_color": "#0E141B",
   "icons": [
     {
       "src": "/favicon.svg",
