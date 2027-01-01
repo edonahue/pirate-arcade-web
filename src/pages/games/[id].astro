@@ -6,12 +6,8 @@ import { games } from "../../data/games";
 import { breadcrumbNode, gameNode, webPageNode } from "../../lib/schema";
 import {
   isPygbag,
-  isWebNative,
-  getBrowserLoadLabel,
-  getBrowserEngineLabel,
   getChallengeLabel,
   getDesktopReleaseUrl,
-  getArchiveUrl,
   getLaunchLinkAttrs,
 } from "../../lib/gameLaunch";
 
@@ -24,13 +20,10 @@ export function getStaticPaths() {
 
 const { game } = Astro.props;
 const gameUrl = `/games/${game.id}/`;
-const title = `${game.title} — Pirate Arcade`;
+const title = `${game.title}: Pirate Arcade`;
 const description =
   game.seoDescription ??
   `${game.title} is a pirate-themed ${game.classic} arcade game in Pirate Arcade. ${game.description}`;
-const engineLabel = getBrowserEngineLabel(game);
-const loadLabel = getBrowserLoadLabel(game);
-const challengeLabel = getChallengeLabel(game);
 
 const browserGames = games.filter((g) => g.status === "browser-playable");
 
@@ -79,18 +72,8 @@ const plateId = gamePlates[game.id];
     </div>
 
     <div class="game-detail__chips">
-      {game.status === "browser-playable" && (
-        <>
-          {isWebNative(game) && (
-            <span class="chip chip--phaser">Instant start</span>
-          )}
-          {isPygbag(game) && (
-            <span class="chip chip--pygbag">Runtime load</span>
-          )}
-        </>
-      )}
-      {game.status === "browser-playable" && (
-        <span class="chip chip--browser">Playable in browser</span>
+      {game.status === "browser-playable" && isPygbag(game) && (
+        <span class="chip chip--pygbag">Runtime load</span>
       )}
       {game.status === "desktop-available" && (
         <span class="chip chip--desktop">Desktop download</span>
@@ -103,17 +86,11 @@ const plateId = gamePlates[game.id];
         <p class="game-detail__quick-start-text">{game.firstPlayTip}</p>
         {(game.challenge || game.touchDifficultyLabel) && (
           <p class="game-detail__quick-start-facts">
-            {game.challenge && (
-              <span>
-                Challenge: {getChallengeLabel(game) ?? game.challenge}
-              </span>
-            )}
-            {game.challenge && game.touchDifficultyLabel && (
-              <span aria-hidden="true"> · </span>
-            )}
-            {game.touchDifficultyLabel && (
-              <span>Touch: {game.touchDifficultyLabel}</span>
-            )}
+            {game.challenge &&
+              `Challenge: ${getChallengeLabel(game) ?? game.challenge}.`}
+            {game.challenge && game.touchDifficultyLabel && " "}
+            {game.touchDifficultyLabel &&
+              `Touch: ${game.touchDifficultyLabel.replace(/ on touch$/i, "")}.`}
           </p>
         )}
       </div>
@@ -143,7 +120,7 @@ const plateId = gamePlates[game.id];
         {game.status === "browser-playable" && game.browserUrl ? (
           <a
             class="game-detail__screenshot-link"
-            aria-label={`${game.title} screenshot — play in browser`}
+            aria-label={`${game.title} screenshot: play in browser`}
             {...getLaunchLinkAttrs(game)!}
           >
             <img
@@ -185,42 +162,6 @@ const plateId = gamePlates[game.id];
           <p class="controls-summary">{game.keyboardControls}</p>
         </>
       )}
-
-      <h2>Tips</h2>
-      <p>{game.tips}</p>
-
-      {game.features && game.features.length > 0 && (
-        <>
-          <h2>Features</h2>
-          <ul>
-            {game.features.map((feature) => (
-              <li>{feature}</li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      {game.demonstrates && game.demonstrates.length > 0 && (
-        <>
-          <h2>Behind the build</h2>
-          <p>
-            {game.title} is{" "}
-            {isWebNative(game)
-              ? `built as a web-native ${engineLabel} game that runs directly in your browser.`
-              : isPygbag(game)
-                ? "a Pygbag/WebAssembly port of the original Python game."
-                : "part of the Python and Pygame desktop collection."}
-          </p>
-          <ul class="game-detail__demonstrates">
-            {game.demonstrates.map((item) => (
-              <li>{item}</li>
-            ))}
-          </ul>
-        </>
-      )}
-
-      <h2>Availability</h2>
-      <p>{game.availabilityNote}</p>
     </div>
 
     {game.id === "race-to-treasure-island" && (
@@ -229,11 +170,11 @@ const plateId = gamePlates[game.id];
         <p>
           Race to Treasure Island draws inspiration from Robert Louis
           Stevenson's classic novel <em>Treasure Island</em> (1883). The rival
-          pirate Long John Silver — "Long John" in-game — is the novel's iconic
-          one-legged sea-cook turned mutineer.
+          pirate Long John Silver, called "Long John" in the game, is the
+          novel's iconic one-legged sea cook turned mutineer.
         </p>
         <p>
-          Louis Rhead (1857–1926) illustrated a 1915 edition of{" "}
+          Louis Rhead (1857 to 1926) illustrated a 1915 edition of{" "}
           <em>Treasure Island</em> with dramatic full-page artwork. His
           illustrations capture the novel's stormy, dangerous atmosphere.
         </p>
@@ -342,19 +283,10 @@ const plateId = gamePlates[game.id];
     color: var(--muted);
     background: var(--surface);
   }
-  .chip--phaser {
-    color: var(--ink);
-    border-color: var(--chart-line);
-    background: transparent;
-  }
   .chip--pygbag {
     color: var(--ink);
     border-color: var(--chart-line);
     background: transparent;
-  }
-  .chip--browser {
-    color: var(--ink);
-    border-color: var(--ink);
   }
   .game-detail__figure {
     margin-bottom: 2rem;
@@ -414,27 +346,6 @@ const plateId = gamePlates[game.id];
     margin-top: 0.5rem;
     line-height: 1.6;
   }
-  .game-detail__demonstrates {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-  .game-detail__demonstrates li {
-    font-size: 0.875rem;
-    color: var(--muted);
-    line-height: 1.6;
-    padding-left: 1.25rem;
-    position: relative;
-  }
-  .game-detail__demonstrates li::before {
-    content: "\25B8";
-    position: absolute;
-    left: 0;
-    color: var(--accent);
-  }
 
   @media (max-width: 640px) {
     .game-detail__figure {
@@ -452,11 +363,6 @@ const plateId = gamePlates[game.id];
 
     .game-detail__quick-start-text {
       font-size: 0.875rem;
-    }
-
-    .game-detail__demonstrates li {
-      font-size: 0.8125rem;
-      padding-left: 1rem;
     }
 
     .game-detail__art-figure {

@@ -21,7 +21,7 @@ Total: 4 games, all browser-playable (4 web-native three.js games).
 - Web-native games: three.js, Vite.
 - Website: Astro 7, TypeScript, vanilla CSS, Cloudflare Pages.
 - Distribution: GitHub repositories, CI, and releases.
-- Development constraint: local X600 workstation, free-to-use AI models, no paid AI subscriptions, no cloud compute.
+- Development: Free models develop and build the code, human and machine review.
 
 ## Main pages
 

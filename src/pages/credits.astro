@@ -21,12 +21,12 @@ import { plates } from "../data/plates";
 >
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Attribution</p>
       <h1 class="section__title">Asset Credits</h1>
       <p class="section__description">
-        Sources, authors, licenses, and transformation notes for all shipped
-        visual assets. All illustrations are public domain. Game sprites and
-        textures are original procedural work.
+        Where the pictures and sounds come from, who made them and under which
+        license. The book illustrations are in the public domain. What you see
+        in the games is made in code or in Blender. Sounds come from CC0
+        recordings or are made in code.
       </p>
     </div>
   </section>
@@ -61,7 +61,6 @@ import { plates } from "../data/plates";
 
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Public Domain Art</p>
       <h2 class="section__title">Howard Pyle &amp; Louis Rhead</h2>
       <p class="section__description">
         Pirate and Treasure Island illustrations by Howard Pyle (1853–1911) and
@@ -77,11 +76,9 @@ import { plates } from "../data/plates";
           anchor the site's nautical-pirate look.
         </p>
         <p>
-          <strong>Howard Pyle</strong>'s <em>Book of Pirates</em> (1921)
-          provides additional swashbuckling scene art. Both artists' work is
-          sourced from scans at Project Gutenberg and Wikimedia Commons,
-          converted to WebP at
-          <code>quality: 85</code>.
+          More illustrations come from Howard Pyle's <em>Book of Pirates</em>
+          (1921). The scans are from Project Gutenberg and Wikimedia Commons,
+          saved as WebP.
         </p>
       </div>
     </div>
@@ -132,7 +129,6 @@ import { plates } from "../data/plates";
 
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Game Assets</p>
       <h2 class="section__title">Sprites &amp; Textures</h2>
     </div>
 
@@ -335,8 +331,7 @@ import { plates } from "../data/plates";
               Captured via Playwright
             </td>
             <td role="cell" data-label="Notes">
-              1280&times;720 PNG at compressionLevel 9. Captured by
-              <code>capture-browser-game-screenshots.mjs</code>.
+              1280×720, taken in the running game.
             </td>
           </tr>
         </tbody>
@@ -344,13 +339,12 @@ import { plates } from "../data/plates";
     </div>
 
     <p class="art-provenance__note mt-2">
-      All images are optimized WebP conversions of the original public-domain
-      scans used with <code>aria-hidden="true"</code> or empty alt where
-      appropriate. See the{" "}
+      The old pictures were saved as WebP, so that they load faster. The full
+      list is in{" "}
       <a href="https://github.com/edonahue/pirate-arcade-web/blob/main/ASSET_CREDITS.md">
-        full ASSET_CREDITS.md
+        ASSET_CREDITS.md
       </a>{" "}
-      for the complete inventory.
+      in the website's repository.
     </p>
   </section>
 </BaseLayout>

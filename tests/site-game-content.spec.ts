@@ -191,11 +191,15 @@ test.describe("Site Game Content", () => {
         const text = (await facts.textContent()) || "";
         if (game.challenge) {
           expect(text).toContain(
-            `Challenge: ${challengeLabels[game.challenge]}`,
+            `Challenge: ${challengeLabels[game.challenge]}.`,
           );
         }
         if (game.touchDifficultyLabel) {
-          expect(text).toContain(`Touch: ${game.touchDifficultyLabel}`);
+          const shortTouch = game.touchDifficultyLabel.replace(
+            / on touch$/i,
+            "",
+          );
+          expect(text).toContain(`Touch: ${shortTouch}.`);
         }
       } else {
         await expect(facts).toHaveCount(0);
@@ -383,13 +387,10 @@ test.describe("Site Game Content", () => {
     );
   });
 
-  test("game detail pages show Behind the build", async ({ page }) => {
+  test("game detail pages do not show Behind the build", async ({ page }) => {
     for (const game of games) {
       await page.goto(`/games/${game.id}/`);
-
-      if (game.demonstrates && game.demonstrates.length > 0) {
-        await expect(page.locator("text=Behind the build")).toBeVisible();
-      }
+      await expect(page.locator("text=Behind the build")).toHaveCount(0);
     }
   });
 
@@ -826,24 +827,25 @@ test.describe("Site Game Content", () => {
 
         const hasInstantStart =
           (await page.locator('.chip:has-text("Instant start")').count()) > 0;
+        const hasPlayableInBrowser =
+          (await page
+            .locator('.chip:has-text("Playable in browser")')
+            .count()) > 0;
         const hasRuntimeLoad =
           (await page
             .locator('.chip.chip--pygbag:has-text("Runtime load")')
             .count()) > 0;
-        const hasDesktopDownload =
-          (await page
-            .locator('.chip.chip--desktop:has-text("Desktop download")')
-            .count()) > 0;
 
-        // Pygbag games: Runtime load present, Instant start absent
+        expect(hasInstantStart).toBe(false);
+        expect(hasPlayableInBrowser).toBe(false);
+
+        // Pygbag games: Runtime load present
         if (game.engine === "pygbag") {
-          await expect(hasRuntimeLoad).toBe(true);
-          await expect(hasInstantStart).toBe(false);
+          expect(hasRuntimeLoad).toBe(true);
         }
-        // three.js games: Instant start present, Runtime load absent
+        // three.js games: no Runtime load
         if (game.engine === "three") {
-          await expect(hasInstantStart).toBe(true);
-          await expect(hasRuntimeLoad).toBe(false);
+          expect(hasRuntimeLoad).toBe(false);
         }
       }
     });

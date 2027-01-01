@@ -8,6 +8,22 @@ import { webPageNode } from "../lib/schema";
 
 const browserGames = games.filter((g) => g.status === "browser-playable");
 const engineCount = new Set(browserGames.map((g) => g.engine)).size;
+const countWords = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+];
+const gameCountWord = countWords[games.length] ?? String(games.length);
 ---
 
 <BaseLayout
@@ -25,17 +41,14 @@ const engineCount = new Set(browserGames.map((g) => g.engine)).size;
 >
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">About</p>
       <h1 class="section__title">The Project</h1>
     </div>
 
     <div class="prose">
       <p>
-        Pirate Arcade is a collection of {games.length} classic arcade games
-        reimagined with a pirate nautical theme. It's also a public workbench —
-        an experiment in how far a zero-cost AI-assisted development workflow
-        can go when you combine free coding tools, local hardware, and open
-        source infrastructure.
+        Pirate Arcade is {gameCountWord} classic arcade games set at sea. It's
+        also my workbench: I want to know how far one person gets with free AI
+        models, free hosting and the computers at home.
       </p>
     </div>
     <p class="text-center mt-1">
@@ -53,60 +66,30 @@ const engineCount = new Set(browserGames.map((g) => g.engine)).size;
 
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Builder</p>
-      <h2 class="section__title">Product-Minded Engineering</h2>
-      <p class="section__description">
-        This project demonstrates decision-making across the product stack:
-        choosing the right tool (three.js) and designing for constraints (free
-        infrastructure, mobile touch). The engineering evidence lives on the{" "}
-        <a href="/source/">Source</a> page.
-      </p>
-    </div>
-    <div class="prose">
-      <p>
-        The work reflects a background in decision science, data products, and
-        practical systems — building tools that solve real problems, documenting
-        what works, and treating AI as a force multiplier rather than a
-        replacement for judgment.
-      </p>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="section__header">
-      <p class="section__eyebrow">Why</p>
       <h2 class="section__title">Why Pirate Arcade?</h2>
     </div>
     <div class="prose">
       <p>
-        Classic arcade games are well-understood problems, making them ideal
-        test cases for evaluating AI-assisted coding tools. Every game here is a
-        data point in the experiment — a record of what worked, what didn't, and
-        how the development process changes when code generation is essentially
-        free.
+        Everybody knows how Pong or Breakout should feel. That makes them a good
+        test for AI coding tools: you notice at once when something is wrong.
+        The build log has what worked and what didn't.
       </p>
       <p>
-        This is not a commercial game studio. Not a startup. Not a subscription
-        product. It's a public side project — a workspace for exploring
-        zero-cost AI workflows and shipping real software on free
-        infrastructure.
+        This isn't a game studio, a startup or a subscription. It's a side
+        project that anybody can play.
       </p>
     </div>
   </section>
 
   <section class="section section--pyle">
     <div class="section__header">
-      <p class="section__eyebrow">Maker</p>
       <h2 class="section__title">Made by {site.author}</h2>
     </div>
 
     <div class="maker-card">
       <div class="maker-card__body">
         <p class="maker-card__desc">
-          {site.authorDescription} I build practical decision tools, data
-          products, and creative systems. This project is my public workbench
-          for exploring AI-assisted development — the boundary of what a single
-          person with good tools and free infrastructure can ship.
+          {site.authorDescription} This project is my public workbench.
         </p>
         <div class="maker-card__links">
           <a

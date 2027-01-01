@@ -127,8 +127,7 @@ export const tooling: ToolingEntry[] = [
     category: "hardware",
     usedFor: ["All development", "AI model inference", "Builds and testing"],
     cost: "already-owned",
-    notes:
-      "Local consumer workstation. No cloud compute, no GPU instances, no paid compute used for any development or AI inference task in this project.",
+    notes: "Local consumer workstation for development, builds and tests.",
     status: "current",
     asOf: "2026-09",
   },
