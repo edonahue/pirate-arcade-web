@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { MAX_STAGES } from "../core/constants";
 import type { MatchEvent, MatchState } from "../core/match";
 import type { PickupKind } from "../core/pickups";
 import { cameraFor, toWorld, type Field } from "./camera";
@@ -6,6 +7,7 @@ import { createBoat } from "./boat";
 import { createCliffs } from "./cliffs";
 import { createDeck } from "./deck";
 import { createEffects } from "./effects";
+import { createEvening, eveningOf } from "./evening";
 import { createFort } from "./fort";
 import { createFortDetails } from "./fort-details";
 import { createFortress } from "./fortress";
@@ -95,6 +97,11 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     }
   }
 
+  const SUN_COLOR_DAY = new THREE.Color(0xffb070);
+  const SUN_COLOR_DUSK = new THREE.Color(0xff6a3c);
+  const HEMI_SKY_DAY = new THREE.Color(0xc4d6ea);
+  const HEMI_SKY_DUSK = new THREE.Color(0x8ea6d6);
+
   // Dusk light: warm sun from the far right, cool fill from the front.
   // Hemisphere light keeps the front of the bricks from going black.
   const hemi = new THREE.HemisphereLight(0xc4d6ea, 0x4c5868, 1.9);
@@ -116,6 +123,15 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
   scene.add(fill);
   scene.add(fill.target);
 
+  function updateLights(evening: number): void {
+    sun.color.lerpColors(SUN_COLOR_DAY, SUN_COLOR_DUSK, evening);
+    sun.intensity = THREE.MathUtils.lerp(4.2, 2.4, evening);
+    sun.position.y = THREE.MathUtils.lerp(6.5, 3.4, evening);
+    hemi.color.lerpColors(HEMI_SKY_DAY, HEMI_SKY_DUSK, evening);
+    hemi.intensity = THREE.MathUtils.lerp(1.9, 1.75, evening);
+    fill.intensity = THREE.MathUtils.lerp(0.9, 0.8, evening);
+  }
+
   let lastFieldW = -1;
   let lastFieldH = -1;
   function updateShadowCamera(field: Field): void {
@@ -136,6 +152,9 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
 
   const sky = createSky(scene);
   const sea = createSea(scene);
+  const evening = createEvening();
+  let totalStage = -1;
+  let total = 0;
   const cliffs = createCliffs(scene);
   const fort = createFort(scene);
   const fortDetails = createFortDetails(scene);
@@ -304,8 +323,22 @@ export function createStage(canvas: HTMLCanvasElement): Stage {
     camera.position.z += camShake.z;
     updateShadowCamera(field);
 
-    sky.update(elapsed, field);
-    sea.update(elapsed, field);
+    // state.bricks holds only bricks still standing, as fortress renders.
+    const standing = state.bricks.length;
+    if (state.stage !== totalStage || standing > total) {
+      totalStage = state.stage;
+      total = standing;
+    }
+    const left =
+      state.transition === "breached" || state.over === "won" ? 0 : standing;
+    const e = evening.update(
+      eveningOf(state.stage, left, total, MAX_STAGES),
+      dt,
+    );
+    updateLights(e);
+
+    sky.update(elapsed, field, e);
+    sea.update(elapsed, field, e);
     cliffs.update(field);
     fort.update(field);
     fortDetails.update(elapsed, field);

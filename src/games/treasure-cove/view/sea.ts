@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Field } from "./camera";
 
 export interface Sea {
-  update(time: number, field: Field): void;
+  update(time: number, field: Field, evening?: number): void;
   dispose(): void;
 }
 
@@ -53,6 +53,7 @@ uniform float uFar;
 uniform float uRange;
 uniform float uX;
 uniform float uSunX;
+uniform float uEvening;
 
 varying vec2 vWorld;
 
@@ -109,8 +110,9 @@ void main() {
   float glintN = noise(vec2(x * 3.4 + bend, z * 11.0 - uTime * 1.4));
   float glint = smoothstep(0.64, 0.82, glintN);
   float towardPlayer = mix(1.0, 0.2, clamp(u, 0.0, 1.0));
-  vec3 sunColor = vec3(1.0, 0.80, 0.48);
-  float sunMix = (0.07 + 0.78 * glint) * sunBand * towardPlayer;
+  vec3 sunColor = mix(vec3(1.0, 0.80, 0.48), vec3(1.0, 0.50, 0.25), uEvening);
+  float sunMix =
+    (0.07 + 0.78 * glint) * sunBand * towardPlayer * mix(1.0, 0.55, uEvening);
   col = mix(col, sunColor, clamp(sunMix, 0.0, 0.85));
 
   // Foam at shore edges
@@ -126,6 +128,8 @@ void main() {
   foam *= smoothstep(-0.5, 0.15, u);
   foam *= smoothstep(1.35, 0.95, u);
   col = mix(col, vec3(0.88, 0.94, 0.97), clamp(foam, 0.0, 0.72));
+
+  col *= mix(vec3(1.0), vec3(0.60, 0.62, 0.78), uEvening);
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -153,6 +157,7 @@ export function createSea(scene: THREE.Scene): Sea {
         uRange: { value: 18 },
         uX: { value: 4.5 },
         uSunX: { value: 2.1 },
+        uEvening: { value: 0 },
       },
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
@@ -223,11 +228,12 @@ export function createSea(scene: THREE.Scene): Sea {
     rebuildFieldGeometry(field);
   }
 
-  function update(time: number, field: Field): void {
+  function update(time: number, field: Field, evening = 0): void {
     if (field.width !== lastFieldW) {
       layoutForField(field);
     }
     waterMat.uniforms.uTime.value = reducedMotion ? 0 : time;
+    waterMat.uniforms.uEvening.value = evening;
   }
 
   function dispose(): void {
