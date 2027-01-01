@@ -624,7 +624,7 @@
 
 /* Arcade home */
 .arcade-intro {
-  padding-top: 20px;
+  padding-top: 8px;
 }
 
 .arcade-intro__title {
@@ -671,6 +671,10 @@
 @media (min-width: 760px) {
   .arcade-intro__title {
     font-size: 46px;
+  }
+
+  .arcade-intro {
+    padding-top: 20px;
   }
 }
 
