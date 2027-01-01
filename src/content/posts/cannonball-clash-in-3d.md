@@ -1,15 +1,15 @@
 ---
-title: "Cannonball Clash in 3D"
-description: "The first game was made again from nothing, with three.js. It starts at once at the same address."
+title: "Cannonball Clash Starts Right Away"
+description: "The first of the four games was rebuilt from scratch with three.js, at the same address."
 pubDate: 2026-12-26
 draft: false
 ---
 
-Now Cannonball Clash starts at once, at the same address, and that is the first thing a player notices. It is table tennis between two ships, seen from above, on a deck of planks. The rules stayed the same, first to 11 points with a lead of two, and the longest rally that somebody had saved stayed too.
+Now Cannonball Clash starts at once, at the same address. It is table tennis between two ships, seen from above, on a deck of planks. The rules stayed the same, first to 11 points with a lead of two, and saved longest rallies were kept.
 
 ## How it was made
 
-I rebuilt the first of the four games from nothing, with three.js. Before, it was a Python program, and the browser had to load a whole Python first, so the game waited for it. Five free AI models wrote it, Particle-1, Iceman, Glyph Cluster, Nemotron 3.5 Super and Muse Ember 1.1. Each got one small step at a time, and a step counted only when its checks passed. On the same day recorded sounds came in place of beeps, and the sea is made in code.
+Cannonball Clash was the first of the four games to be rebuilt from scratch. Before, the browser had to load all of Python before the game could start. Five free AI models wrote it, Particle-1, Iceman, Glyph Cluster, Nemotron 3.5 Super and Muse Ember 1.1. Each got one small step at a time, and a step counted only when its checks passed. On the same day, recorded sounds replaced the beeps, and the sea is made in code.
 
 ## What went wrong
 

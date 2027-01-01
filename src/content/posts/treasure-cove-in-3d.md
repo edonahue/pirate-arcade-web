@@ -1,15 +1,15 @@
 ---
-title: "Treasure Cove in 3D"
-description: "Treasure Cove is the brick-breaking game, made again in 3D with three.js at the same address."
+title: "Treasure Cove in 3D, and a Bug the Tests Missed"
+description: "Treasure Cove is the brick-breaking game, rebuilt in 3D with three.js at the same address."
 pubDate: 2026-12-27
 draft: false
 ---
 
-Now Treasure Cove runs in 3D with three.js, at the same address, in place of the Python version that used to live there. The wall is the fort El Morro. There are three stages, powder kegs that blow up what is near them, things to catch, a pause menu and sounds. The saved best scores stayed.
+Treasure Cove now runs in 3D with three.js, at the same address, where the Python version used to live. The wall is the fort El Morro. There are three stages, powder kegs that blow up what is near them, falling pickups to catch, a pause menu and sounds. The saved best scores carried over.
 
 ## The old rules
 
-The rules came from the old game. I recorded the games played on the old version, and the new one had to do the same. Five free AI models wrote it, Particle-1, Glyph Cluster, Nemotron 3.5 Super, Iceman and Inkling 2 Mini.
+The rules came from the old game. Games played on the old version were recorded, and the new version had to match them. Five free AI models wrote it, Particle-1, Glyph Cluster, Nemotron 3.5 Super, Iceman and Inkling 2 Mini.
 
 ## What went wrong
 
