@@ -9,11 +9,11 @@ export interface Facts {
 }
 
 export const TIPS: Record<Tip, string> = {
-  gold: "Gold flags ahead: a narrow gap, then extra speed. The balls lead the way.",
-  wake: "You sail in his wake: your wind fills up twice as fast.",
-  bump: "Side by side: bump him, and he loses wind.",
-  gust: "Pale lanes are gusts: full sail costs half.",
-  mark: "Out of wind. Full sail works again at the mark.",
+  gold: "Follow the gold balls: extra speed",
+  wake: "In his wake your wind fills up",
+  bump: "Bump him: he loses wind",
+  gust: "Gust: full sail costs half",
+  mark: "Out of wind: wait for the mark",
 };
 
 const ORDER: readonly Tip[] = ["gold", "wake", "bump", "gust", "mark"];
@@ -25,8 +25,8 @@ export function nextTip(facts: Facts, known: ReadonlySet<Tip>): Tip | null {
   if (facts.drafting && !known.has("wake")) return "wake";
   if (
     facts.goldAhead !== null &&
-    facts.goldAhead >= 20 &&
-    facts.goldAhead <= 90 &&
+    facts.goldAhead >= 60 &&
+    facts.goldAhead <= 140 &&
     !known.has("gold")
   ) {
     return "gold";

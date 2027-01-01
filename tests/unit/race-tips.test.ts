@@ -3,6 +3,7 @@ import {
   nextTip,
   readTips,
   writeTips,
+  TIPS,
   type Facts,
   type Tip,
 } from "../../src/games/race-to-treasure-island/tips";
@@ -17,9 +18,19 @@ const none: Facts = {
 };
 
 describe("race tips", () => {
+  it("uses the short tip words", () => {
+    expect(TIPS).toEqual({
+      gold: "Follow the gold balls: extra speed",
+      wake: "In his wake your wind fills up",
+      bump: "Bump him: he loses wind",
+      gust: "Gust: full sail costs half",
+      mark: "Out of wind: wait for the mark",
+    });
+  });
+
   it("gives the tips in the order they matter", () => {
     const facts: Facts = {
-      goldAhead: 40,
+      goldAhead: 60,
       drafting: true,
       beside: true,
       inGust: true,
@@ -39,7 +50,7 @@ describe("race tips", () => {
       ["gust", { ...none, inGust: true }],
       ["bump", { ...none, beside: true }],
       ["wake", { ...none, drafting: true }],
-      ["gold", { ...none, goldAhead: 40 }],
+      ["gold", { ...none, goldAhead: 60 }],
     ];
     for (const [tip, facts] of cases) {
       expect(nextTip(facts, new Set())).toBe(tip);
@@ -47,11 +58,11 @@ describe("race tips", () => {
     }
   });
 
-  it("shows gold from 20 m up to 90 m ahead", () => {
-    expect(nextTip({ ...none, goldAhead: 19 }, new Set())).toBeNull();
-    expect(nextTip({ ...none, goldAhead: 20 }, new Set())).toBe("gold");
-    expect(nextTip({ ...none, goldAhead: 90 }, new Set())).toBe("gold");
-    expect(nextTip({ ...none, goldAhead: 91 }, new Set())).toBeNull();
+  it("shows gold from 60 m up to 140 m ahead", () => {
+    expect(nextTip({ ...none, goldAhead: 59 }, new Set())).toBeNull();
+    expect(nextTip({ ...none, goldAhead: 60 }, new Set())).toBe("gold");
+    expect(nextTip({ ...none, goldAhead: 140 }, new Set())).toBe("gold");
+    expect(nextTip({ ...none, goldAhead: 141 }, new Set())).toBeNull();
   });
 
   it("gives no tip when nothing is happening", () => {

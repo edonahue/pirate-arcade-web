@@ -25,8 +25,8 @@ const SOUNDS: Readonly<Record<string, string>> = {
 };
 
 const FIXED_STEP = 1 / 60;
-const TIP_SECONDS = 3.5;
-const TIP_KNOWN_AFTER = 1.5;
+const TIP_SECONDS = 2.5;
+const TIP_KNOWN_AFTER = 1.2;
 const TIP_START_DELAY = 3;
 const MAX_FRAME_SECONDS = 0.1;
 const MAX_STEPS = Math.round(MAX_FRAME_SECONDS / FIXED_STEP);
@@ -256,6 +256,7 @@ export function setupRaceChase(): void {
   const hideMoment = (): void => {
     momentLeft = 0;
     activeTip = null;
+    restAfterTip = false;
     if (momentEl) {
       momentEl.hidden = true;
       momentEl.textContent = "";
@@ -366,6 +367,7 @@ export function setupRaceChase(): void {
 
   const updateHud = (): void => {
     if (gapEl) {
+      gapEl.classList.toggle("alarm", running && state.warn > 0);
       if (running) {
         if (state.warn > 0) {
           gapEl.textContent = "Barrel! Steer aside";
