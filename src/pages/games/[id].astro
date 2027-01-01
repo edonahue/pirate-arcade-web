@@ -58,6 +58,8 @@ const getNextTag = (g: typeof game): string => {
   description={description}
   current="play"
   ogImage={game.screenshot ?? "/og-image.png"}
+  ogImageWidth={game.screenshot ? 1280 : 1200}
+  ogImageHeight={game.screenshot ? 720 : 630}
   jsonLd={[
     webPageNode(gameUrl, title, description, "WebPage"),
     gameNode(game),
@@ -144,20 +146,22 @@ const getNextTag = (g: typeof game): string => {
             {...getLaunchLinkAttrs(game)!}
           >
             <img
-              src={game.screenshot}
+              src={game.screenshot.replace(/\.png$/, ".webp")}
               alt={`${game.title} gameplay screenshot`}
               width="1280"
               height="720"
               loading="eager"
+              fetchpriority="high"
             />
           </a>
         ) : (
           <img
-            src={game.screenshot}
+            src={game.screenshot.replace(/\.png$/, ".webp")}
             alt={`${game.title} gameplay screenshot`}
             width="1280"
             height="720"
             loading="eager"
+            fetchpriority="high"
           />
         )}
       </figure>

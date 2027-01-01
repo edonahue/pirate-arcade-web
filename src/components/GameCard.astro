@@ -60,7 +60,7 @@ const touchDifficultyLabel = game.touchDifficulty
       >
         {game.screenshot ? (
           <img
-            src={game.screenshot}
+            src={game.screenshot.replace(/\.png$/, ".webp")}
             alt={`${game.title} screenshot`}
             loading="lazy"
             width="1280"
