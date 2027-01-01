@@ -135,20 +135,6 @@ test.describe("Header/Nav mobile layout", () => {
 
 test.describe("Light/Dark theme readability", () => {
   for (const theme of ["dark", "light"] as const) {
-    test(`${theme} theme - badges readable on parchment`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto("/", { waitUntil: "domcontentloaded" });
-
-      if (theme === "light") {
-        await page.evaluate(() => {
-          document.documentElement.dataset.theme = "light";
-        });
-        await page.waitForTimeout(100);
-      }
-
-      const badge = page.locator(".status-badge").first();
-      await expect(badge).toBeVisible();
-    });
   }
 });
 

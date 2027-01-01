@@ -26,16 +26,14 @@ posts.sort(
 >
   <section class="section">
     <div class="section__header">
-      <p class="section__eyebrow">Field Notes</p>
       <h1 class="section__title">Build Log</h1>
       <p class="section__description">
-        Notes from the Pirate Arcade build: tools, decisions, failures, and
-        findings from experimenting with zero-cost AI-assisted development.
+        What I built, what worked and what didn't.
       </p>
     </div>
 
     {posts.length > 0 ? (
-      <div class="build-log-grid">
+      <ol class="ship-log">
         {posts.map((post) => (
           <BuildLogCard
             post={{
@@ -47,7 +45,7 @@ posts.sort(
             }}
           />
         ))}
-      </div>
+      </ol>
     ) : (
       <p class="text-center muted">No build posts yet. Check back soon.</p>
     )}

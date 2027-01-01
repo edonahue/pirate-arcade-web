@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pygbagGameIds } from "./helpers/gameRegistry";
@@ -17,6 +17,16 @@ const projectLicense = pkg.license || "MIT";
 
 const browserGames = games.filter((g: any) => g.status === "browser-playable");
 const instantGame = browserGames.find((g: any) => g.engine !== "pygbag");
+const postFiles = readdirSync(
+  join(__dirname, "..", "src/content/posts"),
+).filter((f) => /\.(md|mdx)$/.test(f));
+const postCount = postFiles.filter((f) => {
+  const raw = readFileSync(
+    join(__dirname, "..", "src/content/posts", f),
+    "utf-8",
+  );
+  return !/^draft:\s*true/m.test(raw);
+}).length;
 
 type Rect = { x: number; y: number; width: number; height: number };
 function rectanglesDoNotOverlap(a: Rect, b: Rect): boolean {
@@ -40,13 +50,14 @@ test.describe("Site Game Content", () => {
         'a.cta--primary:has-text("Play in Browser")',
       );
       const keepPlayBtn = page.locator(
-        '.game-detail__keep-playing-link--primary:has-text("Play in Browser")',
+        ".game-detail__keep-playing a.chart-card__play",
       );
-      const dlLink = page.locator('a:has-text("Desktop download")');
+      const dlLink = page.locator('a:has-text("Download the old version")');
 
       if (isBrowser) {
         await expect(playBtn.first()).toBeVisible();
         await expect(keepPlayBtn.first()).toBeVisible();
+        await expect(keepPlayBtn.first()).toHaveText(`Play ${game.title}`);
       } else {
         const heroDownload = page.locator(
           '.game-detail__hero-cta a.cta--primary:has-text("Download Desktop Release")',
@@ -79,7 +90,7 @@ test.describe("Site Game Content", () => {
 
       // Only browser-playable games should have launch metadata on play link
       const playLink = page.locator(
-        `.game-detail__keep-playing-link--primary[data-game-launch="true"]`,
+        `.game-detail__keep-playing a.chart-card__play[data-game-launch="true"]`,
       );
       if (game.status === "browser-playable") {
         await expect(playLink.first()).toBeVisible();
@@ -226,12 +237,12 @@ test.describe("Site Game Content", () => {
     expect(title).toContain("Race to Treasure Island");
   });
 
-  test("play page game grid shows every browser game with a launch CTA", async ({
+  test("the home page shows every browser game with a Play link", async ({
     page,
   }) => {
-    await page.goto("/play/");
+    await page.goto("/");
 
-    const grid = page.locator("#game-selection .game-grid");
+    const grid = page.locator("#games");
     await expect(grid).toBeVisible();
 
     for (const game of browserGames) {
@@ -422,34 +433,25 @@ test.describe("Site Game Content", () => {
     expect(countAll).toBe(countTable);
   });
 
-  test("try-next suggests a different challenge with an explanatory tag", async ({
+  test("keep playing suggests a different challenge for try next", async ({
     page,
   }) => {
-    const challengeLabels: Record<string, string> = {
-      easier: "Easier",
-      balanced: "Balanced",
-      harder: "Harder",
-    };
     const browserPlayable = games.filter(
       (g: any) => g.status === "browser-playable",
     );
     for (const game of browserPlayable) {
       await page.goto(`/games/${game.id}/`);
-      const card = page.locator(".game-detail__keep-playing-card", {
-        hasText: "Try next",
-      });
-      await expect(card).toBeVisible();
-      const tag = await card
-        .locator(".game-detail__keep-playing-tag")
-        .textContent();
-      expect(tag).toContain("Different challenge:");
-      const link = card.locator("a.game-detail__keep-playing-link");
-      const title = (await link.textContent()) || "";
-      const next = browserPlayable.find((g: any) => title.includes(g.title));
+      const keepPlaying = page.locator(".game-detail__keep-playing");
+      await expect(keepPlaying).toBeVisible();
+      const tryLink = keepPlaying.locator("a", { hasText: /^Try / });
+      await expect(tryLink).toBeVisible();
+      const text = (await tryLink.textContent()) || "";
+      const next = browserPlayable.find((g: any) =>
+        text.includes(`Try ${g.title}`),
+      );
       expect(next).toBeTruthy();
       expect(next!.id).not.toBe(game.id);
       expect(next!.challenge).not.toBe(game.challenge);
-      expect(tag).toContain(challengeLabels[next!.challenge]);
     }
   });
 
@@ -501,7 +503,6 @@ test.describe("Site Game Content", () => {
       { path: "/", maxLen: 200 },
       { path: "/about/", maxLen: 200 },
       { path: "/source/", maxLen: 300 },
-      { path: "/play/", maxLen: 200 },
     ];
 
     for (const { path, maxLen } of pages) {
@@ -514,9 +515,6 @@ test.describe("Site Game Content", () => {
 
       if (path === "/") {
         expect(desc).toContain("four");
-      }
-      if (path === "/play/") {
-        expect(desc).toContain(String(browserGames.length));
       }
     }
 
@@ -674,7 +672,7 @@ test.describe("Site Game Content", () => {
   });
 
   test("every page has OG title, description, and image", async ({ page }) => {
-    const paths = ["/", "/play/", "/about/", "/source/"];
+    const paths = ["/", "/about/", "/source/"];
     for (const game of games) {
       paths.push(`/games/${game.id}/`);
     }
@@ -770,6 +768,53 @@ test.describe("Site Game Content", () => {
 
     await page.goto("/games/race-to-treasure-island/");
     await expect(page.locator(".plate")).toHaveCount(0);
+  });
+
+  test("keep playing links stack on mobile and are at least 44px high", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/games/cannonball-clash/");
+
+    const links = page.locator(".game-detail__keep-playing-links a");
+    const count = await links.count();
+    expect(count).toBeGreaterThanOrEqual(3);
+
+    let lastBottom = -1;
+    for (let i = 0; i < count; i++) {
+      const box = await links.nth(i).boundingBox();
+      expect(box).not.toBeNull();
+      if (box) {
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        if (i > 0) {
+          expect(box.y).toBeGreaterThanOrEqual(lastBottom - 1);
+        }
+        lastBottom = box.y + box.height;
+      }
+    }
+  });
+
+  test("build log shows ship log entries with dates, newest first", async ({
+    page,
+  }) => {
+    await page.goto("/build-log/");
+
+    const entries = page.locator(".ship-log__entry");
+    const count = await entries.count();
+    expect(count).toBe(postCount);
+
+    const dates: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const time = entries.nth(i).locator("time[datetime]");
+      await expect(time).toBeVisible();
+      const dt = await time.getAttribute("datetime");
+      expect(dt).toBeTruthy();
+      dates.push(new Date(dt!).getTime());
+    }
+
+    for (let i = 1; i < dates.length; i++) {
+      expect(dates[i - 1]).toBeGreaterThanOrEqual(dates[i]);
+    }
   });
 
   test.describe("Semantic Regression", () => {
