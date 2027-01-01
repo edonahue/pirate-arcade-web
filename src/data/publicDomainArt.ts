@@ -72,7 +72,7 @@ export const publicDomainArt: PublicDomainArt[] = [
   },
   {
     id: "rhead-treasure-island-cover",
-    title: "Treasure Island — Cover Illustration",
+    title: "Treasure Island: Cover Illustration",
     alt: "Treasure Island cover illustration by Louis Rhead, depicting the treasure map with the Hispaniola at sea",
     filename: "rhead-treasure-island-cover.webp",
     width: 1000,

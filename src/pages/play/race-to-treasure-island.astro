@@ -5,7 +5,7 @@ import { site } from "../../data/profile";
 import { absoluteUrl, canonicalPath } from "../../lib/site";
 
 const game = games.find((g) => g.id === "race-to-treasure-island")!;
-const title = `${game.title} — Pirate Arcade`;
+const title = `${game.title}: Pirate Arcade`;
 const description = game.seoDescription ?? "";
 const canonicalUrl = new URL(
   canonicalPath(Astro.url.pathname),
