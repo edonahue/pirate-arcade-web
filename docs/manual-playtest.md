@@ -21,7 +21,7 @@ npm run test:game-matches
 
 ## Site hub checklist
 
-- Can find each playable game from `/play/`
+- Can find each playable game on the home page
 - Game cards explain controls/status clearly
 - Start/back navigation is obvious
 - Screenshots or labels match current game state

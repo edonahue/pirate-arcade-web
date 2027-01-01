@@ -41,7 +41,7 @@ The script (`scripts/capture-browser-game-screenshots.mjs`):
 4. Resizes 1600x900 → 1280x720 via Sharp.
 5. Always kills the preview process.
 
-Capture only browser-playable games from `/play/`.
+Capture only browser-playable games from the home page.
 
 ### Validation
 
@@ -97,7 +97,6 @@ The full gate adds:
 - a11y, with axe scans and strict color-contrast on all non-game pages (`npm run test:a11y`)
 - mobile layout (`npm run test:mobile-layout`)
 - iPad layout (`npm run test:ipad-layout`)
-- game prewarm (`npm run test:game-prewarm`)
 - Captain's Log (`npm run test:captains-log`)
 - keyboard interaction tests
 - Lighthouse CI (`npm run test:lhci`)

@@ -24,7 +24,7 @@ Use this checklist before each release to catch what automation misses.
 For a quick confidence check before sharing or deploying:
 
 - [ ] `npm run verify:release:fast` passes (static checks + build)
-- [ ] Desktop: open `/` → click "Get the Arcade" → confirm `/play/` loads
+- [ ] Desktop: open `/` → click the first "Play" → confirm the game loads
 - [ ] Desktop: open `/play/cannonball-clash/` → tap canvas → press Enter → confirm paddle moves with ArrowUp/ArrowDown
 - [ ] Desktop: open `/play/treasure-cove/` → tap canvas → press Space → confirm ball launches
 - [ ] Desktop: open `/play/krakens-wake/` → tap canvas → press ArrowUp → confirm thrust works
@@ -283,7 +283,7 @@ compensations:
 ## Post-Change Hardening Pass
 
 Run these after any change to `public/sw.js`, game pages, asset
-versions, or prewarm logic:
+versions, or the cache:
 
 ```bash
 # 1. Validate (static checks — no browser required)
@@ -292,8 +292,7 @@ npm run test:css-tokens             # all CSS var() references defined
 npm run check:dependency-hygiene    # dep classification (dev vs runtime)
 
 # 2. Browser E2E checks (chromium-desktop)
-npm run test:site-theme             # visual smoke + prewarm verification
-npm run test:game-prewarm           # prewarm data attributes + WARM_CACHE
+npm run test:site-theme             # visual smoke
 
 # 3. Mobile E2E checks
 npm run test:mobile-layout          # canvas positioning and layout geometry on mobile viewports
@@ -304,18 +303,14 @@ ALLOW_STALE_LIVE=1 npm run test:live-parity
 
 ### What each check guards against
 
-| Check                      | Guards against                                                                                |
-| -------------------------- | --------------------------------------------------------------------------------------------- |
-| `test:service-worker`      | Broken SW (top-level imports, wrong cache name, WARM_CACHE lifecycle, ?v= queries)            |
-| `test:css-tokens`          | Undefined CSS custom properties causing silent rendering issues                               |
-| `check:dependency-hygiene` | Misclassified dev dependencies leaking into runtime                                           |
-| `test:game-prewarm`        | Missing prewarm data attributes on CTAs, duplicate prefetch links, and single-installer guard |
-| `test:mobile-layout`       | Canvas positioning and layout geometry on mobile viewports                                    |
-| `test:live-parity`         | Live site drift from repo — local checks are blocking, live is informational                  |
+| Check                      | Guards against                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `test:service-worker`      | Broken SW (top-level imports, wrong cache name, WARM_CACHE lifecycle, ?v= queries) |
+| `test:css-tokens`          | Undefined CSS custom properties causing silent rendering issues                    |
+| `check:dependency-hygiene` | Misclassified dev dependencies leaking into runtime                                |
+| `test:mobile-layout`       | Canvas positioning and layout geometry on mobile viewports                         |
+| `test:live-parity`         | Live site drift from repo — local checks are blocking, live is informational       |
 
-### Key patterns (WARM_CACHE, prewarm)
+### Key pattern (WARM_CACHE)
 
-- **Centralized `/play/` prewarm**: A single `<script>` in `src/pages/play.astro` handles all prewarm logic. It uses `define:vars` to inject `ASSET_VERSION` (the build-time source of truth from `scripts/game-asset-versions.mjs`). It guards against duplicate installation via `window.__paGamePrewarmInstalled`. On `pointerenter`/`focus`/`touchstart` (passive, no `preventDefault()`), it inserts `<link rel="prefetch">` tags and sends a `WARM_CACHE` postMessage. Duplicate events per game ID are deduplicated. The old per-GameCard script was removed to prevent duplicate listeners and hardcoded versions.
 - **WARM_CACHE lifecycle**: The SW's `message` listener must be at **top-level scope** (not nested inside `activate`). It validates same-origin, normalizes relative URLs, caches only HTTP 200 responses, and posts `WARM_CACHE_RESULT` back to the client. See `scripts/check-service-worker-compat.mjs` for the exact assertions.
-- **`/play/` prewarm**: Browser-playable game CTAs (both GameCard and standalone) have `data-game-id`, `data-browser-playable="true"`, and `data-game-page` (same-origin game URL). Hovering/focusing/touching triggers a single `<link rel="prefetch">` insertion per URL and a `WARM_CACHE` postMessage to the SW controller. Prewarm fires only for browser-playable games; there are no desktop-only games on the site.
-- **Why `preventDefault()` is NOT called on `touchstart`**: The centralized prewarm script uses `{ passive: true }` for `touchstart`. Calling `preventDefault()` would block mobile navigation — the browser would not follow the link after the touch. Prewarm is opportunistic, not blocking.
